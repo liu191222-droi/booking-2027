@@ -435,16 +435,19 @@ function pResultHtml(p,full){pvSubAll(p.id);const {v,cnt}=pTally(p),el=pVoters(p
   return rateBox+`<div class="mut" style="margin:6px 0">已投票 ${tot} / ${el.length} 人${p.multi?"（可複選，百分比以投票人數計）":""}</div>${bars}${names}`}
 function voteView(){pvSubMine();
   const head=`<div class="top"><div><b>🗳️ 線上投票</b><div class="mut">${hello()}（${esc(user.code)}）</div></div><div class="row"><button class="sec" onclick="go('form')">其它假別預約畫面</button><button class="sec" onclick="logout()">登出</button></div></div>`;
-  const rk={open:0,wait:1,done:2},list=cfg.polls.filter(p=>pCan(p,user.code)).sort((a,b)=>rk[pStatus(a)]-rk[pStatus(b)]||(b.end||"").localeCompare(a.end||""));
-  if(!list.length)return head+`<div class="card"><div class="mut">目前沒有你可以參加的投票。</div></div>`;
-  return head+list.map(p=>{const st=pStatus(p),mine=pvMine[p.id],ch=mine?mine.choice||[]:[];
+  /* 已送出的投票都列出；不在名單內或尚未開始的，只能查看內容、不能投票 */
+  const rk={open:0,wait:1,done:2},me=user.code,list=cfg.polls.filter(p=>p.status!=="draft").sort((a,b)=>(pCan(b,me)-pCan(a,me))||rk[pStatus(a)]-rk[pStatus(b)]||(b.end||"").localeCompare(a.end||""));
+  if(!list.length)return head+`<div class="card"><div class="mut">目前沒有投票。</div></div>`;
+  const optsRO=p=>`<div style="margin-top:8px">${p.opts.map((o,i)=>`<div style="padding:6px 0;border-bottom:1px dashed var(--bd)">・${esc(o)}${p.optDesc[i]?`<small class="mut" style="display:block;white-space:pre-line;font-size:13px;margin-left:14px">${esc(p.optDesc[i])}</small>`:""}</div>`).join("")}</div>`;
+  return head+list.map(p=>{const st=pStatus(p),can=pCan(p,me),mine=pvMine[p.id],ch=mine?mine.choice||[]:[];
     let body="";
-    if(st==="open"&&mine)body=`<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#e6f4ea">✅ 你已投票：<b>${ch.map(i=>esc(p.opts[i]||"")).join("、")}</b><div class="mut" style="font-size:13px;margin-top:4px">投票完成後不能更改。</div></div>`;
-    else if(st==="open")body=`<div style="margin-top:8px">${p.opts.map((o,i)=>`<label class="opt" style="padding:6px 0;align-items:flex-start"><input type="${p.multi?"checkbox":"radio"}" name="pv_${p.id}" value="${i}" ${ch.includes(i)?"checked":""} style="margin-top:4px"> <span>${esc(o)}${p.optDesc[i]?`<small class="mut" style="display:block;white-space:pre-line;font-size:13px">${esc(p.optDesc[i])}</small>`:""}</span></label>`).join("")}</div>
+    if(!can)body=optsRO(p)+`<div style="margin-top:8px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--mut) 12%,transparent)" class="mut">👀 你不在這項投票的名單中，只能查看內容，不能參與投票。</div>${st==="done"&&p.show?pResultHtml(p,false):""}`;
+    else if(st==="open"&&mine)body=`<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#e6f4ea">✅ 你已投票：<b>${ch.map(i=>esc(p.opts[i]||"")).join("、")}</b><div class="mut" style="font-size:13px;margin-top:4px">投票完成後不能更改。</div></div>`;
+    else if(st==="open")body=`<div style="margin-top:8px">${p.opts.map((o,i)=>`<label class="opt" style="padding:6px 0;align-items:flex-start"><input type="${p.multi?"checkbox":"radio"}" name="pv_${p.id}" value="${i}" style="margin-top:4px"> <span>${esc(o)}${p.optDesc[i]?`<small class="mut" style="display:block;white-space:pre-line;font-size:13px">${esc(p.optDesc[i])}</small>`:""}</span></label>`).join("")}</div>
       <div class="row" style="margin-top:8px;align-items:center"><button onclick="submitVote('${p.id}')">送出投票</button><span class="mut">${p.multi?"可以複選":"只能選一個"}；送出後不能更改</span></div>`;
-    else if(st==="wait")body=`<div class="mut" style="margin-top:8px">投票將於 ${esc(dstr(p.start))} ${esc(p.startT||"00:00")} 開始。</div>`;
-    else body=`<div class="mut" style="margin-top:8px">投票已截止。${mine?`你投的是：${ch.map(i=>esc(p.opts[i]||"")).join("、")}`:"你沒有投票。"}</div>${p.show?pResultHtml(p,false):""}`;
-    return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(p.title)}</h2><b style="color:${PCOL[st]}">${PST[st]}</b></div><div class="mut">投票期間：${esc(pRange(p))}</div>${p.desc?`<div style="margin-top:6px;white-space:pre-line">${esc(p.desc)}</div>`:""}${body}</div>`}).join("")}
+    else if(st==="wait")body=optsRO(p)+`<div class="mut" style="margin-top:8px">⏳ 投票將於 ${esc(dstr(p.start))} ${esc(p.startT||"00:00")} 開始，開始後才能投票。</div>`;
+    else body=`<div class="mut" style="margin-top:8px">投票已截止。${mine?`你投的是：${ch.map(i=>esc(p.opts[i]||"")).join("、")}`:"你沒有投票。"}</div>${p.show?pResultHtml(p,false):optsRO(p)}`;
+    return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(p.title)}</h2><b style="color:${can?PCOL[st]:"var(--mut)"}">${can?PST[st]:PST[st]+"・僅供查看"}</b></div><div class="mut">投票期間：${esc(pRange(p))}</div>${p.desc?`<div style="margin-top:6px;white-space:pre-line">${esc(p.desc)}</div>`:""}${body}</div>`}).join("")}
 async function submitVote(pid){const p=cfg.polls.find(x=>x.id===pid);if(!p)return;if(pStatus(p)!=="open")return notice("這項投票目前不在投票期間。");if(!pCan(p,user.code))return notice("你不在這項投票的名單中。");if(pvMine[pid])return notice("你已經投過票了，投票完成後不能更改。");
   const ch=[...document.querySelectorAll(`input[name="pv_${pid}"]:checked`)].map(x=>+x.value);if(!ch.length)return flash("請先選擇");
   if(!await ask("確定投給：「"+ch.map(i=>p.opts[i]).join("、")+"」？\n送出後就不能更改。"))return;
