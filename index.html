@@ -402,13 +402,15 @@ var onlyNo=false;
 /* ===================== 投票 =====================
    投票定義存在 config/main 的 polls；每張票存成 config/vote_<投票代號>_<員編>（欄位 pollId、code、choice）。
    結果只顯示各選項票數與已投／未投名單，不顯示每個人投了什麼。測試帳號 test 的票不計入結果。 */
-function normPoll(x){x=x||{};return{id:String(x.id||""),title:String(x.title||""),desc:String(x.desc||""),opts:Array.isArray(x.opts)?x.opts.map(String).filter(Boolean):[],multi:!!x.multi,start:String(x.start||""),end:String(x.end||""),who:x.who==="list"?"list":"all",list:Array.isArray(x.list)?x.list.map(String):[],show:x.show!==false,status:x.status==="draft"?"draft":"pub"}} /* status：draft 暫存（同事看不到）、pub 已送出 */
+function normPoll(x){x=x||{};return{id:String(x.id||""),title:String(x.title||""),desc:String(x.desc||""),opts:Array.isArray(x.opts)?x.opts.map(String).filter(Boolean):[],multi:!!x.multi,start:String(x.start||""),end:String(x.end||""),who:x.who==="list"?"list":"all",list:Array.isArray(x.list)?x.list.map(String):[],show:x.show!==false,status:x.status==="draft"?"draft":"pub",startT:/^\d\d:\d\d$/.test(x.startT||"")?x.startT:"00:00",endT:/^\d\d:\d\d$/.test(x.endT||"")?x.endT:"23:59"}} /* status：draft 暫存（同事看不到）、pub 已送出 */
 let pvMine={},pvAll={},pvSub="",pvUnsubMine=null,pvAllSub="",pvUnsubAll=null,pEdit=null,pRes="";
-const pStatus=p=>{const t=todayS();return p.start&&t<p.start?"wait":p.end&&t>p.end?"done":"open"};
+/* 投票期間含時間：開始時間預設 00:00、截止時間預設 23:59 */
+const nowS=()=>{const d=new Date();return todayS()+"T"+pad(d.getHours())+":"+pad(d.getMinutes())};
+const pStatus=p=>{const t=nowS();return p.start&&t<p.start+"T"+(p.startT||"00:00")?"wait":p.end&&t>p.end+"T"+(p.endT||"23:59")?"done":"open"};
 const PST={wait:"未開始",open:"進行中",done:"已截止"},PCOL={wait:"var(--mut)",open:"#007440",done:"var(--dn)"};
 const pCan=(p,c)=>!!c&&p.status!=="draft"&&(p.who==="all"?!!STAFF[c]:p.list.includes(c));
 const pVoters=p=>realStaff().filter(c=>p.who==="all"?true:p.list.includes(c));
-const pRange=p=>(p.start?dstr(p.start):"（不限）")+" ～ "+(p.end?dstr(p.end):"（不限）");
+const pRange=p=>(p.start?dstr(p.start)+" "+(p.startT||"00:00"):"（不限）")+" ～ "+(p.end?dstr(p.end)+" "+(p.endT||"23:59"):"（不限）");
 const vKey=(pid,c)=>"vote_"+pid+"_"+c;
 function pvLocal(){return lsGet("vote2027",{})}
 function pvSubMine(){if(!user)return;
@@ -437,7 +439,7 @@ function voteView(){pvSubMine();
     if(st==="open"&&mine)body=`<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#e6f4ea">✅ 你已投票：<b>${ch.map(i=>esc(p.opts[i]||"")).join("、")}</b><div class="mut" style="font-size:13px;margin-top:4px">投票完成後不能更改。</div></div>`;
     else if(st==="open")body=`<div style="margin-top:8px">${p.opts.map((o,i)=>`<label class="opt" style="padding:6px 0"><input type="${p.multi?"checkbox":"radio"}" name="pv_${p.id}" value="${i}" ${ch.includes(i)?"checked":""}> ${esc(o)}</label>`).join("")}</div>
       <div class="row" style="margin-top:8px;align-items:center"><button onclick="submitVote('${p.id}')">送出投票</button><span class="mut">${p.multi?"可以複選":"只能選一個"}；送出後不能更改</span></div>`;
-    else if(st==="wait")body=`<div class="mut" style="margin-top:8px">投票將於 ${esc(dstr(p.start))} 開始。</div>`;
+    else if(st==="wait")body=`<div class="mut" style="margin-top:8px">投票將於 ${esc(dstr(p.start))} ${esc(p.startT||"00:00")} 開始。</div>`;
     else body=`<div class="mut" style="margin-top:8px">投票已截止。${mine?`你投的是：${ch.map(i=>esc(p.opts[i]||"")).join("、")}`:"你沒有投票。"}</div>${p.show?pResultHtml(p,false):""}`;
     return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(p.title)}</h2><b style="color:${PCOL[st]}">${PST[st]}</b></div><div class="mut">投票期間：${esc(pRange(p))}</div>${p.desc?`<div style="margin-top:6px;white-space:pre-line">${esc(p.desc)}</div>`:""}${body}</div>`}).join("")}
 async function submitVote(pid){const p=cfg.polls.find(x=>x.id===pid);if(!p)return;if(pStatus(p)!=="open")return notice("這項投票目前不在投票期間。");if(!pCan(p,user.code))return notice("你不在這項投票的名單中。");if(pvMine[pid])return notice("你已經投過票了，投票完成後不能更改。");
@@ -453,7 +455,9 @@ function pollAdminHtml(){
     <div class="f"><div class="lb">說明（選填）</div><textarea id="p_d" rows="2" oninput="pEdit.desc=this.value" style="width:100%">${esc(e.desc)}</textarea></div>
     <div class="f"><div class="lb">投票選項（每行一個）</div><textarea id="p_o" rows="5" oninput="pEdit.optsText=this.value" style="width:100%" placeholder="選項一&#10;選項二">${esc(e.optsText)}</textarea></div>
     <label class="opt"><input type="checkbox" ${e.multi?"checked":""} onchange="pEdit.multi=this.checked"> 可以複選</label>
-    <div class="row" style="align-items:center"><div class="f" style="flex:1;min-width:150px"><div class="lb">開始日</div><input type="date" id="p_s" value="${esc(e.start)}" onchange="pEdit.start=this.value"></div><div class="f" style="flex:1;min-width:150px"><div class="lb">截止日（當天仍可投票）</div><input type="date" id="p_e" value="${esc(e.end)}" onchange="pEdit.end=this.value"></div></div>
+    <div class="row" style="align-items:flex-end"><div class="f" style="flex:1;min-width:150px"><div class="lb">開始日</div><input type="date" id="p_s" value="${esc(e.start)}" onchange="pEdit.start=this.value"></div><div class="f" style="width:130px"><div class="lb">開始時間</div><input type="time" id="p_st" value="${esc(e.startT||"00:00")}" onchange="pEdit.startT=this.value||'00:00'"></div></div>
+    <div class="row" style="align-items:flex-end"><div class="f" style="flex:1;min-width:150px"><div class="lb">截止日</div><input type="date" id="p_e" value="${esc(e.end)}" onchange="pEdit.end=this.value"></div><div class="f" style="width:130px"><div class="lb">截止時間</div><input type="time" id="p_et" value="${esc(e.endT||"23:59")}" onchange="pEdit.endT=this.value||'23:59'"></div></div>
+    <div class="mut" style="font-size:13px;margin:-4px 0 6px">時間可不改：開始預設 00:00、截止預設 23:59（截止日當天整天都能投票）。</div>
     <label class="opt"><input type="checkbox" ${e.show?"checked":""} onchange="pEdit.show=this.checked"> 截止後讓投票的人看到結果</label>
     <div class="f" style="margin-top:8px"><div class="lb">可以投票的人</div>
       <label class="opt"><input type="radio" name="p_w" ${e.who==="all"?"checked":""} onchange="pEdit.who='all';render()"> 全部員工（${realStaff().length} 人）</label>
@@ -467,15 +471,15 @@ function pollAdminHtml(){
   <div class="row" style="align-items:center;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:${cfg.voteOn?"#e6f4ea":"#fdecea"}"><label class="opt" style="padding:0"><input type="checkbox" ${cfg.voteOn?"checked":""} onchange="setVoteOn(this.checked)"> <b>投票功能：${cfg.voteOn?`<span style="color:#007440">開啟</span>`:`<span style="color:var(--dn)">關閉</span>`}</b></label><span class="mut">${cfg.voteOn?"同事的預約畫面會顯示「🗳️ 線上投票」按鈕。":"同事畫面的「🗳️ 線上投票」下方會顯示「尚未開放投票」，無法進入；投票資料都會保留。"}</span></div>${rows}</div>`}
 async function setVoteOn(on){if(await cfgSave({voteOn:!!on}))flash(on?"已開啟投票功能":"已關閉投票功能")}
 function pEditOpen(id){const p=id?cfg.polls.find(x=>x.id===id):null,t=todayS();if(p&&p.status!=='draft')return notice('這項投票已經送出，不可修改。如需變更，請刪除後重新建立。');
-  pEdit=p?{...p,list:p.list.slice(),optsText:p.opts.join("\n"),_orig:p.opts.join("\n")}:{_new:true,id:"p"+Date.now().toString(36),title:"",desc:"",optsText:"",multi:false,start:t,end:"",who:"all",list:[],show:true};render();window.scrollTo(0,0)}
+  pEdit=p?{...p,list:p.list.slice(),optsText:p.opts.join("\n"),_orig:p.opts.join("\n")}:{_new:true,id:"p"+Date.now().toString(36),title:"",desc:"",optsText:"",multi:false,start:t,startT:"00:00",end:"",endT:"23:59",who:"all",list:[],show:true};render();window.scrollTo(0,0)}
 function pTog(c,on){const l=pEdit.list.filter(x=>x!==c);if(on)l.push(c);pEdit.list=l;render()}
 function pPick(k){pEdit.list=k==="*"?realStaff():k?realStaff().filter(c=>(CAT[c]||defCat(c))===k):[];render()}
 async function pSave(mode){const e=pEdit,opts=[...new Set((e.optsText||"").split("\n").map(x=>x.trim()).filter(Boolean))],draft=mode==="draft";
   /* 檢查不通過時用跳出視窗提醒（表單很長，頁面上方的提示看不到） */
   if(!e.title.trim())return notice("請輸入投票主題");
-  if(!draft){if(opts.length<2)return notice("至少要有 2 個選項（每行一個）");if(!e.start||!e.end)return notice("請設定開始日與截止日");if(e.end<e.start)return notice("截止日不能早於開始日");
+  if(!draft){if(opts.length<2)return notice("至少要有 2 個選項（每行一個）");if(!e.start||!e.end)return notice("請設定開始日與截止日");if(e.end+"T"+(e.endT||"23:59")<=e.start+"T"+(e.startT||"00:00"))return notice("截止時間必須晚於開始時間");
     if(e.who==="list"&&!e.list.filter(c=>STAFF[c]).length)return notice("請選擇可以投票的人")}
-  else if(e.start&&e.end&&e.end<e.start)return notice("截止日不能早於開始日");
+  else if(e.start&&e.end&&e.end+"T"+(e.endT||"23:59")<=e.start+"T"+(e.startT||"00:00"))return notice("截止時間必須晚於開始時間");
   if(!e._new&&opts.join("\n")!==e._orig){pvSubAll(e.id);if((pvAll[e.id]||[]).length&&!await ask("已經有人投票，修改選項後已投的票可能對應到不同的選項，建議先刪除重建。仍要儲存？"))return}
   if(!draft&&!await ask("確定送出「"+e.title.trim()+"」？送出後就不能再修改，名單內的同事在投票期間就可以投票。"))return;
   const p=normPoll({...e,title:e.title.trim(),desc:(e.desc||"").trim(),opts,status:draft?"draft":"pub"});const l=cfg.polls.filter(x=>x.id!==p.id);if(e._new)l.push(p);else{const i=cfg.polls.findIndex(x=>x.id===p.id);l.splice(i<0?l.length:i,0,p)}
