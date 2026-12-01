@@ -132,7 +132,7 @@ table.stat{width:100%;margin:0;border-collapse:collapse;table-layout:fixed;font-
   <details><summary>單位資料（一般不用改）</summary><div class="g2" style="margin-top:8px">
    <div><label class="l" for="h_unit">單位名稱</label><input class="in" id="h_unit"></div>
    <div><label class="l" for="h_ucode">單位代號</label><input class="in" id="h_ucode"></div></div></details></div>
- <div class="card"><h2>加班明細 <span class="mut" id="cnt"></span></h2><div id="list"></div><div class="sum" id="sum"></div></div>
+ <div class="card"><h2>加班明細 <span class="mut" id="cnt"></span></h2><div id="lockNote" class="mut" style="margin:-4px 0 10px"></div><div id="list"></div><div class="sum" id="sum"></div></div>
 </div>
 <button class="fab" id="fab">＋ 新增加班</button>
 
@@ -140,6 +140,15 @@ table.stat{width:100%;margin:0;border-collapse:collapse;table-layout:fixed;font-
  <div class="subtabs"><button class="on" data-go="admin">設定</button><button data-go="sum">加班費總表</button><button data-go="det">加班明細審核</button></div>
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">後台管理</h2><button class="btn" id="aBack">返回填寫</button></div>
   <p class="mut" style="margin:10px 0 0">設定會即時同步給全部同仁；人員與登入使用預約系統的員工帳號。★ 代表新增加班時自動帶入的預設值。</p></div>
+ <div class="card"><h2>申請月份關閉</h2>
+  <label class="chk"><input type="checkbox" id="lkAuto">自動關閉</label>
+  <div class="arow" style="flex-wrap:wrap">每月<select class="in" id="lkDay" style="flex:0 0 70px"></select>日<input class="in" type="time" id="lkTime" style="flex:0 0 96px">起，停止申請前一個月的加班費<button class="btn" id="lkSave">儲存</button></div>
+  <div style="margin-top:12px;padding-top:12px;border-top:1px solid #eceef0"><label class="l">手動關閉／開放某個月份（優先於自動設定）</label>
+   <div class="g3"><div><label class="l" for="lkYr">民國年</label><input class="in" id="lkYr" inputmode="numeric"></div><div><label class="l" for="lkMo">月份</label><select class="in" id="lkMo"></select></div><div></div></div>
+   <div class="mut" id="lkSt" style="margin:8px 0"></div>
+   <div class="acts"><button class="btn d" id="lkClose">關閉申請</button><button class="btn p" id="lkOpen">開放申請</button><button class="btn" id="lkClr">改回自動設定</button></div>
+   <div id="lkList" style="margin-top:10px"></div></div>
+  <p class="mut" style="margin:8px 0 0">關閉後同仁不能再新增、修改或刪除該月份的加班明細；管理人不受限制，審核也不受影響。</p></div>
  <div class="card"><h2>加班申請事由選項</h2><div id="aReasons"></div><div style="margin-top:12px;padding-top:12px;border-top:1px solid #eceef0"><label class="l" for="nReason" id="rFormT">新增事由選項</label><input class="in" id="nReason" placeholder="事由內容">
    <label class="l" style="margin-top:10px">預設加班起迄時間（選填）</label><div class="tt"><input class="in" type="time" id="rOs"><span>至</span><input class="in" type="time" id="rOe"></div>
    <label class="l" style="margin-top:10px">預設休息起迄時間（選填）</label><div class="tt"><input class="in" type="time" id="rRs"><span>至</span><input class="in" type="time" id="rRe"></div>
@@ -309,9 +318,20 @@ const saveProf=()=>{if(!USER)return;try{LS.setItem('ot-prof-v1:'+USER.id,JSON.st
 const num=s=>{const n=parseFloat(s);return isNaN(n)?0:n},fmt=n=>n===0?'':String(+n.toFixed(2));
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),3800)};
 const normR=x=>typeof x==='string'?{t:x,ot:'',rest:'',type:'',front:'',back:'',tax:'ex'}:{t:x.t||'',ot:x.ot||'',rest:x.rest||'',type:x.type||'',front:x.front||'',back:x.back||'',tax:x.tax==='in'?'in':'ex'};
-const DEF={maker:'詹智琳',tax:'ex',admin:{id:'admin',name:'admin',h:''},users:[],reasons:DR.map(normR),ot:DT.slice(),rest:[],defOt:'',defRest:'',defWk:'A',defWe:'C'},CK='ot-cfg-v1';
+const DEF={maker:'詹智琳',tax:'ex',admin:{id:'admin',name:'admin',h:''},users:[],reasons:DR.map(normR),ot:DT.slice(),rest:[],defOt:'',defRest:'',defWk:'A',defWe:'C',lock:{auto:true,day:6,time:'00:00',m:{}}},CK='ot-cfg-v1';
 let cfg=JSON.parse(JSON.stringify(DEF));
-const mergeCfg=o=>{Object.keys(DEF).forEach(k=>{if(o&&o[k]!=null&&typeof o[k]===typeof DEF[k])cfg[k]=o[k]});cfg.reasons=cfg.reasons.map(normR);};
+const mergeCfg=o=>{Object.keys(DEF).forEach(k=>{if(o&&o[k]!=null&&typeof o[k]===typeof DEF[k])cfg[k]=o[k]});cfg.reasons=cfg.reasons.map(normR);cfg.lock=normLock(cfg.lock)};
+/* 申請月份關閉：cfg.lock.auto 自動關閉（每月 day 日 time 起停止申請前一個月）；cfg.lock.m['民國年-月']='close' 手動關閉、'open' 手動開放（優先於自動） */
+function normLock(o){o=Object.assign({auto:true,day:6,time:'00:00'},o&&typeof o==='object'?o:{});o.day=Math.min(Math.max(parseInt(o.day,10)||6,1),28);if(!/^\d\d:\d\d$/.test(o.time||''))o.time='00:00';o.auto=o.auto!==false;o.m=o.m&&typeof o.m==='object'?o.m:{};return o}
+function lockAt(yr,mo){const t=cfg.lock.time.split(':');return new Date(+yr+1911,+mo,cfg.lock.day,+t[0],+t[1])} // 下個月 day 日 time
+function lockOf(yr,mo){if(!yr||!(+mo>=1&&+mo<=12))return {closed:false};const k=yr+'-'+(+mo),m=cfg.lock.m[k],at=lockAt(yr,mo);
+  if(m==='close')return {closed:true,why:'manual',at};if(m==='open')return {closed:false,why:'manual',at};
+  return cfg.lock.auto?{closed:Date.now()>=at,why:'auto',at}:{closed:false,why:'none',at}}
+const atTxt=d=>(d.getFullYear()-1911)+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+const lockTxt=(yr,mo)=>{const l=lockOf(yr,mo);return l.closed?(l.why==='manual'?'已由管理者關閉申請':'已於 '+atTxt(l.at)+' 關閉申請'):(l.why==='manual'?'管理者已開放申請':l.why==='auto'?'開放申請中，將於 '+atTxt(l.at)+' 關閉':'開放申請中')};
+const locked=()=>!!USER&&USER.role!=='admin'&&lockOf(S.h.yr,S.h.mo).closed; // 管理人不受限制
+const lockMsg=()=>S.h.yr+' 年 '+S.h.mo+' 月的加班'+lockTxt(S.h.yr,S.h.mo)+'，無法新增、修改或刪除，如需更正請洽管理者';
+function setLock(yr,mo,v){const k=yr+'-'+(+mo);if(v)cfg.lock.m[k]=v;else delete cfg.lock.m[k];saveCfg()}
 const saveCfg=()=>{try{const c=Object.assign({},cfg);delete c.admin;delete c.users;LS.setItem(CK,JSON.stringify(c))}catch(e){}};
 function dlg(msg,o){o=o||{};return new Promise(res=>{const i=$('#dIn');$('#dMsg').textContent=msg;$('#dOk').textContent=o.ok||'確定';i.classList.toggle('hide',!o.input);i.value='';
   $('#dlgBg').classList.add('on');if(o.input)i.focus();
@@ -452,13 +472,17 @@ function renderList(){
   const s=stats(S.rows),p=[];
   if(s.Af||s.Ab)p.push('平日 前2時 '+(fmt(s.Af)||0)+'、後2時 '+(fmt(s.Ab)||0));if(s.Bn)p.push('緊急來院 '+fmt(s.Bn));
   if(s.Cn||s.Cf||s.Cb)p.push('休息日 正常 '+(fmt(s.Cn)||0)+'、前2時 '+(fmt(s.Cf)||0)+'、後2時 '+(fmt(s.Cb)||0));
+  updLock();
   $('#sum').textContent=p.length?'合計：'+p.join('；'):'';$('#sum').style.display=p.length?'':'none';
 }
+function updLock(){const el=$('#lockNote');if(!el)return;const l=lockOf(S.h.yr,S.h.mo),c=locked();
+  el.innerHTML=!S.h.yr||!S.h.mo?'':'<span style="color:'+(l.closed?'#c0392b':'#1f7a4d')+'">'+(l.closed?'⛔ ':'')+esc(S.h.yr+' 年 '+S.h.mo+' 月：'+lockTxt(S.h.yr,S.h.mo))+(l.closed&&!c?'（管理人仍可修改）':'')+'</span>';
+  $('#fab').disabled=c;$('#fab').style.opacity=c?'.45':''}
 const refresh=()=>{sortRows();renderList();renderPaper();save()};
 function greetName(n){n=(n||'').trim();if(!n)return '';return /^[\u4e00-\u9fff]+$/.test(n)&&n.length>2?n.slice(-2):n}
 const updGreet=()=>{const g=(OT&&OT.call&&OT.call())||greetName(S.h.name);$('#greet').textContent=g?g+'，平安':''};
 const MOPT=[...Array(12)].map((_,i)=>'<option value="'+(i+1)+'">'+(i+1)+' 月</option>').join(''),CY=new Date().getFullYear()-1911;
-['h_mo','sMo','dMo'].forEach(id=>$('#'+id).innerHTML=MOPT);$('#h_yr').innerHTML=[CY-1,CY,CY+1].map(y=>'<option value="'+y+'">'+y+'</option>').join('');
+['h_mo','sMo','dMo','lkMo'].forEach(id=>$('#'+id).innerHTML=MOPT);$('#h_yr').innerHTML=[CY-1,CY,CY+1].map(y=>'<option value="'+y+'">'+y+'</option>').join('');
 function setSel(el,v){v=String(v);if(![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}
 ['unit','ucode','name','empid'].forEach(k=>{const e=$('#h_'+k);e.oninput=()=>{S.h[k]=e.value.trim();save();saveProf();renderPaper();updGreet()}});
 ['yr','mo'].forEach(k=>{$('#h_'+k).onchange=e=>{save();S.h[k]=e.target.value;monthData();refresh()}});
@@ -574,13 +598,14 @@ const TDEF={os:'08:30',oe:'17:30',rs:'12:00',re:'13:30'};
 $('.sheet').addEventListener('input',e=>{if(['os','oe','rs','re'].indexOf(e.target.id)>=0)refreshHrs()});$('.sheet').addEventListener('change',e=>{if(e.target.id==='nr')refreshHrs()});
 $('.sheet').addEventListener('input',dayHint);$('.sheet').addEventListener('change',dayHint);$('.sheet').addEventListener('click',()=>setTimeout(dayHint,0));
 $('#shX').onclick=closeSheet;$('#bg').onclick=e=>{if(e.target.id==='bg')closeSheet()};
-$('#fab').onclick=()=>{if(S.rows.length>=MAXR)return toast('表單一頁最多 '+MAXR+' 筆');openSheet(-1)};
-$('#list').onclick=e=>{const r=e.target.closest('.ent');if(r)openSheet(+r.dataset.i)};
-$('#del').onclick=async()=>{const r0=S.rows[editing],rr0=r0&&rrOf(loadRev()[S.h.yr+'-'+S.h.mo]||{},S.h.empid||(USER&&USER.id),r0);
+$('#fab').onclick=()=>{if(locked())return toast(lockMsg());if(S.rows.length>=MAXR)return toast('表單一頁最多 '+MAXR+' 筆');openSheet(-1)};
+$('#list').onclick=e=>{const r=e.target.closest('.ent');if(!r)return;if(locked())return toast(lockMsg());openSheet(+r.dataset.i)};
+$('#del').onclick=async()=>{if(locked()){closeSheet();return toast(lockMsg())}const r0=S.rows[editing],rr0=r0&&rrOf(loadRev()[S.h.yr+'-'+S.h.mo]||{},S.h.empid||(USER&&USER.id),r0);
   if(rr0&&rr0.st!=='rej'&&USER&&USER.role!=='admin')return toast('這筆已審核通過，無法自行刪除，請洽管理者處理');
   if(await dlg('刪除這一筆加班？')){S.rows.splice(editing,1);refresh();closeSheet()}};
 
 async function commit(again,ask){
+  if(locked()){closeSheet();return toast(lockMsg())}
   ['os','oe','rs','re'].forEach(k=>E[k]=$('#'+k).value);E.reason=$('#reason').value.trim();E.nr=$('#nr').checked;
   const f={A:['front','back'],B:['front','back'],C:E.nm?['norm','front','back']:['front','back']}[E.type]||[];
   const bad=!E.reason?'請填寫加班事由':!E.date?'請選擇日期':!E.os||!E.oe?'請填加班起迄時間':!E.type?'請選擇種類':
@@ -614,8 +639,14 @@ function drawAdmin(){
   $('#aReasons').innerHTML=cfg.reasons.length?cfg.reasons.map((r,i)=>{const m=[r.ot&&'加班 '+r.ot.replace('-','–'),r.rest&&'休息 '+r.rest.replace('-','–'),r.type&&'種類 '+r.type,r.front&&'前2時 '+r.front,r.back&&'後2時 '+r.back].filter(Boolean).join('｜');
     return '<div class="it"><span>'+esc(r.t)+(m?'<br><small class="mut">'+esc(m)+'</small>':'')+'</span><button class="mv" data-a="up" data-i="'+i+'"'+(i?'':' disabled')+' aria-label="上移">▲</button><button class="mv" data-a="dn" data-i="'+i+'"'+(i<cfg.reasons.length-1?'':' disabled')+' aria-label="下移">▼</button><button class="btn" data-a="editR" data-i="'+i+'">編輯</button><button class="del2" data-a="del" data-k="reasons" data-i="'+i+'" aria-label="刪除">×</button></div>'}).join(''):'<div class="mut">尚無選項</div>';$('#aOt').innerHTML=li(cfg.ot,'ot','defOt');$('#aRest').innerHTML=li(cfg.rest,'rest','defRest');
   const o='<option value="">不預設</option>'+Object.keys(TYPES).map(k=>'<option value="'+k+'">'+k+'　'+TYPES[k]+'</option>').join('');
-  const rv=$('#rType').value;$('#rType').innerHTML=o;$('#rType').value=rv;$('#dWk').innerHTML=o;$('#dWe').innerHTML=o;$('#dWk').value=cfg.defWk;$('#dWe').value=cfg.defWe;$('#admId').textContent=cfg.admin.id;$('#taxSel').value=cfg.tax;$('#nMaker').value=cfg.maker;drawUsers();
+  const rv=$('#rType').value;$('#rType').innerHTML=o;$('#rType').value=rv;$('#dWk').innerHTML=o;$('#dWe').innerHTML=o;$('#dWk').value=cfg.defWk;$('#dWe').value=cfg.defWe;$('#admId').textContent=cfg.admin.id;$('#taxSel').value=cfg.tax;$('#nMaker').value=cfg.maker;drawUsers();drawLock();
 }
+function drawLock(){const L=cfg.lock;$('#lkAuto').checked=L.auto;if(!$('#lkDay').options.length)$('#lkDay').innerHTML=[...Array(28)].map((_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join('');
+  if(document.activeElement!==$('#lkDay'))$('#lkDay').value=L.day;if(document.activeElement!==$('#lkTime'))$('#lkTime').value=L.time;
+  if(!$('#lkYr').value){const n=new Date();if(n.getDate()<L.day)n.setDate(0);$('#lkYr').value=n.getFullYear()-1911;$('#lkMo').value=n.getMonth()+1}
+  const y=$('#lkYr').value.trim(),m=$('#lkMo').value,l=lockOf(y,m);$('#lkSt').innerHTML=y?'<b>'+esc(y+' 年 '+m+' 月')+'</b>：<span style="color:'+(l.closed?'#c0392b':'#1f7a4d')+'">'+esc(lockTxt(y,m))+'</span>':'請填寫年月';
+  const ks=Object.keys(L.m).sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
+  $('#lkList').innerHTML=ks.length?'<div class="mut" style="margin-bottom:4px">手動設定的月份：</div>'+ks.map(k=>'<div class="it"><span>'+esc(k.replace('-',' 年 '))+' 月：'+(L.m[k]==='close'?'<b style="color:#c0392b">手動關閉</b>':'<b style="color:#1f7a4d">手動開放</b>')+'</span><button class="btn" data-a="lkdel" data-k="'+esc(k)+'">改回自動</button></div>').join(''):''}
 function drawUsers(){$('#aUsers').innerHTML=cfg.users.length?cfg.users.map((u,i)=>'<div class="it"><span>'+esc(u.name)+'（'+esc(u.id)+'）</span><button class="btn" data-a="pw" data-i="'+i+'">重設密碼</button><button class="del2" data-a="deluser" data-i="'+i+'" aria-label="刪除">×</button></div>').join(''):'<div class="mut">尚未新增員工帳號</div>'}
 let editingR=-1;
 const aChange=()=>{saveCfg();drawAdmin()};
@@ -626,6 +657,7 @@ $('#vAdmin').onclick=e=>{const d=e.target.dataset;if(!d||!d.a)return;
   if(d.a==='editR'){const r=cfg.reasons[+d.i];editingR=+d.i;$('#nReason').value=r.t;const a=r.ot.split('-'),b=r.rest.split('-');
     $('#rOs').value=a[0]||'';$('#rOe').value=a[1]||'';$('#rRs').value=b[0]||'';$('#rRe').value=b[1]||'';$('#rType').value=r.type;$('#rFront').value=r.front;$('#rBack').value=r.back;$('#rTax').value=r.tax;
     $('#addReason').textContent='儲存修改';$('#rCancel').classList.remove('hide');$('#rFormT').textContent='編輯事由選項';$('#nReason').focus();return}
+  if(d.a==='lkdel'){delete cfg.lock.m[d.k];aChange();toast('已改回自動設定');return}
   if(d.a==='pw'){const u=cfg.users[+d.i];dlg('請輸入「'+u.name+'」的新密碼',{input:1}).then(p=>{if(p){u.h=pwHash(u.id,p);aChange();toast('密碼已重設')}});return}
   if(d.a==='deluser'){dlg('刪除這個帳號？').then(ok=>{if(ok){cfg.users.splice(+d.i,1);aChange()}});return}
   if(d.a==='del'){if(d.k==='reasons')resetR();const v=cfg[d.k].splice(+d.i,1)[0];if(cfg.defOt===v)cfg.defOt='';if(cfg.defRest===v)cfg.defRest=''}
@@ -646,6 +678,13 @@ function rAutoHours(){const m=netMin($('#rOs').value,$('#rOe').value,$('#rRs').v
 ['rOs','rOe','rRs','rRe'].forEach(k=>{$('#'+k).addEventListener('input',rAutoHours);$('#'+k).addEventListener('change',rAutoHours)});
 const addT=(a,b,k)=>{const x=$('#'+a).value,y=$('#'+b).value;if(!x||!y)return toast('請填完整的起迄時間');const v=x+'-'+y;if(!cfg[k].includes(v))cfg[k].push(v);$('#'+a).value=$('#'+b).value='';aChange()};
 $('#addOt').onclick=()=>addT('aos','aoe','ot');$('#addRest').onclick=()=>addT('ars','are','rest');
+$('#lkAuto').onchange=e=>{cfg.lock.auto=e.target.checked;aChange();toast(cfg.lock.auto?'已啟用自動關閉':'已停用自動關閉')};
+$('#lkSave').onclick=()=>{const t=$('#lkTime').value;if(!t)return toast('請輸入時間，例如 00:00');cfg.lock.day=+$('#lkDay').value;cfg.lock.time=t;aChange();toast('已設定：每月 '+cfg.lock.day+' 日 '+t+' 起停止申請前一個月')};
+['lkYr','lkMo'].forEach(k=>$('#'+k).addEventListener('input',drawLock));
+const lkAct=async(v,msg)=>{const y=$('#lkYr').value.trim(),m=$('#lkMo').value;if(!/^\d{2,3}$/.test(y))return toast('請填寫民國年');
+  if(v==='close'&&!await dlg('確定關閉 '+y+' 年 '+m+' 月的加班申請？\n關閉後同仁無法再新增、修改或刪除該月份的明細。',{ok:'關閉'}))return;
+  setLock(y,m,v);drawLock();toast(y+' 年 '+m+' 月'+msg)};
+$('#lkClose').onclick=()=>lkAct('close','已關閉申請');$('#lkOpen').onclick=()=>lkAct('open','已開放申請');$('#lkClr').onclick=()=>lkAct(null,'已改回自動設定');
 $('#saveMaker').onclick=()=>{cfg.maker=$('#nMaker').value.trim();saveCfg();renderPaper();toast('製表人已更新')};
 $('#taxSel').onchange=e=>{cfg.tax=e.target.value;saveCfg();toast('已設定為'+(cfg.tax==='in'?'含稅':'不含稅'))};
 $('#dWk').onchange=e=>{cfg.defWk=e.target.value;saveCfg()};$('#dWe').onchange=e=>{cfg.defWe=e.target.value;saveCfg()};
@@ -659,7 +698,7 @@ $('#aExp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObj
 $('#aImp').onclick=()=>$('#aFile').click();
 $('#aFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{mergeCfg(JSON.parse(r.result));aChange();toast('已匯入設定')}catch(x){toast('設定檔格式不正確')}};r.readAsText(f);e.target.value=''};
-$('#aRst').onclick=async()=>{if(!await dlg('要把選項還原成預設嗎？（帳號不會被清除）'))return;const a=cfg.admin,u=cfg.users;cfg=JSON.parse(JSON.stringify(DEF));cfg.admin=a;cfg.users=u;saveCfg();drawAdmin();toast('已還原預設選項')};
+$('#aRst').onclick=async()=>{if(!await dlg('要把選項還原成預設嗎？（帳號不會被清除）'))return;const a=cfg.admin,u=cfg.users,lk=cfg.lock;cfg=JSON.parse(JSON.stringify(DEF));cfg.admin=a;cfg.users=u;cfg.lock=lk;saveCfg();drawAdmin();toast('已還原預設選項')};
 
 /* ---------- 加班費總表 ---------- */
 const SK='ot-sum-v1';
@@ -714,7 +753,7 @@ function renderDet(){
   app.forEach(p=>by[p.id]=p);cfg.users.forEach(u=>{if(!by[u.id])all.push({id:u.id,name:u.name,rows:[],none:true})});
   all.sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));
   const sx=p=>p.none?'none':pStat(p,rev);all.forEach(p=>cnt[sx(p)]++);
-  $('#dInfo').textContent=v.yr&&v.mo?(v.yr+' 年 '+v.mo+' 月：全部 '+all.length+' 人，已申請 '+app.length+' 人（待審核 '+cnt.pend+'、部分通過 '+cnt.part+'、已通過 '+cnt.ok+'、已退回 '+cnt.rej+'），未申請 '+cnt.none+' 人。'):'請填寫年月';
+  $('#dInfo').textContent=v.yr&&v.mo?(v.yr+' 年 '+v.mo+' 月：全部 '+all.length+' 人，已申請 '+app.length+' 人（待審核 '+cnt.pend+'、部分通過 '+cnt.part+'、已通過 '+cnt.ok+'、已退回 '+cnt.rej+'），未申請 '+cnt.none+' 人。申請狀態：'+lockTxt(v.yr,v.mo)+'。'):'請填寫年月';
   const hasPend=p=>!p.none&&p.rows.some(x=>!rrOf(rev,p.id,x)),f=$('#dFilter').value,list=all.filter(p=>!f||(f==='pend'?hasPend(p):sx(p)===f)); // 「待審核」顯示還有任何一筆未審核的人（含部分通過、部分退回），審完一筆不會讓其他筆跟著消失
   $('#dList').innerHTML=list.length?list.map(p=>{
     if(p.none)return '<div class="dcard" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center"><span><b>'+esc(p.name)+'</b>'+(p.name===p.id?'':'（'+esc(p.id)+'）')+'<span class="mut"> 0 筆</span></span><span class="st none">未申請</span></div>';
@@ -729,7 +768,7 @@ function renderDet(){
     return '<details class="dcard"'+(st==='ok'?'':' open')+'><summary><span><b>'+esc(p.name)+'</b>'+(p.name===p.id?'':'（'+esc(p.id)+'）')+'<span class="mut"> 已審核 '+done+' / '+p.rows.length+' 筆</span></span><span class="st '+st+'">'+STL[st]+'</span></summary><div class="dbody">'+ents+
       (done<p.rows.length?'<div class="acts" style="margin-top:10px"><button class="btn" data-rv="allok"'+idA+'>這個人剩下的全部通過</button></div>':'')+'</div></details>'}).join(''):'<div class="empty">'+(all.length?'沒有符合的資料':'還沒有任何人')+'</div>';
 }
-function openDet(){if(!$('#dYr').value){const n=new Date();if(n.getDate()<=5)n.setDate(0);$('#dYr').value=n.getFullYear()-1911;$('#dMo').value=n.getMonth()+1}$('#dFilter').value='pend';renderDet();view('det')} // 每次進入預設顯示「待審核」；年月預設：每月 5 號（含）以前顯示上個月，6 號起顯示本月（1 月初會跳到前一年 12 月）
+function openDet(){if(!$('#dYr').value){const n=new Date();if(n.getDate()<cfg.lock.day)n.setDate(0);$('#dYr').value=n.getFullYear()-1911;$('#dMo').value=n.getMonth()+1}$('#dFilter').value='pend';renderDet();view('det')} // 每次進入預設顯示「待審核」；年月預設：關閉日（預設 6 號）以前顯示上個月，關閉日起顯示本月（1 月初會跳到前一年 12 月）
 const nowTxt=()=>{const n=new Date();return (n.getMonth()+1)+'/'+n.getDate()+' '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')};
 function setRowRev(p,sigs,st,note){const v=dval(),all=loadRev(),k=v.yr+'-'+v.mo,mm=all[k]=all[k]||{};let m=mm[p.id]||{};
   if(m.st){const L=m;m={};p.rows.forEach(r=>{m[sigOf(r)]=L})}
@@ -855,7 +894,7 @@ function enterApp(u){
 $('#logout').onclick=()=>{closeSheet();LS.flushAll();if(OT&&OT.back)OT.back()};
 $('#otOut').onclick=()=>{closeSheet();LS.flushAll();if(OT&&OT.logout)OT.logout();else if(OT&&OT.back)OT.back()};
 LS.onChange=ch=>{if(!USER)return;
-  if(ch.indexOf(CK)>=0){try{mergeCfg(JSON.parse(LS.getItem(CK)||'null'));renderPaper();if(CUR==='admin')drawAdmin()}catch(e){}}
+  if(ch.indexOf(CK)>=0){try{mergeCfg(JSON.parse(LS.getItem(CK)||'null'));renderPaper();updLock();if(CUR==='admin')drawAdmin()}catch(e){}}
   if(ch.indexOf(curKey())>=0&&CUR==='fill'&&!$('#bg').classList.contains('on')){monthData();renderList();renderPaper()}
   if(CUR==='det')renderDet();else if(CUR==='sum')renderSum();else if(CUR==='fill')renderList();else if(CUR==='prev')updApv()};
 addEventListener('visibilitychange',()=>{if(document.hidden)LS.flushAll()});addEventListener('pagehide',()=>LS.flushAll());
