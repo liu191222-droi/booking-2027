@@ -599,7 +599,7 @@ function viewPlan(){
   if(!list.length)return `<div class="empty">還沒有人員。請先到「班別與人員」新增兼職人員。</div>`;
   const sent=list.filter(s=>S.sched[s.id]&&S.sched[s.id].status==='sent').length;
   let h=`<section class="panel"><div class="row" style="justify-content:space-between"><h2>${roc(S.ym)}排班總表<small>${sent}/${list.length} 人已送出</small></h2>
-    <div class="row"><button class="btn danger" data-act="mclearAll" data-label="清除本月全部排班">清除本月全部排班</button><button class="btn ${locked()?'':'primary'}" data-act="lock">${locked()?'解除鎖定':'鎖定本月，停止員工修改'}</button></div></div>
+    <div class="row"><button class="btn" data-act="copyMain" title="把本月所有兼職人員的上班時間與 OFF 複製起來，貼到藥劑課排班系統的預假表">複製給排班系統</button><button class="btn danger" data-act="mclearAll" data-label="清除本月全部排班">清除本月全部排班</button><button class="btn ${locked()?'':'primary'}" data-act="lock">${locked()?'解除鎖定':'鎖定本月，停止員工修改'}</button></div></div>
     <div class="custom"><label class="f">自動補班別<select id="fillShift"><option value="@MY" ${S.fill.shift==='@MY'?'selected':''}>各人員的常用班別（每人第一個）</option><option value="@OFF" ${S.fill.shift==='@OFF'?'selected':''}>OFF 排休</option>${sh.map(s=>`<option value="${s.id}" ${S.fill.shift===s.id?'selected':''}>${esc(s.name)} ${s.start}–${s.end}</option>`).join('')}</select></label>
     <label class="f">補給誰<select id="fillWho"><option value="">全部人員</option>${list.map(s=>`<option value="${s.id}" ${S.fill.who===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
     <label class="row small" style="gap:6px"><input type="checkbox" id="fillWk" ${S.fill.skipWk?'checked':''}>跳過週六日</label>
@@ -628,6 +628,26 @@ function openCell(sid,d,shift){
     <div class="tools">${cfg().shifts.concat(myShifts(sid)).map(s=>`<button class="tool ${s.id.startsWith('p')?'mine':''}" data-act="mset" data-v="s:${s.id}" aria-pressed="${!!(e&&e.s===s.id)}"><span>${esc(s.name)}</span><small class="num">${s.start}–${s.end} · ${fmtH(hrs(s.start,s.end,s.brk))}h</small></button>`).join('')}</div>
     <div class="custom"><label class="f">上班<input type="time" id="mSt" value="${c.st}"></label><label class="f">下班<input type="time" id="mEn" value="${c.en}"></label><label class="f">休息（分）<input type="number" id="mBrk" value="0" min="0" step="10" style="width:80px"></label><button class="btn" data-act="mset" data-v="custom">套用自訂</button></div>
     <div class="row"><button class="tool off-R" data-act="mset" data-v="OFF" aria-pressed="${!!(e&&e.t==='OFF')}"><span class="chip OFF">OFF</span>排休</button><button class="btn danger" data-act="mset" data-v="clear">清除這天</button><button class="btn" data-act="close" style="margin-left:auto">關閉</button></div>`,{sid,days});render();
+}
+/* 複製給排班系統：本月所有兼職人員的上班時間與 OFF（貼到排班系統「預假表 → 貼上兼職預排」） */
+function mainExport(){
+  const n=dim(S.ym),out={type:'pt-sched',v:1,ym:S.ym,staff:[]};
+  activeStaff().forEach(st=>{const days={};
+    for(let d=1;d<=n;d++){const e=entry(st.id,d);if(!e)continue;
+      if(e.t==='w'){const sh=e.s?shiftById(e.s,st.id):null;days[d]={t:'w',st:e.st,en:e.en,h:e.h,name:sh?sh.name:(e.code||'')}}
+      else days[d]={t:e.t}}
+    out.staff.push({code:st.code,name:st.name,days})});
+  return out;
+}
+async function copyMain(){
+  const data=mainExport(),txt=JSON.stringify(data),cnt=data.staff.reduce((a,s)=>a+Object.keys(s.days).length,0);
+  if(!cnt){toast('本月還沒有任何兼職排班可以複製');return}
+  let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  if(ok){toast(`已複製 ${data.staff.length} 人、${cnt} 天，到排班系統的預假表按「貼上兼職預排」`);return}
+  modal(`<h3>複製給排班系統</h3><p class="small muted">瀏覽器不允許自動複製，請按「全選並複製」（或按 Ctrl+C），再到排班系統的預假表按「貼上兼職預排」貼上。共 ${data.staff.length} 人、${cnt} 天。</p>
+    <textarea id="mainTxt" rows="6" readonly style="width:100%;font-family:var(--f-num);font-size:12px">${esc(txt)}</textarea>
+    <div class="row"><button class="btn primary" data-act="mainSel">全選並複製</button><button class="btn" data-act="close" style="margin-left:auto">關閉</button></div>`,null);
+  setTimeout(()=>{const t=document.getElementById('mainTxt');if(t){t.focus();t.select()}},30);
 }
 async function fillEmpty(){
   const sel=document.getElementById('fillShift').value,isOff=sel==='@OFF',isMy=sel==='@MY';
@@ -839,6 +859,8 @@ document.addEventListener('click',async e=>{
     else val=shiftEntry(shiftById(v.slice(2),sid));
     const p={};days.forEach(k=>p['d'+k]=val);const stp=S.staff.find(s=>s.id===sid);if(overCap(stp,p))return;withAutoOff(stp,p);closeModal();if(await saveDays(sid,p)&&days.length>1)toast(`已設定 ${days.length} 天`);return}
   if(a==='fill'){await fillEmpty();return}
+  if(a==='copyMain'){await copyMain();return}
+  if(a==='mainSel'){const t=document.getElementById('mainTxt');if(t){t.focus();t.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}toast(ok?'已複製，到排班系統貼上':'請按 Ctrl+C 複製')}return}
   if(a==='mclear'){const stp=S.staff.find(s=>s.id===b.dataset.s);if(await saveDays(b.dataset.s,withAutoOff(stp,{['d'+b.dataset.d]:null})))toast('已清除');return}
   if(a==='mclearRow'){if(!arm(b,'確認清除？'))return;if(await saveDays(b.dataset.s,emptyPatch()))toast('已清除此人本月排班');return}
   if(a==='mclearAll'){if(!arm(b,'確認清除所有人？'))return;let n=0;for(const st of activeStaff()){if(S.sched[st.id]&&await saveDays(st.id,emptyPatch()))n++}toast(n?`已清除 ${n} 人的本月排班`:'本月沒有排班可清除');return}
