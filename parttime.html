@@ -683,7 +683,9 @@ html,body{background:#fff!important;margin:0;padding:0}
 .sheet{min-width:0;width:100%;padding:0;box-sizing:border-box}
 .sheet tbody td{height:46px}
 .sheet table{width:calc(100% - 2px)}
-.sheet{break-inside:avoid;page-break-inside:avoid}
+.sheet{break-inside:avoid;page-break-inside:avoid;margin:0 auto}
+/* 整張申請表在 A4 橫式頁面上下左右置中（可用高度 210-16=194mm） */
+body{height:193mm;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 </style></head><body>${sh.outerHTML}</body></html>`);d.close();
   const go=()=>{fitOne(d);try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('無法開啟列印視窗')}};
   setTimeout(go,300);
