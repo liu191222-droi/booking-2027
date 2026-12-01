@@ -729,7 +729,7 @@ function renderDet(){
     return '<details class="dcard"'+(st==='ok'?'':' open')+'><summary><span><b>'+esc(p.name)+'</b>'+(p.name===p.id?'':'（'+esc(p.id)+'）')+'<span class="mut"> 已審核 '+done+' / '+p.rows.length+' 筆</span></span><span class="st '+st+'">'+STL[st]+'</span></summary><div class="dbody">'+ents+
       (done<p.rows.length?'<div class="acts" style="margin-top:10px"><button class="btn" data-rv="allok"'+idA+'>這個人剩下的全部通過</button></div>':'')+'</div></details>'}).join(''):'<div class="empty">'+(all.length?'沒有符合的資料':'還沒有任何人')+'</div>';
 }
-function openDet(){if(!$('#dYr').value){$('#dYr').value=S.h.yr;$('#dMo').value=S.h.mo}$('#dFilter').value='pend';renderDet();view('det')} // 每次進入預設顯示「待審核」
+function openDet(){if(!$('#dYr').value){const n=new Date();if(n.getDate()<=5)n.setDate(0);$('#dYr').value=n.getFullYear()-1911;$('#dMo').value=n.getMonth()+1}$('#dFilter').value='pend';renderDet();view('det')} // 每次進入預設顯示「待審核」；年月預設：每月 5 號（含）以前顯示上個月，6 號起顯示本月（1 月初會跳到前一年 12 月）
 const nowTxt=()=>{const n=new Date();return (n.getMonth()+1)+'/'+n.getDate()+' '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')};
 function setRowRev(p,sigs,st,note){const v=dval(),all=loadRev(),k=v.yr+'-'+v.mo,mm=all[k]=all[k]||{};let m=mm[p.id]||{};
   if(m.st){const L=m;m={};p.rows.forEach(r=>{m[sigOf(r)]=L})}
