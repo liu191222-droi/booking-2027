@@ -673,22 +673,27 @@ function printSheet(){
   const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
   const old=document.getElementById('ptPrintFrame');if(old)old.remove();
   const f=document.createElement('iframe');f.id='ptPrintFrame';f.setAttribute('aria-hidden','true');
-  f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  f.style.cssText='position:fixed;left:-10000px;top:0;width:281mm;height:194mm;border:0;visibility:hidden'; // 寬高設成 A4 橫式可列印範圍，計算「縮成一頁」才準確（寬度 0 會把字誤縮成一半）
   document.body.appendChild(f);
   const d=f.contentDocument,title=roc(S.ym)+cfg().title;
-  d.open();d.write(`<!doctype html><html lang="zh-Hant" data-theme="light"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}
+  d.open();d.write(`<!doctype html><html lang="zh-Hant" data-theme="light"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=block"><style>${css}
 @page{size:A4 landscape;margin:8mm}
 html,body{background:#fff!important;margin:0;padding:0}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .sheet{min-width:0;width:100%;padding:0;box-sizing:border-box}
 .sheet tbody td{height:46px}
 .sheet table{width:calc(100% - 2px)}
+/* PDF 用向量字型（思源宋體），避免新細明體小字用內建點陣字而模糊 */
+.sheet{font-family:"Noto Serif TC","PMingLiU","MingLiU",serif;text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}
 .sheet{break-inside:avoid;page-break-inside:avoid;margin:0 auto}
 /* 整張申請表在 A4 橫式頁面上下左右置中（可用高度 210-16=194mm） */
 body{height:193mm;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 </style></head><body>${sh.outerHTML}</body></html>`);d.close();
   const go=()=>{fitOne(d);try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('無法開啟列印視窗')}};
-  setTimeout(go,300);
+  // 等字型下載完再排版列印（最多等 4 秒；連不到字型就用電腦內建字型）
+  const txt=sh.textContent,wait=new Promise(r=>setTimeout(r,4000)),lk=d.querySelector('link[rel=stylesheet]');
+  const linkDone=new Promise(r=>{if(!lk)return r();lk.onload=lk.onerror=()=>r();setTimeout(r,3000)});
+  Promise.race([linkDone.then(()=>Promise.all([d.fonts.load('400 12px "Noto Serif TC"',txt),d.fonts.load('700 12px "Noto Serif TC"',txt)]).catch(()=>{})).then(()=>d.fonts.ready),wait]).then(()=>setTimeout(go,100));
 }
 function loadExcel(){return new Promise((res,rej)=>{if(window.ExcelJS)return res(window.ExcelJS);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=()=>res(window.ExcelJS);s.onerror=()=>rej(new Error('Excel 元件載入失敗'));document.head.appendChild(s)})}
 async function exportXlsx(btn){
