@@ -203,8 +203,12 @@ table.plan .tot{min-width:64px;padding:0 8px;font-family:var(--f-num)}
 /* 格線用內陰影畫（畫在底色上面），週六日等有底色的格子框線才不會被蓋掉，所有格線粗細一致 */
 .sheet .wk0{background-color:#ff6f9c} .sheet .wk6{background-color:#c6e0b4} .sheet .nod{background-color:#bfbfbf}
 .sheet .dt{color:#c00}
-.sheet td.off{font-size:9px;letter-spacing:-.02em}
-.sheet .notes td{text-align:left;padding:6px 8px;height:auto;font-size:11px;line-height:1.7}
+.sheet td.off{font-size:12px}
+/* 表格內的數字與英文統一字型、大小（12px），置中對齊；OFF 等英文代號較寬，稍微壓窄才能完整放進日期格 */
+.sheet thead tr+tr th.dt,.sheet tbody td{font-size:12px;font-variant-numeric:lining-nums tabular-nums;vertical-align:middle;text-align:center;white-space:nowrap;overflow:hidden}
+.sheet tbody td:nth-child(2){white-space:normal}
+.sheet .tk{display:flex;justify-content:center;white-space:nowrap;transform:scaleX(.6);transform-origin:center;letter-spacing:0;line-height:1}
+.sheet .notes td{white-space:normal;text-align:left;padding:6px 8px;height:auto;font-size:11px;line-height:1.7}
 .sheet .sign{display:grid;grid-template-columns:repeat(4,1fr);margin-top:22px;font-size:15px}
 
 /* settings */
@@ -658,7 +662,7 @@ function viewReport(){
   rows.forEach(st=>{
     const t=st?totals(st):{before:0,after:0,amount:0};
     h+=`<tr><td>${st?esc(st.code):''}</td><td>${st?esc(st.name):''}</td>`;
-    for(let d=1;d<=31;d++){const e=st&&d<=n?entry(st.id,d):null;h+=`<td class="${dayCls(d)} ${e&&e.t==='OFF'?'off':''}">${e?(e.t==='w'?fmtH(e.h):e.t):''}</td>`}
+    for(let d=1;d<=31;d++){const e=st&&d<=n?entry(st.id,d):null;h+=`<td class="${dayCls(d)} ${e&&e.t==='OFF'?'off':''}">${e?(e.t==='w'?fmtH(e.h):`<span class="tk">${esc(e.t)}</span>`):''}</td>`}
     h+=`<td>${fmtH(t.before)}</td><td>${fmtH(t.after)}</td><td>${t.amount.toLocaleString()}</td><td></td></tr>`});
   h+=`</tbody><tbody class="notes"><tr><td colspan="2" style="text-align:center">說明：</td><td colspan="35">${c.notes.map((x,i)=>`${i+1}. ${esc(x)}`).join('<br>')}</td></tr></tbody></table>
     <div class="sign">${c.signers.map(s=>`<div>${esc(s)}：</div>`).join('')}</div></div></div></section>`;
