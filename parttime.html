@@ -499,7 +499,7 @@ const addYm=(ym,k)=>{const{y,m}=ymParts(ym),d=new Date(y,m-1+k,1);return ymOf(d.
 const nextYm=()=>{const d=new Date(now.getFullYear(),now.getMonth()+1,1);return ymOf(d.getFullYear(),d.getMonth()+1)};
 function monthListHtml(me){const n=dim(S.ym),M=ymParts(S.ym).m,rows=[];
   for(let d=1;d<=n;d++){const e=entry(me.id,d);if(!e)continue;const w=dow(S.ym,d);
-    rows.push(`<tr><td class="num">${M}/${d}（${WD[w]}）</td><td>${e.t==='w'?esc(shiftById(e.s,me.id)?shiftById(e.s,me.id).name:(e.code||'班')):e.t==='OFF'?(e.auto?'OFF（自動）':'OFF 排休'):esc(e.t)}</td><td class="num">${e.t==='w'?e.st+'–'+e.en:''}</td><td class="num">${e.t==='w'?fmtH(e.h)+' h':''}</td></tr>`)}
+    rows.push(`<tr><td class="num">${M}/${d}（${WD[w]}）</td><td>${e.t==='w'?esc(shiftById(e.s,me.id)?shiftById(e.s,me.id).name:(e.code||'班')):e.t==='OFF'?'OFF 排休':esc(e.t)}</td><td class="num">${e.t==='w'?e.st+'–'+e.en:''}</td><td class="num">${e.t==='w'?fmtH(e.h)+' h':''}</td></tr>`)}
   return `<section class="panel"><h2>${roc(S.ym)}排班明細<small>共 ${rows.length} 天有排班或排休</small></h2>${rows.length?`<div class="tbl"><table><thead><tr><th>日期</th><th>班別</th><th>時間</th><th>時數</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<div class="empty">這個月還沒有排班。</div>'}</section>`}
 function subHist(sid){if(S.demo||!S.db||!sid||S.histSid===sid)return;if(S.unsubHist)S.unsubHist();S.histSid=sid;S.hist=[];
   S.unsubHist=S.db.collection('sched').where('staffId','==',sid).onSnapshot(q=>{S.hist=q.docs.map(d=>d.data());render()},()=>{})}
@@ -539,7 +539,7 @@ function toolsHtml(mode,sid){
 function chipHtml(e,mine){
   if(!e)return '';
   if(e.t==='R')return `<span class="chip R">R 例假</span>`;
-  if(e.t==='OFF')return e.auto?`<span class="chip OFF auto" title="已達每月時數上限，自動帶出">OFF 自動</span>`:`<span class="chip OFF">OFF 排休</span>`;
+  if(e.t==='OFF')return e.auto?`<span class="chip OFF auto" title="已達每月時數上限，自動帶出">OFF 排休</span>`:`<span class="chip OFF">OFF 排休</span>`;
   if(e.t==='F')return `<span class="chip F">F 休息</span>`;
   return `<span class="chip w ${mine?'':'mgr'}">${esc(e.code||'班')} <span class="h">${fmtH(e.h)}h</span><span class="t num"><br>${e.st}–${e.en}</span></span>`;
 }
