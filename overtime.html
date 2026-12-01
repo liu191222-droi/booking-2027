@@ -349,7 +349,9 @@ if(!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)){const VD=Object
     el.addEventListener('focus',()=>{jf=true;sa();setTimeout(()=>{if(jf&&document.activeElement===el)sa()},0)});el.addEventListener('mouseup',e=>{if(jf){jf=false;e.preventDefault();sa()}});el.addEventListener('keydown',()=>{jf=false});
     el.addEventListener('input',()=>{const r=VD.get.call(el),c=r.replace(/[^\d:：.]/g,'');if(c!==r)VD.set.call(el,c);if(/^\d{4}$/.test(c)&&tnorm(c))VD.set.call(el,tnorm(c));el.style.borderColor=''});
     el.addEventListener('blur',()=>{const r=VD.get.call(el),n=tnorm(r);if(n==null){el.style.borderColor='#c0392b';toast('時間格式不正確：「'+r+'」，請輸入如 0830 或 08:30');VD.set.call(el,'');el.dispatchEvent(new Event('input',{bubbles:true}))}else{el.style.borderColor='';if(n!==r){VD.set.call(el,n);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}}})})}
-function netMin(os,oe,rs,re){const a=tmin(os),b=tmin(oe);if(a==null||b==null)return null;let sp=(b-a+1440)%1440;const c=tmin(rs),d=tmin(re);if(sp&&c!=null&&d!=null)sp-=(d-c+1440)%1440;return Math.max(sp,0)}
+function netMin(os,oe,rs,re){const a=tmin(os),b=tmin(oe);if(a==null||b==null)return null;const sp=(b-a+1440)%1440;const c=tmin(rs),d=tmin(re);if(!sp||c==null||d==null)return sp;
+  // 只扣掉休息時間落在加班時段內的部分（休息在加班時段外就不扣）；可跨午夜
+  const rd=(d-c+1440)%1440;let ov=0;[-1440,0,1440].forEach(o=>{const x=c+o;ov+=Math.max(0,Math.min(a+sp,x+rd)-Math.max(a,x))});return Math.max(sp-Math.min(ov,sp),0)}
 const dayTotal=(date,skip)=>S.rows.reduce((m,r,i)=>m+(i!==skip&&r.date===date?(netMin(r.os,r.oe,r.rs,r.re)||0):0),0);
 const getHead=()=>S.h,getRows=()=>S.rows;
 const sortRows=()=>S.rows.sort((a,b)=>(a.date+(a.os||'')).localeCompare(b.date+(b.os||'')));
