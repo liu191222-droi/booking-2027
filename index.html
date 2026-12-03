@@ -175,7 +175,7 @@ const cntFor=(t,d,sl,ex)=>bookings.filter(x=>x.type===t&&x.date===d&&(!slotKind(
 const isFull=(t,d,sl,ex)=>{const L=limFor(t,d,sl);return L>0&&cntFor(t,d,sl,ex)>=L};
 const slotKind=t=>{const it=cfg.slotItems.find(x=>x.n===t);return it?(it.c?"edu":"ampm"):""};
 const slotsOf=t=>{const it=cfg.slotItems.find(x=>x.n===t);return it?it.s:[]};
-let otDocs=[],otShown=[],myF=3,myOpen=false,cfg=normCfg(null),bookings=[],pws={},user=null,view="login",month=new Date().getMonth(),msg="",store=null,local=false,adminTab="book",editId=null,fill=null,reset=false,sEdit=null;
+let bkReady=false,bkBusy=false,otDocs=[],otShown=[],myF=3,myOpen=false,cfg=normCfg(null),bookings=[],pws={},user=null,view="login",month=new Date().getMonth(),msg="",store=null,local=false,adminTab="book",editId=null,fill=null,reset=false,sEdit=null;
 
 function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -188,7 +188,7 @@ async function init(){
       setPw:(c,h)=>db.collection("pw").doc(c).set({h}),resetPw:c=>db.collection("pw").doc(c).delete()};
     db.doc("config/staff").onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().list))setStaff(s.data().list);staffReady=true;render();try{const f=$("ptf");if(f&&f.contentWindow.PTREFRESH)f.contentWindow.PTREFRESH()}catch(e){}},()=>{});
     db.doc("config/main").onSnapshot(s=>{if(s.exists){const d=s.data();cfg=normCfg(d)}render();try{const f=$("ptf");if(f&&f.contentWindow.PTREFRESH)f.contentWindow.PTREFRESH()}catch(e){}},()=>{});
-    db.collection("bookings").onSnapshot(s=>{bookings=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
+    db.collection("bookings").onSnapshot(s=>{bkReady=true;bookings=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
     db.collection("ot").onSnapshot(s=>{otDocs=s.docs.map(d=>d.data());render()},()=>{});
     db.collection("pw").onSnapshot(s=>{pws={};s.docs.forEach(d=>pws[d.id]=d.data().h);render()},()=>{});
   }else{
@@ -337,6 +337,10 @@ function formView(){
   ${sType||editId?`<div class="card"><h2>備註</h2><input type="text" id="note" value="${esc(sNote)}" oninput="sNote=this.value" placeholder="選填"></div>
   <button style="font-size:17px;padding:12px 28px" onclick="submitB()">${editId?"更新預約":"送出預約"}</button>`:""}${editId?` <button class="sec" style="font-size:17px;padding:12px 20px" onclick="cancelEdit()">取消修改</button>`:""}`}
 async function submitB(){
+  /* 防止重複預約：預約資料尚未載入完成時不能送出；送出處理中再按一次會被忽略 */
+  if(!local&&!bkReady)return notice("預約資料載入中，請稍候幾秒再送出。");
+  if(bkBusy)return;bkBusy=true;try{await submitB0()}finally{bkBusy=false}}
+async function submitB0(){
   const date=sDate,note=sNote.trim();
   let t=sType==="__other"?"其他："+(sOther.trim()||"未填"):sType,sl=sSlot==="__custom"?(sT1&&sT2?sT1+"-"+sT2:""):sSlot;
   const kind=slotKind(t);if(!kind)sl="";if(sSlot==="__custom"&&kind==="edu"&&sT1&&sT2&&sT2<=sT1)return flash("結束時間要晚於開始時間");
@@ -352,7 +356,7 @@ async function submitB(){
   if(t==="生日體檢"){const h=holOff(date),w=new Date(date+"T00:00:00").getDay();if(h)return notice("這一天是醫院公休日（"+h.n+"），生日體檢請選擇其他日期。");if(w===0||w===6)return notice("生日體檢不開放週六、週日，請選擇其他日期。")}
   if(t==="生日體檢"&&birthdayTaken(date)){const p=date.split("-");return notice(callName(user)+"平安，"+(+p[1])+"月"+(+p[2])+"日已有人預約了，請再重新預約其他日期。")}
   const old=editId?bookings.find(x=>x.id===editId):null;
-  const b={id:editId||"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:user.code,name:user.name,type:t,date,slot:sl,note,created:(old&&old.created)||new Date().toISOString(),updated:new Date().toISOString()};
+  const b={id:editId||(t==="生日體檢"?"bd_"+user.code:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)), /* 生日體檢固定代號：同一人只會有一筆 */code:user.code,name:user.name,type:t,date,slot:sl,note,created:(old&&old.created)||new Date().toISOString(),updated:new Date().toISOString()};
   try{await store.addB(b);okB={type:t,date,slot:sl,upd:!!old};resetForm();render();window.scrollTo(0,0)}catch(e){flash("送出失敗，請稍後再試")}
 }
 function pwView(){return `<div class="card head"><h1>修改密碼</h1></div><div class="card">
