@@ -266,14 +266,20 @@ async function delOT(i){const o=otShown[i];if(!o||!store||!store.db)return;
 let sType="",sOther="",sDate="",sSlot="",sNote="",sT1="",sT2="",sSess="",calM=0,okB=null;
 const WD=["日","一","二","三","四","五","六"];
 const dstr=d=>{const p=d.split("-");return p[0]+"年"+(+p[1])+"月"+(+p[2])+"日（週"+WD[new Date(d+"T00:00:00").getDay()]+"）"};
-const todayS=()=>{const t=new Date();return t.getFullYear()+"-"+pad(t.getMonth()+1)+"-"+pad(t.getDate())};
+/* 標準時間：日期與截止判斷不採用使用者裝置的時鐘（可被自行調整），改用網站伺服器回應標頭的 Date，並一律換算為台灣時間（UTC+8） */
+let srvOff=0,srvOk=false;
+async function syncTime(){try{const r=await fetch(location.href.split("#")[0]+(location.search?"&":"?")+"t="+Date.now(),{method:"HEAD",cache:"no-store"}),h=r.headers.get("Date");
+  if(h){const t=Date.parse(h);if(!isNaN(t)){srvOff=t-Date.now();srvOk=true;if(user)render()}}}catch(e){}}
+syncTime();setInterval(syncTime,10*60*1000);
+const twNow=()=>new Date(Date.now()+srvOff+8*3600*1000); /* 用 getUTC* 讀取即為台灣時間 */
+const todayS=()=>{const t=twNow();return t.getUTCFullYear()+"-"+pad(t.getUTCMonth()+1)+"-"+pad(t.getUTCDate())};
 function resetForm(){editId=null;sType="";sOther="";sDate="";sSlot="";sNote="";sT1="";sT2="";sSess="";reset=true}
 function bdWho(d){const b=bookings.find(x=>x.type==="生日體檢"&&x.date===d&&x.id!==editId);return b?(STAFF[b.code]||b.name||b.code):""} /* 生日體檢已約者姓名 */
 function bdGiven(d){const b=bookings.find(x=>x.type==="生日體檢"&&x.date===d&&x.id!==editId);if(!b)return "";const n=STAFF[b.code]||b.name||b.code,a=[...n];return a.length>2?a.slice(1).join(""):n} /* 視窗只顯示名字：三個字以上去掉姓，兩個字用全名 */
 function birthdayTaken(d){return bookings.some(x=>x.type==="生日體檢"&&x.date===d&&x.id!==editId)}
 /* 提前截止：某月份的預約在指定時間後停止（cfg.cutoff = {"YYYY-MM":{at:"YYYY-MM-DDTHH:MM",on:true}}）。預設 2027 年 1 月於 2026/12/6 00:00 截止 */
 function normCut(c){const o={};if(c&&typeof c==="object")Object.keys(c).forEach(m=>{const x=c[m]||{};if(/^\d{4}-\d\d$/.test(m))o[m]={at:/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x.at||"")?x.at:"",on:!!x.on&&!!x.at}});if(!o["2027-01"])o["2027-01"]={at:"2026-12-06T00:00",on:true};return o}
-const cutPassed=m=>{const c=(cfg.cutoff||{})[m];if(!c||!c.on||!c.at)return false;const d=new Date();return todayS()+"T"+pad(d.getHours())+":"+pad(d.getMinutes())>=c.at};
+const cutPassed=m=>{const c=(cfg.cutoff||{})[m];if(!c||!c.on||!c.at)return false;return nowS()>=c.at};
 const cutTxt=at=>{const[a,b]=at.split("T"),p=a.split("-");return (+p[1])+"/"+(+p[2])+" "+b};
 function monthLocked(ds){const m=ds.slice(0,7),md=(cfg.monthMode||{})[m];if(md==="open")return false;if(md==="closed")return true;if(cutPassed(m))return true;return todayS()>=m+"-01"}
 function monthStatus(m){const md=(cfg.monthMode||{})[m],c=(cfg.cutoff||{})[m];if(md==="open")return "已開啟（手動）";if(md==="closed")return "已關閉（手動）";if(cutPassed(m))return "已截止預約（"+cutTxt(c.at)+" 起）";if(todayS()>=m+"-01")return "已停止預約（自動）";return c&&c.on?"開放中，"+cutTxt(c.at)+" 截止":"開放預約中（自動）"}
@@ -409,7 +415,7 @@ var onlyNo=false;
 function normPoll(x){x=x||{};return{id:String(x.id||""),title:String(x.title||""),desc:String(x.desc||""),opts:Array.isArray(x.opts)?x.opts.map(String).filter(Boolean):[],optDesc:(Array.isArray(x.opts)?x.opts.filter(Boolean):[]).map((_,i)=>String((Array.isArray(x.optDesc)&&x.optDesc[i])||"")), /* optDesc：每個選項的說明 */multi:!!x.multi,start:String(x.start||""),end:String(x.end||""),who:x.who==="list"?"list":"all",list:Array.isArray(x.list)?x.list.map(String):[],show:x.show!==false,status:x.status==="draft"?"draft":"pub",startT:/^\d\d:\d\d$/.test(x.startT||"")?x.startT:"00:00",endT:/^\d\d:\d\d$/.test(x.endT||"")?x.endT:"23:59"}} /* status：draft 暫存（同事看不到）、pub 已送出 */
 let pvMine={},pvAll={},pvSub="",pvUnsubMine=null,pvAllSub="",pvUnsubAll=null,pEdit=null,pRes="";
 /* 投票期間含時間：開始時間預設 00:00、截止時間預設 23:59 */
-const nowS=()=>{const d=new Date();return todayS()+"T"+pad(d.getHours())+":"+pad(d.getMinutes())};
+const nowS=()=>{const d=twNow();return todayS()+"T"+pad(d.getUTCHours())+":"+pad(d.getUTCMinutes())};
 const pStatus=p=>{const t=nowS();return p.start&&t<p.start+"T"+(p.startT||"00:00")?"wait":p.end&&t>p.end+"T"+(p.endT||"23:59")?"done":"open"};
 const PST={wait:"未開始",open:"進行中",done:"已截止"},PCOL={wait:"var(--mut)",open:"#007440",done:"var(--dn)"};
 const pCan=(p,c)=>!!c&&p.status!=="draft"&&(p.who==="all"?!!STAFF[c]:p.list.includes(c));
