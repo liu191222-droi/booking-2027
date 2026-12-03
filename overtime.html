@@ -606,7 +606,13 @@ $('#del').onclick=async()=>{if(locked()){closeSheet();return toast(lockMsg())}co
   if(rr0&&rr0.st!=='rej'&&USER&&USER.role!=='admin')return toast('這筆已審核通過，無法自行刪除，請洽管理者處理');
   if(await dlg('刪除這一筆加班？')){S.rows.splice(editing,1);refresh();closeSheet()}};
 
-async function commit(again,ask){
+/* 防止重複：送出處理中再按會被忽略；視窗已關閉時不處理 */
+let commitBusy=false;
+async function commit(again,ask){if(commitBusy||!$('#bg').classList.contains('on'))return;commitBusy=true;try{await commit0(again,ask)}finally{commitBusy=false}}
+/* 同一天加班時間不能重疊（跨午夜的時段視為延續到隔天） */
+const span=(os,oe)=>{const a=tmin(os),b=tmin(oe);if(a==null||b==null)return null;return [a,b<=a?b+1440:b]};
+function overlapRow(d,os,oe,skip){const x=span(os,oe);if(!x)return null;return S.rows.find((r,i)=>i!==skip&&r.date===d&&(y=>y&&x[0]<y[1]&&y[0]<x[1])(span(r.os,r.oe)))||null}
+async function commit0(again,ask){
   if(locked()){closeSheet();return toast(lockMsg())}
   ['os','oe','rs','re'].forEach(k=>E[k]=$('#'+k).value);E.reason=$('#reason').value.trim();E.nr=$('#nr').checked;
   const f={A:['front','back'],B:['front','back'],C:E.nm?['norm','front','back']:['front','back']}[E.type]||[];
@@ -616,7 +622,7 @@ async function commit(again,ask){
   if(!bad2&&editing<0&&S.rows.length+ds.length>MAXR)bad2='表單一頁最多 '+MAXR+' 筆，目前已有 '+S.rows.length+' 筆，最多還能新增 '+(MAXR-S.rows.length)+' 筆';
   if(!bad2){const n=E.nr,mine=netMin(E.os,E.oe,n?'':E.rs,n?'':E.re);
     if(!mine)bad2='加班起迄時間不正確（起迄不能相同）';
-    else for(const d of ds){const tot=dayTotal(d,editing)+mine;if(tot>MAXDAY*60){bad2=d+' 當日加班合計 '+fh(tot)+' 小時，超過每天上限 '+MAXDAY+' 小時';break}}}
+    else for(const d of ds){const ov=overlapRow(d,E.os,E.oe,editing);if(ov){bad2=d+' 已經有 '+ov.os+'–'+ov.oe+' 的加班，時間不能重疊';break}const tot=dayTotal(d,editing)+mine;if(tot>MAXDAY*60){bad2=d+' 當日加班合計 '+fh(tot)+' 小時，超過每天上限 '+MAXDAY+' 小時';break}}}
   if(bad2){$('#err').textContent=bad2;return}
   if((ask||ds.length>1)&&!await dlg('確定送出'+(ds.length>1?' '+ds.length+' 筆':'這筆')+'加班？\n日期：'+ds.map(d=>d+'（'+wd(d)+'）').join('、')+'\n時間：'+E.os+'–'+E.oe+'\n事由：'+E.reason,{ok:'確認'}))return;
   const r={date:E.date,os:E.os,oe:E.oe,rs:E.nr?'':E.rs,re:E.nr?'':E.re,reason:E.reason,type:E.type,

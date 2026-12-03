@@ -347,6 +347,7 @@ async function submitB0(){
   if(!t||!date||(kind&&!sl))return flash(kind==="edu"?"請選擇場次，或選擇自訂日期與時間並填寫完整":kind?"請選擇你要預約的場次":"請完整填寫所有必填欄位（項目、日期）");
   {const sit0=cfg.slotItems.find(x=>x.n===t),o0=editId?bookings.find(x=>x.id===editId):null;if(kind&&sSlot!=="__custom"&&!(sit0&&sit0.ss.some(x=>x.d===date&&x.t===sl))&&!(o0&&o0.type===t&&o0.date===date&&o0.slot===sl))return flash("請選擇你要預約的場次");
   if(kind&&bookings.some(x=>x.code===user.code&&x.type===t&&x.date===date&&x.slot===sl&&x.id!==editId))return notice("你已經預約過這個場次了。")}
+  if(!kind&&bookings.some(x=>x.code===user.code&&x.type===t&&x.date===date&&x.id!==editId)){const p=date.split("-");return notice("你已經預約過 "+(+p[1])+"月"+(+p[2])+"日的「"+t+"」了。")} /* 同一人同一天同一項目不重複 */
   if(!date.startsWith(YEAR+"-"))return flash("日期必須在 "+YEAR+" 年內");
   if(monthLocked(date)||(editId&&bookings.some(x=>x.id===editId&&monthLocked(x.date))))return notice(LOCK_MSG);
   if(date<todayS())return notice("這個日期已經過了，請選擇其他日期。");
