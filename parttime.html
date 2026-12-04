@@ -149,7 +149,9 @@ table.plan th.hol{background:#e53935;color:#fff}table.plan td.hol{background:#f8
 .day.blank{visibility:hidden}
 .chip{border-radius:6px;padding:3px 6px;font-size:12.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.w{background:var(--accent-soft);color:var(--ink)}
-.chip.w.mgr{background:var(--surface-2);border:1px dashed var(--line)}
+.chip.w.mgr{background:#fff4cc;color:#5a4300;border:1px solid #e7c95a}.chip.OFF.bym{outline:1px solid #e7c95a}
+.chip .by{display:inline-block;margin-left:4px;padding:0 4px;border-radius:4px;background:#b58900;color:#fff;font-size:10px;font-weight:700;line-height:1.5;vertical-align:1px}
+.cellbtn.bym{background:#fff4cc}.cellbtn.bym:hover{background:#ffe9a3}
 .chip.R,.chip.OFF{background:var(--sun-soft);color:var(--sun);font-weight:700}
 .chip.OFF.auto{background:transparent;border:1px dashed var(--sun);font-weight:500}
 .chip.F{background:var(--sat-soft);color:var(--ok);font-weight:700}
@@ -499,8 +501,8 @@ const addYm=(ym,k)=>{const{y,m}=ymParts(ym),d=new Date(y,m-1+k,1);return ymOf(d.
 const nextYm=()=>{const d=new Date(now.getFullYear(),now.getMonth()+1,1);return ymOf(d.getFullYear(),d.getMonth()+1)};
 function monthListHtml(me){const n=dim(S.ym),M=ymParts(S.ym).m,rows=[];
   for(let d=1;d<=n;d++){const e=entry(me.id,d);if(!e)continue;const w=dow(S.ym,d);
-    rows.push(`<tr><td class="num">${M}/${d}（${WD[w]}）</td><td>${e.t==='w'?esc(shiftById(e.s,me.id)?shiftById(e.s,me.id).name:(e.code||'班')):e.t==='OFF'?'OFF 排休':esc(e.t)}</td><td class="num">${e.t==='w'?e.st+'–'+e.en:''}</td><td class="num">${e.t==='w'?fmtH(e.h)+' h':''}</td></tr>`)}
-  return `<section class="panel"><h2>${roc(S.ym)}排班明細<small>共 ${rows.length} 天有排班或排休</small></h2>${rows.length?`<div class="tbl"><table><thead><tr><th>日期</th><th>班別</th><th>時間</th><th>時數</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<div class="empty">這個月還沒有排班。</div>'}</section>`}
+    rows.push(`<tr><td class="num">${M}/${d}（${WD[w]}）</td><td>${e.t==='w'?esc(shiftById(e.s,me.id)?shiftById(e.s,me.id).name:(e.code||'班')):e.t==='OFF'?'OFF 排休':esc(e.t)}</td><td class="num">${e.t==='w'?e.st+'–'+e.en:''}</td><td class="num">${e.t==='w'?fmtH(e.h)+' h':''}</td><td>${e.by==='m'?'<b style="color:#b58900">主管</b>':e.auto?'<span class="muted">系統自動</span>':'自己'}</td></tr>`)}
+  return `<section class="panel"><h2>${roc(S.ym)}排班明細<small>共 ${rows.length} 天有排班或排休</small></h2>${rows.length?`<div class="tbl"><table><thead><tr><th>日期</th><th>班別</th><th>時間</th><th>時數</th><th>排班人</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<div class="empty">這個月還沒有排班。</div>'}</section>`}
 function subHist(sid){if(S.demo||!S.db||!sid||S.histSid===sid)return;if(S.unsubHist)S.unsubHist();S.histSid=sid;S.hist=[];
   S.unsubHist=S.db.collection('sched').where('staffId','==',sid).onSnapshot(q=>{S.hist=q.docs.map(d=>d.data());render()},()=>{})}
 function histHtml(me){subHist(me.id);
@@ -533,15 +535,16 @@ function toolsHtml(mode,sid){
   h+=`<button class="tool off-R" data-act="tool" data-v="OFF" aria-pressed="${T==='OFF'}"><span class="chip OFF">OFF</span>排休</button>`;
   if(!S.addShift)h+=`<button class="tool add" data-act="addMyShift"><span>＋ 新增常用班別</span></button>`;
   h+=`</div>${addShiftHtml()}
-      <div class="hint">點一天套用；☆ 加入我的常用班別，✕ 刪除，‹ › 調整常用班別的位置；先點起始日，再按住 <kbd>Shift</kbd> 點結束日，可一次套用整段日期。週六、週日及紅色的醫院公休日不開放選擇。</div>`;
+      <div class="hint">標示 <b class="chip" style="padding:0"><b class="by" style="margin:0">主管</b></b> 的是主管幫你排的，其餘是你自己排的。點一天套用；☆ 加入我的常用班別，✕ 刪除，‹ › 調整常用班別的位置；先點起始日，再按住 <kbd>Shift</kbd> 點結束日，可一次套用整段日期。週六、週日及紅色的醫院公休日不開放選擇。</div>`;
   return h;
 }
 function chipHtml(e,mine){
   if(!e)return '';
   if(e.t==='R')return `<span class="chip R">R 例假</span>`;
-  if(e.t==='OFF')return e.auto?`<span class="chip OFF auto" title="已達每月時數上限，自動帶出">OFF 排休</span>`:`<span class="chip OFF">OFF 排休</span>`;
+  const bm=e.by==='m',tag=bm?'<b class="by">主管</b>':'';
+  if(e.t==='OFF')return e.auto?`<span class="chip OFF auto" title="已達每月時數上限，自動帶出">OFF 排休</span>`:`<span class="chip OFF ${bm?'bym':''}" ${bm?'title="主管排的"':''}>OFF 排休${tag}</span>`;
   if(e.t==='F')return `<span class="chip F">F 休息</span>`;
-  return `<span class="chip w ${mine?'':'mgr'}">${esc(e.code||'班')} <span class="h">${fmtH(e.h)}h</span><span class="t num"><br>${e.st}–${e.en}</span></span>`;
+  return `<span class="chip w ${bm?'mgr':''}" ${bm?'title="主管排的班"':''}>${esc(e.code||'班')} <span class="h">${fmtH(e.h)}h</span>${tag}<span class="t num"><br>${e.st}–${e.en}</span></span>`;
 }
 function calendarHtml(me,ro){
   const n=dim(S.ym),first=dow(S.ym,1),todayYm=ymOf(now.getFullYear(),now.getMonth()+1);
@@ -605,7 +608,7 @@ function viewPlan(){
     <label class="row small" style="gap:6px"><input type="checkbox" id="fillWk" ${S.fill.skipWk?'checked':''}>跳過週六日</label>
     <button class="btn" data-act="fill">填滿空白日</button>
     <span class="small muted">只填沒有排班也沒有休假的日子，達到每月上限就停止；選「各人員的常用班別」時，沒有設定常用班別的人會略過；填完可再逐格調整。</span></div>
-    <div class="hint">點一格編輯；先點一格，再按住 <kbd>Shift</kbd> 點同一列的另一格，可一次設定整段日期。主管可排週六、週日。</div>
+    <div class="hint"><span style="background:#fff4cc;border:1px solid #e7c95a;padding:0 6px;border-radius:4px">黃底</span>＝主管排的，白底＝人員自己排的。點一格編輯；先點一格，再按住 <kbd>Shift</kbd> 點同一列的另一格，可一次設定整段日期。主管可排週六、週日。</div>
     <div class="gridwrap" data-keep="plan"><table class="plan"><thead><tr><th class="nm">人員</th>`;
   for(let d=1;d<=n;d++){const w=dow(S.ym,d),ho=isHolOff(d)?holOf(d):null;h+=`<th class="dcol ${w===0?'sun':w===6?'sat':''} ${ho?'hol':''}" ${ho?`title="${esc(ho.n)}（醫院公休）"`:''}><span class="num">${d}</span><br><small>${WD[w]}</small></th>`}
   h+=`<th class="tot">時數</th><th class="tot">金額</th></tr></thead><tbody>`;
@@ -613,7 +616,7 @@ function viewPlan(){
     h+=`<tr><td class="nm"><b>${esc(st.name)}</b><div class="sub">${statusPill(S.sched[st.id])}</div>${S.sched[st.id]&&S.sched[st.id].note?`<div class="nnote" title="${esc(S.sched[st.id].note)}">備註：${esc(S.sched[st.id].note)}</div>`:''}${t.hours||Object.keys(S.sched[st.id]||{}).some(k=>/^d\d+$/.test(k)&&S.sched[st.id][k])?`<button class="linkbtn" data-act="mclearRow" data-s="${st.id}" data-label="清除此人本月排班">清除此人本月排班</button>`:''}</td>`;
     for(let d=1;d<=n;d++){const w=dow(S.ym,d),e=entry(st.id,d);
       let c='';if(e){c=e.t==='w'?`<span class="w">${esc((e.code||'班').slice(0,2))}<small>${fmtH(e.h)}</small></span>`:`<span class="${e.t}">${e.t}</span>`}
-      h+=`<td class="${w===0?'sun':w===6?'sat':''} ${isHolOff(d)?'hol':''}"><button class="cellbtn ${S.anchor&&S.anchor.sid===st.id&&S.anchor.d===d?'anchor':''}" data-act="cell" data-s="${st.id}" data-d="${d}" aria-label="${esc(st.name)} ${d}日">${c}</button>${e?`<button class="cx" data-act="mclear" data-s="${st.id}" data-d="${d}" aria-label="清除${esc(st.name)} ${d}日">✕</button>`:''}</td>`}
+      h+=`<td class="${w===0?'sun':w===6?'sat':''} ${isHolOff(d)?'hol':''}"><button class="cellbtn ${e&&e.by==='m'?'bym':''} ${S.anchor&&S.anchor.sid===st.id&&S.anchor.d===d?'anchor':''}" data-act="cell" data-s="${st.id}" data-d="${d}" aria-label="${esc(st.name)} ${d}日">${c}</button>${e?`<button class="cx" data-act="mclear" data-s="${st.id}" data-d="${d}" aria-label="清除${esc(st.name)} ${d}日">✕</button>`:''}</td>`}
     h+=`<td class="tot ${cap()&&t.hours>cap()?'over':''}">${fmtH(t.hours)}</td><td class="tot">${t.amount.toLocaleString()}</td></tr>`});
   return h+`</tbody></table></div></section>`;
 }
@@ -658,7 +661,7 @@ async function fillEmpty(){
     const sh=isMy?myShifts(st.id)[0]:dept;if(isMy&&!sh){noMy.push(st.name);continue}
     for(let d=1;d<=n;d++){const w=dow(S.ym,d);if(skip&&(w===0||w===6))continue;if(isHolOff(d))continue;if(!entry(st.id,d)){
       if(isOff){p['d'+d]={t:'OFF'};continue}
-      const v=shiftEntry(sh);if(cap()&&hoursWith(st,p)+v.h>cap())break;p['d'+d]=v}}
+      const v=Object.assign(shiftEntry(sh),{by:'m'});if(cap()&&hoursWith(st,p)+v.h>cap())break;p['d'+d]=v}}
     const k=Object.keys(p).length;if(k){cnt+=k;await saveDays(st.id,isOff?p:withAutoOff(st,p))}}
   const miss=noMy.length?`；${noMy.join('、')} 沒有常用班別，已略過`:'';
   if(isMy&&noMy.length&&noMy.length===targets.length){toast(`${noMy.join('、')} 沒有設定常用班別，無法補班`);return}
@@ -857,6 +860,7 @@ document.addEventListener('click',async e=>{
     if(v==='clear')val=null;else if(v==='OFF'||v==='F')val={t:v};
     else if(v==='custom'){const st=document.getElementById('mSt').value,en=document.getElementById('mEn').value,br=Number(document.getElementById('mBrk').value)||0;val={t:'w',s:null,code:'自訂',st,en,h:hrs(st,en,br)}}
     else val=shiftEntry(shiftById(v.slice(2),sid));
+    if(val)val=Object.assign({},val,{by:'m'}); // by:'m' 表示主管排的
     const p={};days.forEach(k=>p['d'+k]=val);const stp=S.staff.find(s=>s.id===sid);if(overCap(stp,p))return;withAutoOff(stp,p);closeModal();if(await saveDays(sid,p)&&days.length>1)toast(`已設定 ${days.length} 天`);return}
   if(a==='fill'){await fillEmpty();return}
   if(a==='copyMain'){await copyMain();return}
