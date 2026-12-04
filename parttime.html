@@ -571,7 +571,7 @@ function weekCheck(me){
   return miss.length?`提醒：${miss.join('、')} 這週還沒有排 OFF`:'';
 }
 function rangeDays(a,b,filter){const lo=Math.min(a,b),hi=Math.max(a,b),out=[];for(let d=lo;d<=hi;d++)if(!filter||filter(d))out.push(d);return out}
-function applyDay(me,d,shift){
+async function applyDay(me,d,shift){
   if(!S.tool){toast(effMode(me)==='off'?'先選上方的「OFF 排休」':'先選上方的班別');return}
   const isRange=shift&&S.anchor&&S.anchor.sid===me.id&&S.anchor.d!==d;
   const days=isRange?rangeDays(S.anchor.d,d,dayOpen):[d];
@@ -579,6 +579,9 @@ function applyDay(me,d,shift){
   if(S.tool==='OFF'||S.tool==='F')base={t:S.tool};
   else if(S.tool==='custom'){const c=S.custom;base={t:'w',s:null,code:'自訂',st:c.st,en:c.en,h:hrs(c.st,c.en,c.brk)}}
   else{const sh=shiftById(S.tool.slice(2),me.id);if(!sh)return;base=shiftEntry(sh)}
+  const proxy=S.admin&&String(me.code||'').trim()!==myCode(); /* 管理者在「我的班表」切換成別人代排，也算主管排的 */
+  if(proxy)base=Object.assign({},base,{by:'m'});
+  if(proxy&&!(await okOwn(me.id,days,'修改')))return;
   const patch={};
   days.forEach(k=>{const cur=entry(me.id,k);let val=base;
     if(!isRange&&cur&&cur.t===base.t&&(base.t!=='w'||cur.s===base.s))val=null; // tap again = toggle off
@@ -589,7 +592,7 @@ function applyDay(me,d,shift){
   const dd=ensureDraft(me.id);Object.assign(dd,patch);S.anchor={sid:me.id,d};render();
   if(isRange)toast(`已套用 ${Object.keys(patch).length} 天，記得暫存或送出`);
 }
-function removeDay(me,d){const cur=entry(me.id,d);if(cur&&cur.auto){toast(`已達 ${cap()} 小時上限，空白日固定為 OFF；先刪掉一個班才能改`);return}const p=withAutoOff(me,{['d'+d]:null});Object.assign(ensureDraft(me.id),p);render()}
+async function removeDay(me,d){const cur=entry(me.id,d);if(S.admin&&String(me.code||'').trim()!==myCode()&&!(await okOwn(me.id,[d],'清除')))return;if(cur&&cur.auto){toast(`已達 ${cap()} 小時上限，空白日固定為 OFF；先刪掉一個班才能改`);return}const p=withAutoOff(me,{['d'+d]:null});Object.assign(ensureDraft(me.id),p);render()}
 function clearAll(me){
   const dd=ensureDraft(me.id);
   for(let d=1;d<=dim(S.ym);d++){const e=dd['d'+d];if(effMode(me)==='off'&&e&&e.t==='w')continue;dd['d'+d]=null}
