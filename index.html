@@ -90,6 +90,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .pick.nn{}
 .card.ph{border-style:dashed;opacity:.85}
 .wrap.wide{max-width:900px}
+/* 大夜排班：電腦上加寬並壓縮表格，一次看到整個月 */
+@media(min-width:1000px){.wrap.wnight{max-width:1400px}.wrap.wnight .ns .ntbl{width:100%;table-layout:fixed;font-size:12px}.wrap.wnight .ns .ntbl th,.wrap.wnight .ns .ntbl td{padding:3px 1px}.wrap.wnight .ns .ntbl td.nc{min-width:0}.wrap.wnight .ns .ntbl tr>th:first-child{width:76px;white-space:normal}.wrap.wnight .ns .ntbl tr>*:last-child{width:46px;white-space:normal}.wrap.wnight .ns .ntbl .mut{font-size:11px}}
 .mg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
 .mg button{padding:10px 0;background:transparent;color:var(--tx);border:1px solid var(--bd);border-radius:8px;font-size:16px}
 .mg button.on{background:var(--ac2);color:#fff;border-color:var(--ac2)}
@@ -709,7 +711,7 @@ function otBack(){view=otFrom;render();window.scrollTo(0,0)}
 function otView(){return `<iframe id="otf" src="overtime.html${otGo?"?go="+otGo:""}" style="width:100%;height:calc(100vh - 110px);min-height:560px;border:0;border-radius:12px;background:#fff"></iframe>`}
 window.OTHOST={user:()=>user,staff:()=>{const o={};realStaff().forEach(c=>o[c]=STAFF[c]);if(user&&isTest(user.code)&&STAFF[TEST])o[TEST]=STAFF[TEST];return o},db:()=>store&&store.db,call:()=>user?callName(user):"",back:otBack,logout:()=>{logout();window.scrollTo(0,0)}};
 function render(){if(view==="admin"&&!(user&&user.admin))view=user?"form":"login"; /* 非管理者（含 test）不能進後台 */
-  if(view==="ot"&&document.getElementById("otf"))return;if(view==="pt"&&document.getElementById("ptf"))return;render0();$("app").classList.toggle("wide",view==="ot"||view==="pt");if(view==="form"){applyFill();updSlot()}}
+  if(view==="ot"&&document.getElementById("otf"))return;if(view==="pt"&&document.getElementById("ptf"))return;render0();$("app").classList.toggle("wide",view==="ot"||view==="pt");$("app").classList.toggle("wnight",view==="night"||(view==="admin"&&adminTab==="night"));if(view==="form"){applyFill();updSlot()}}
 async function addBlock(){const v=$("bd").value;if(!v)return;if(!v.startsWith(YEAR+"-"))return flash("日期必須在 "+YEAR+" 年內");const b=cfg.blocked||[];if(b.includes(v))return flash("已設定過");const c={...cfg,blocked:[...b,v].sort()};try{await store.saveCfg(c);cfg=c;render()}catch(e){flash("儲存失敗")}}
 async function rmBlock(d){const c={...cfg,blocked:(cfg.blocked||[]).filter(x=>x!==d)};try{await store.saveCfg(c);cfg=c;render()}catch(e){flash("儲存失敗")}}
 function render0(){
