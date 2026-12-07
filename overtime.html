@@ -188,7 +188,7 @@ table.stat{width:100%;margin:0;border-collapse:collapse;table-layout:fixed;font-
    <tr><th>前 2 小時</th><th>後 2 小時</th><th>正常時數</th><th>正常時數</th><th>前 2 小時</th><th>後 2 小時</th></tr>
    <tr><td id="sAf"></td><td id="sAb"></td><td id="sBn"></td><td id="sCn"></td><td id="sCf"></td><td id="sCb"></td></tr></table>
   <div class="makers"><span class="mk0">製表人：<span id="pmaker"></span></span><span>單位主管簽名：</span></div>
-  <div class="foot"><span>53003-01-013</span><span>2019/05</span><span></span></div>
+  <div class="foot"><span>53003-01-013</span><span>2019/05</span><span id="pno"></span></div>
  </div></div>
 </div>
 
@@ -454,7 +454,7 @@ function buildDocx(head, rows, nRows){
   var sect = '<w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="851" w:right="851" w:bottom="851" w:left="851" w:header="567" w:footer="400" w:gutter="0"/></w:sectPr>';
   var doc = X + '<w:document xmlns:w="' + W + '" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' + body + sect + '</w:body></w:document>';
   var ft = F + '<w:sz w:val="16"/>';
-  var footer = X + '<w:ftr xmlns:w="' + W + '"><w:p><w:pPr><w:tabs><w:tab w:val="center" w:pos="5102"/></w:tabs><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr>' + ft + '</w:rPr><w:t>53003-01-013</w:t></w:r><w:r><w:rPr>' + ft + '</w:rPr><w:tab/><w:t>2019/05</w:t></w:r></w:p></w:ftr>';
+  var footer = X + '<w:ftr xmlns:w="' + W + '"><w:p><w:pPr><w:tabs><w:tab w:val="center" w:pos="5102"/><w:tab w:val="right" w:pos="10204"/></w:tabs><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr>' + ft + '</w:rPr><w:t>53003-01-013</w:t></w:r><w:r><w:rPr>' + ft + '</w:rPr><w:tab/><w:t>2019/05</w:t></w:r>' + (head.no ? '<w:r><w:rPr>' + ft + '</w:rPr><w:tab/><w:t>編號：' + head.no + '</w:t></w:r>' : '') + '</w:p></w:ftr>';
   var styles = X + '<w:styles xmlns:w="' + W + '"><w:docDefaults><w:rPrDefault><w:rPr>' + F + '<w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="en-US" w:eastAsia="zh-TW"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>';
   var R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   return zipStore([
@@ -468,6 +468,7 @@ function buildDocx(head, rows, nRows){
 
 /* ---------- render ---------- */
 function renderPaper(){
+  {const n=USER&&S.h.yr&&S.h.mo?apvRank(S.h.yr,S.h.mo)[S.h.empid||USER.id]:0,el=$('#pno');if(el)el.textContent=n?'編號：'+n:''}
   $('#pmaker').textContent=cfg.maker;
   const h=S.h;[['yr','pyr'],['mo','pmo'],['unit','punit'],['ucode','pucode'],['name','pname'],['empid','pempid']].forEach(p=>$('#'+p[1]).textContent=h[p[0]]);
   let b='';for(let i=0;i<MAXR;i++){const r=S.rows[i]||{};
@@ -760,8 +761,8 @@ function renderHrs(){const yr=$('#hYr').value.trim(),mo=$('#hMo').value,ok=$('#h
 const sval=()=>({yr:$('#sYr').value.trim(),mo:$('#sMo').value.trim()});
 const SCOLS='<colgroup><col style="width:12.4%"><col style="width:13.6%"><col style="width:9.8%"><col style="width:8.6%"><col style="width:8.6%"><col style="width:17.3%"><col style="width:11.2%"><col style="width:8.8%"><col style="width:9.7%"></colgroup>',
  SHEAD='<thead><tr><th rowspan="2">CODE</th><th rowspan="2">員工姓名</th><th colspan="3">平日加班</th><th>緊急來院加班</th><th colspan="3">休息日加班</th></tr><tr><th>類別</th><th>前2hr</th><th>後2hr</th><th>正常時數</th><th>正常時數</th><th>前2hr</th><th>後2hr</th></tr></thead>';
-function sblock(p,i){const t=calc(p.rows); /* i：申請人序號（從 0 起），顯示在員工姓名格右下角 */
-  return '<tbody class="blk"><tr><td rowspan="2">'+esc(p.id)+'</td><td rowspan="2" class="nmc">'+esc(p.name)+'<span class="sno">'+(i+1)+'</span></td><td>免稅(hr)</td><td>'+fmt(t.ex.Af)+'</td><td>'+fmt(t.ex.Ab)+'</td><td>'+fmt(t.ex.Bn)+'</td><td rowspan="2">'+fmt(t.C.n)+'</td><td rowspan="2">'+fmt(t.C.f)+'</td><td rowspan="2">'+fmt(t.C.b)+'</td></tr>'+
+function sblock(p,i){const t=calc(p.rows); /* p.no：審核成功編號，顯示在員工姓名格右下角 */
+  return '<tbody class="blk"><tr><td rowspan="2">'+esc(p.id)+'</td><td rowspan="2" class="nmc">'+esc(p.name)+'<span class="sno">'+(p.no||'')+'</span></td><td>免稅(hr)</td><td>'+fmt(t.ex.Af)+'</td><td>'+fmt(t.ex.Ab)+'</td><td>'+fmt(t.ex.Bn)+'</td><td rowspan="2">'+fmt(t.C.n)+'</td><td rowspan="2">'+fmt(t.C.f)+'</td><td rowspan="2">'+fmt(t.C.b)+'</td></tr>'+
    '<tr><td>應稅(hr)</td><td>'+fmt(t.in.Af)+'</td><td>'+fmt(t.in.Ab)+'</td><td>'+fmt(t.in.Bn)+'</td></tr></tbody>'}
 function spage(first,blocks,last,v){
   return '<div class="paper sumpaper">'+(first?'<h1>彰化基督教醫療財團法人員林基督教醫院</h1><div class="sm1"><span class="v ul w-yr">'+esc(v.yr)+'</span>年 <span class="v ul w-mo">'+esc(v.mo)+'</span>月 加班費用計算彙總表<b>(請附加班事由申請單)</b>　部門：<span class="ul">'+esc($('#sDept').value)+'</span></div><div class="sm2"><span style="color:#e00">■ 注意：本月加班費需完成事前簽呈核定(詳細規則請參閱規章N9)</span>　代號：<span class="ul">'+esc($('#sCode').value)+'</span></div>':'')+
@@ -770,12 +771,13 @@ function spage(first,blocks,last,v){
    '<div class="foot"><span>53003-01-014</span><span>2019/05</span><span></span></div></div>'}
 function renderSum(){
   const v=sval();let list=aggregate(v.yr,v.mo);if($('#sOnlyOk').checked){const rv=loadRev()[v.yr+'-'+v.mo]||{};list=list.map(p=>Object.assign({},p,{rows:p.rows.filter(r=>{const x=rrOf(rv,p.id,r);return x&&x.st!=='rej'})})).filter(p=>p.rows.length)};
+  {const no=apvRank(v.yr,v.mo),big=1e9;list=list.slice().sort((a,b)=>(no[a.id]||big)-(no[b.id]||big)||String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));list.forEach(p=>p.no=no[p.id]||'')} // 依審核成功順序排列
   const items=list.length?list.map(sblock):['<tbody><tr><td colspan="9">尚無申請資料</td></tr></tbody>'],pages=[];let i=0;
   for(;;){const cap=pages.length?15:13;pages.push(items.slice(i,i+cap));i+=cap;if(i>=items.length)break}
   if(pages[pages.length-1].length>(pages.length>1?15:13)-3)pages.push([]);
   $('#sumStage').innerHTML=pages.map((b,k)=>spage(k===0,b,k===pages.length-1,v)).join('');
   const im=list.filter(x=>x.src==='匯入').length;
-  $('#sInfo').textContent=v.yr&&v.mo?(v.yr+' 年 '+v.mo+' 月：共 '+list.length+' 人申請，依代號排列，共 '+pages.length+' 頁。'):'請填寫年月';
+  $('#sInfo').textContent=v.yr&&v.mo?(v.yr+' 年 '+v.mo+' 月：共 '+list.length+' 人申請，依審核成功順序排列（未全部審核通過的排在後面），共 '+pages.length+' 頁。'):'請填寫年月';
   fit();return list}
 const RK='ot-rev-v1',loadRev=()=>{try{return JSON.parse(LS.getItem(RK)||'{}')||{}}catch(e){return {}}},saveRev=o=>{try{LS.setItem(RK,JSON.stringify(o))}catch(e){}};
 const revOf=(yr,mo,id)=>(loadRev()[yr+'-'+mo]||{})[id]||null;
@@ -806,10 +808,16 @@ function renderDet(){
       (done<p.rows.length?'<div class="acts" style="margin-top:10px"><button class="btn" data-rv="allok"'+idA+'>這個人剩下的全部通過</button></div>':'')+'</div></details>'}).join(''):'<div class="empty">'+(all.length?'沒有符合的資料':'還沒有任何人')+'</div>';
 }
 function openDet(){if(!$('#dYr').value){const n=new Date();if(n.getDate()<cfg.lock.day)n.setDate(0);$('#dYr').value=n.getFullYear()-1911;$('#dMo').value=n.getMonth()+1}$('#dFilter').value='pend';renderDet();view('det')} // 每次進入預設顯示「待審核」；年月預設：關閉日（預設 6 號）以前顯示上個月，關閉日起顯示本月（1 月初會跳到前一年 12 月）
+/* 審核成功編號：某月份所有明細都「已通過」的人，依審核成功時間（最後一筆通過的時間）排序編號 1、2、3… */
+function revTs(x,yr,mo){if(!x)return 0;if(x.ts)return x.ts;const m=/^(\d+)\/(\d+) (\d+):(\d+)/.exec(x.at||'');if(!m)return 0;
+  let y=+yr+1911;if(+m[1]<+mo)y++;return new Date(y,+m[1]-1,+m[2],+m[3],+m[4]).getTime()} // 舊紀錄沒有 ts：用「月/日 時:分」推算
+function apvRank(yr,mo){const rev=loadRev()[yr+'-'+mo]||{},list=[];
+  aggregate(yr,mo).forEach(p=>{if(!p.rows.length)return;let t=0,all=true;p.rows.forEach(r=>{const x=rrOf(rev,p.id,r);if(!x||x.st==='rej'){all=false;return}t=Math.max(t,revTs(x,yr,mo))});if(all)list.push({id:p.id,t})});
+  list.sort((a,b)=>a.t-b.t||String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));const no={};list.forEach((x,i)=>no[x.id]=i+1);return no}
 const nowTxt=()=>{const n=new Date();return (n.getMonth()+1)+'/'+n.getDate()+' '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')};
 function setRowRev(p,sigs,st,note){const v=dval(),all=loadRev(),k=v.yr+'-'+v.mo,mm=all[k]=all[k]||{};let m=mm[p.id]||{};
   if(m.st){const L=m;m={};p.rows.forEach(r=>{m[sigOf(r)]=L})}
-  sigs.forEach(g=>{if(st)m[g]={st,by:(USER&&USER.name)||(USER&&USER.id)||'',at:nowTxt(),note:note||''};else delete m[g]});
+  sigs.forEach(g=>{if(st)m[g]={st,by:(USER&&USER.name)||(USER&&USER.id)||'',at:nowTxt(),ts:Date.now(),note:note||''};else delete m[g]});
   if(Object.keys(m).length)mm[p.id]=m;else delete mm[p.id];saveRev(all)}
 function saveRows(p,yr,mo,rows){
   if(p.src==='本機'){try{const d=JSON.parse(LS.getItem(p.key));d.rows=rows;LS.setItem(p.key,JSON.stringify(d))}catch(e){return false}}
@@ -872,7 +880,7 @@ function buildSumDocx(list,m){
     tr(tc('',g[0],{vm:'cont'})+tc('',g[1],{vm:'cont'})+tc('類別',g[2])+tc('前2hr',g[3])+tc('後2hr',g[4])+tc('正常時數',g[5])+tc('正常時數',g[6])+tc('前2hr',g[7])+tc('後2hr',g[8]),400,1);
   if(!list.length)rows+=tr(tc('尚無申請資料',10200,{span:9}),420);
   list.forEach((p,i)=>{const t=calc(p.rows),k={keep:1};
-    rows+=tr(tc(p.id,g[0],{vm:'restart',keep:1})+tc(p.name,g[1],{vm:'restart',keep:1,no:i+1})+tc('免稅(hr)',g[2],k)+tc(f(t.ex.Af),g[3],k)+tc(f(t.ex.Ab),g[4],k)+tc(f(t.ex.Bn),g[5],k)+tc(f(t.C.n),g[6],{vm:'restart',keep:1})+tc(f(t.C.f),g[7],{vm:'restart',keep:1})+tc(f(t.C.b),g[8],{vm:'restart',keep:1}),420)+
+    rows+=tr(tc(p.id,g[0],{vm:'restart',keep:1})+tc(p.name,g[1],{vm:'restart',keep:1,no:p.no})+tc('免稅(hr)',g[2],k)+tc(f(t.ex.Af),g[3],k)+tc(f(t.ex.Ab),g[4],k)+tc(f(t.ex.Bn),g[5],k)+tc(f(t.C.n),g[6],{vm:'restart',keep:1})+tc(f(t.C.f),g[7],{vm:'restart',keep:1})+tc(f(t.C.b),g[8],{vm:'restart',keep:1}),420)+
       tr(tc('',g[0],{vm:'cont'})+tc('',g[1],{vm:'cont'})+tc('應稅(hr)',g[2])+tc(f(t.in.Af),g[3])+tc(f(t.in.Ab),g[4])+tc(f(t.in.Bn),g[5])+tc('',g[6],{vm:'cont'})+tc('',g[7],{vm:'cont'})+tc('',g[8],{vm:'cont'}),420)});
   const bd='<w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:space="0" w:color="000000"/>').join('')+'</w:tblBorders>';
   const tbl='<w:tbl><w:tblPr><w:tblW w:w="10200" w:type="dxa"/>'+bd+'<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+g.map(x=>'<w:gridCol w:w="'+x+'"/>').join('')+'</w:tblGrid>'+rows+'</w:tbl>';
@@ -913,7 +921,7 @@ async function guard(){
 const fileBase=()=>'加班申請單_'+S.h.yr+'年'+S.h.mo+'月'+(S.h.name?'_'+S.h.name:'');
 function doPrint(){const o=document.title;document.title=fileBase();print();setTimeout(()=>document.title=o,500)}
 $('#bPdf').onclick=async()=>{if(!await guard())return;toast('請在列印視窗的「目的地」選擇「另存為 PDF」');setTimeout(doPrint,400)};
-const exportWord=async()=>{if(!await guard())return;const a=document.createElement('a');a.href=URL.createObjectURL(buildDocx(Object.assign({},S.h,{maker:cfg.maker}),S.rows,MAXR));a.download=fileBase()+'.docx';
+const exportWord=async()=>{if(!await guard())return;const a=document.createElement('a');a.href=URL.createObjectURL(buildDocx(Object.assign({},S.h,{maker:cfg.maker,no:apvRank(S.h.yr,S.h.mo)[S.h.empid||(USER&&USER.id)]||''}),S.rows,MAXR));a.download=fileBase()+'.docx';
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('已下載 Word 檔，請開啟後列印')};
 $('#bPrint').onclick=exportWord;
 
@@ -931,6 +939,7 @@ function enterApp(u){
 $('#logout').onclick=()=>{closeSheet();LS.flushAll();if(OT&&OT.back)OT.back()};
 $('#otOut').onclick=()=>{closeSheet();LS.flushAll();if(OT&&OT.logout)OT.logout();else if(OT&&OT.back)OT.back()};
 LS.onChange=ch=>{if(!USER)return;
+  if(ch.indexOf(RK)>=0)renderPaper(); // 審核結果更新時，申請單上的編號跟著更新
   if(ch.indexOf(CK)>=0){try{mergeCfg(JSON.parse(LS.getItem(CK)||'null'));renderPaper();updLock();if(CUR==='admin')drawAdmin()}catch(e){}}
   if(ch.indexOf(curKey())>=0&&CUR==='fill'&&!$('#bg').classList.contains('on')){monthData();renderList();renderPaper()}
   if(CUR==='det')renderDet();else if(CUR==='sum')renderSum();else if(CUR==='fill')renderList();else if(CUR==='prev')updApv();else if(CUR==='hrs')renderHrs()};
