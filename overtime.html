@@ -47,7 +47,7 @@ body.out .top,body.out .wrap,body.out .fab,body.out .prev{display:none}
 .dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:14px;padding:20px;width:min(90vw,360px)}.dlg p{margin:0 0 12px;white-space:pre-line}
 .subtabs{display:flex;gap:8px;margin-bottom:12px}.subtabs button{flex:1;padding:10px 2px;border:1px solid var(--ln);background:#fff;border-radius:9px;font-size:14px;white-space:nowrap}.subtabs button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .sm1,.sm2{font-size:12pt;margin-bottom:2mm}.snote{font-size:11pt;margin-top:3mm;line-height:1.5}.ssign{font-size:12pt;margin-top:8mm}.ssign .line{width:20mm}
-.sumtb th,.sumtb td{font-size:11pt;height:7mm;padding:0 .8mm}.sumtb th{font-weight:400;padding:.8mm 0}.sumtb thead{display:table-header-group}.blk{break-inside:avoid;page-break-inside:avoid}
+.sumtb th,.sumtb td{font-size:11pt;height:7mm;padding:0 .8mm}.sumtb th{font-weight:400;padding:.8mm 0}.sumtb thead{display:table-header-group}.sumtb td.nmc{position:relative}.sumtb .sno{position:absolute;right:1mm;bottom:.4mm;font-size:8pt;line-height:1;color:#333}.blk{break-inside:avoid;page-break-inside:avoid}
 .ent2{padding:8px 0;border-top:1px solid #eceef0;font-size:14px}.ent2:first-child{border-top:0}
 .st{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12px;background:#fdecc8;color:#7a5200;white-space:nowrap}.st.ok{background:#d6efdc;color:#1d6b34}
 .dcard{background:#fff;border:1px solid var(--ln);border-radius:12px;margin-bottom:10px}.dcard summary{padding:12px 14px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -731,8 +731,8 @@ function calc(rows){
 const sval=()=>({yr:$('#sYr').value.trim(),mo:$('#sMo').value.trim()});
 const SCOLS='<colgroup><col style="width:12.4%"><col style="width:13.6%"><col style="width:9.8%"><col style="width:8.6%"><col style="width:8.6%"><col style="width:17.3%"><col style="width:11.2%"><col style="width:8.8%"><col style="width:9.7%"></colgroup>',
  SHEAD='<thead><tr><th rowspan="2">CODE</th><th rowspan="2">員工姓名</th><th colspan="3">平日加班</th><th>緊急來院加班</th><th colspan="3">休息日加班</th></tr><tr><th>類別</th><th>前2hr</th><th>後2hr</th><th>正常時數</th><th>正常時數</th><th>前2hr</th><th>後2hr</th></tr></thead>';
-function sblock(p){const t=calc(p.rows);
-  return '<tbody class="blk"><tr><td rowspan="2">'+esc(p.id)+'</td><td rowspan="2">'+esc(p.name)+'</td><td>免稅(hr)</td><td>'+fmt(t.ex.Af)+'</td><td>'+fmt(t.ex.Ab)+'</td><td>'+fmt(t.ex.Bn)+'</td><td rowspan="2">'+fmt(t.C.n)+'</td><td rowspan="2">'+fmt(t.C.f)+'</td><td rowspan="2">'+fmt(t.C.b)+'</td></tr>'+
+function sblock(p,i){const t=calc(p.rows); /* i：申請人序號（從 0 起），顯示在員工姓名格右下角 */
+  return '<tbody class="blk"><tr><td rowspan="2">'+esc(p.id)+'</td><td rowspan="2" class="nmc">'+esc(p.name)+'<span class="sno">'+(i+1)+'</span></td><td>免稅(hr)</td><td>'+fmt(t.ex.Af)+'</td><td>'+fmt(t.ex.Ab)+'</td><td>'+fmt(t.ex.Bn)+'</td><td rowspan="2">'+fmt(t.C.n)+'</td><td rowspan="2">'+fmt(t.C.f)+'</td><td rowspan="2">'+fmt(t.C.b)+'</td></tr>'+
    '<tr><td>應稅(hr)</td><td>'+fmt(t.in.Af)+'</td><td>'+fmt(t.in.Ab)+'</td><td>'+fmt(t.in.Bn)+'</td></tr></tbody>'}
 function spage(first,blocks,last,v){
   return '<div class="paper sumpaper">'+(first?'<h1>彰化基督教醫療財團法人員林基督教醫院</h1><div class="sm1"><span class="v ul w-yr">'+esc(v.yr)+'</span>年 <span class="v ul w-mo">'+esc(v.mo)+'</span>月 加班費用計算彙總表<b>(請附加班事由申請單)</b>　部門：<span class="ul">'+esc($('#sDept').value)+'</span></div><div class="sm2"><span style="color:#e00">■ 注意：本月加班費需完成事前簽呈核定(詳細規則請參閱規章N9)</span>　代號：<span class="ul">'+esc($('#sCode').value)+'</span></div>':'')+
@@ -836,14 +836,14 @@ function buildSumDocx(list,m){
   const F='<w:rFonts w:ascii="標楷體" w:hAnsi="標楷體" w:eastAsia="標楷體" w:cs="標楷體"/>';
   const run=(t,o)=>{o=o||{};const z=o.sz||22;return '<w:r><w:rPr>'+F+(o.b?'<w:b/>':'')+(o.c?'<w:color w:val="'+o.c+'"/>':'')+(o.u?'<w:u w:val="single"/>':'')+'<w:sz w:val="'+z+'"/><w:szCs w:val="'+z+'"/></w:rPr><w:t xml:space="preserve">'+esc(t)+'</w:t></w:r>'};
   const para=(r,o)=>{o=o||{};return '<w:p><w:pPr>'+(o.keep?'<w:keepNext/>':'')+'<w:spacing w:before="'+(o.before||0)+'" w:after="'+(o.after||0)+'"/><w:jc w:val="'+(o.jc||'left')+'"/></w:pPr>'+r+'</w:p>'};
-  const tc=(t,w,o)=>{o=o||{};return '<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(o.span?'<w:gridSpan w:val="'+o.span+'"/>':'')+(o.vm?'<w:vMerge'+(o.vm==='restart'?' w:val="restart"':'')+'/>':'')+'<w:vAlign w:val="center"/></w:tcPr>'+para(run(t,{sz:22}),{jc:'center',keep:o.keep})+'</w:tc>'};
+  const tc=(t,w,o)=>{o=o||{};return '<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(o.span?'<w:gridSpan w:val="'+o.span+'"/>':'')+(o.vm?'<w:vMerge'+(o.vm==='restart'?' w:val="restart"':'')+'/>':'')+'<w:vAlign w:val="center"/></w:tcPr>'+para(run(t,{sz:22}),{jc:'center',keep:o.keep})+(o.no?para(run(String(o.no),{sz:14}),{jc:'right',keep:o.keep}):'')+'</w:tc>'};
   const tr=(c,h,hd)=>'<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="'+h+'" w:hRule="atLeast"/>'+(hd?'<w:tblHeader/>':'')+'</w:trPr>'+c+'</w:tr>';
   const f=n=>n?String(+n.toFixed(2)):'',g=[1260,1390,1000,880,880,1760,1140,900,990];
   let rows=tr(tc('CODE',g[0],{vm:'restart'})+tc('員工姓名',g[1],{vm:'restart'})+tc('平日加班',g[2]+g[3]+g[4],{span:3})+tc('緊急來院加班',g[5])+tc('休息日加班',g[6]+g[7]+g[8],{span:3}),400,1)+
     tr(tc('',g[0],{vm:'cont'})+tc('',g[1],{vm:'cont'})+tc('類別',g[2])+tc('前2hr',g[3])+tc('後2hr',g[4])+tc('正常時數',g[5])+tc('正常時數',g[6])+tc('前2hr',g[7])+tc('後2hr',g[8]),400,1);
   if(!list.length)rows+=tr(tc('尚無申請資料',10200,{span:9}),420);
-  list.forEach(p=>{const t=calc(p.rows),k={keep:1};
-    rows+=tr(tc(p.id,g[0],{vm:'restart',keep:1})+tc(p.name,g[1],{vm:'restart',keep:1})+tc('免稅(hr)',g[2],k)+tc(f(t.ex.Af),g[3],k)+tc(f(t.ex.Ab),g[4],k)+tc(f(t.ex.Bn),g[5],k)+tc(f(t.C.n),g[6],{vm:'restart',keep:1})+tc(f(t.C.f),g[7],{vm:'restart',keep:1})+tc(f(t.C.b),g[8],{vm:'restart',keep:1}),420)+
+  list.forEach((p,i)=>{const t=calc(p.rows),k={keep:1};
+    rows+=tr(tc(p.id,g[0],{vm:'restart',keep:1})+tc(p.name,g[1],{vm:'restart',keep:1,no:i+1})+tc('免稅(hr)',g[2],k)+tc(f(t.ex.Af),g[3],k)+tc(f(t.ex.Ab),g[4],k)+tc(f(t.ex.Bn),g[5],k)+tc(f(t.C.n),g[6],{vm:'restart',keep:1})+tc(f(t.C.f),g[7],{vm:'restart',keep:1})+tc(f(t.C.b),g[8],{vm:'restart',keep:1}),420)+
       tr(tc('',g[0],{vm:'cont'})+tc('',g[1],{vm:'cont'})+tc('應稅(hr)',g[2])+tc(f(t.in.Af),g[3])+tc(f(t.in.Ab),g[4])+tc(f(t.in.Bn),g[5])+tc('',g[6],{vm:'cont'})+tc('',g[7],{vm:'cont'})+tc('',g[8],{vm:'cont'}),420)});
   const bd='<w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:space="0" w:color="000000"/>').join('')+'</w:tblBorders>';
   const tbl='<w:tbl><w:tblPr><w:tblW w:w="10200" w:type="dxa"/>'+bd+'<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+g.map(x=>'<w:gridCol w:w="'+x+'"/>').join('')+'</w:tblGrid>'+rows+'</w:tbl>';
