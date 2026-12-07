@@ -203,7 +203,7 @@ table.stat{width:100%;margin:0;border-collapse:collapse;table-layout:fixed;font-
  <div class="subtabs"><button data-go="admin">設定</button><button data-go="sum">加班費總表</button><button data-go="det">加班明細審核</button><button class="on" data-go="hrs">時數統計</button></div>
  <div class="card"><h2>加班時數統計</h2>
   <div class="g3"><div><label class="l" for="hYr">民國年</label><input class="in" id="hYr" inputmode="numeric"></div><div><label class="l" for="hMo">月份</label><select class="in" id="hMo"><option value="all">全年合計</option></select></div><div style="display:flex;align-items:flex-end"><button class="btn" id="hRef" style="width:100%">重新整理</button></div></div>
-  <label class="chk"><input type="checkbox" id="hOnlyOk">只計算已審核通過的明細</label>
+  <label class="chk"><input type="checkbox" id="hOnlyOk" checked>只計算已審核通過的明細</label>
   <div class="mut" id="hInfo" style="margin:10px 0"></div>
   <div style="overflow-x:auto"><table class="htb" id="hTbl"></table></div>
   <div class="mut" style="font-size:12px;margin-top:8px">免稅＝平日與緊急來院加班的免稅時數＋休息日加班時數；應稅＝平日與緊急來院加班的應稅時數（緊急來院時數已含在免稅／應稅與總時數內）。單月免稅時數超過 46 小時會以紅字標示。</div></div>
@@ -753,7 +753,7 @@ function renderHrs(){const yr=$('#hYr').value.trim(),mo=$('#hMo').value,ok=$('#h
   const row=(o,cls,i)=>{const ex=o.Af+o.Ab+o.Bn+o.Cn+o.Cf+o.Cb,inn=o.iAf+o.iAb+o.iBn,over=cls!=='tot'&&o.mx>46;
     return '<tr class="'+(cls||'')+'"><td>'+(i||'')+'</td><td>'+esc(o.id||'')+'</td><td class="l">'+esc(o.name||'')+'</td><td>'+(o.n||'')+'</td><td>'+f(o.Af+o.iAf)+'</td><td>'+f(o.Ab+o.iAb)+'</td><td>'+f(o.Cn)+'</td><td>'+f(o.Cf)+'</td><td>'+f(o.Cb)+'</td><td class="'+(over?'over':'')+'"'+(over?' title="單月免稅時數超過 46 小時"':'')+'>'+f(ex)+'</td><td>'+f(inn)+'</td><td><b>'+f(ex+inn)+'</b></td></tr>'};
   let body=list.map((o,i)=>{Object.keys(tot).forEach(k=>tot[k]+=o[k]);return row(o,'',i+1)}).join('');
-  if(!list.length)body='<tr><td colspan="12" class="mut">這段期間沒有加班資料</td></tr>';else body+=row(Object.assign({id:'',name:'合計'},tot),'tot');
+  if(!list.length)body='<tr><td colspan="12" class="mut">這段期間沒有加班資料</td></tr>';else body=row(Object.assign({id:'',name:'合計'},tot),'tot')+body; /* 合計放在最上面 */
   $('#hTbl').innerHTML='<thead><tr><th rowspan="2">#</th><th rowspan="2">代號</th><th rowspan="2">姓名</th><th rowspan="2">筆數</th><th colspan="2">平日加班</th><th colspan="3">休息日加班</th><th rowspan="2">免稅<br>時數</th><th rowspan="2">應稅<br>時數</th><th rowspan="2">總時數</th></tr><tr><th>前2hr</th><th>後2hr</th><th>正常</th><th>前2hr</th><th>後2hr</th></tr></thead><tbody>'+body+'</tbody>';
   $('#hInfo').textContent=yr+' 年'+(mo==='all'?'全年':' '+mo+' 月')+'：共 '+list.length+' 人有加班'+(list.length?'，總時數 '+f(tot.Af+tot.Ab+tot.Bn+tot.iAf+tot.iAb+tot.iBn+tot.Cn+tot.Cf+tot.Cb)+' 小時':'')+(ok?'（只計算已審核通過）':'')+'。'}
 ['hYr','hMo'].forEach(k=>$('#'+k).addEventListener('input',renderHrs));$('#hMo').addEventListener('change',renderHrs);$('#hOnlyOk').addEventListener('change',renderHrs);$('#hRef').onclick=()=>{renderHrs();toast('已重新整理')};
