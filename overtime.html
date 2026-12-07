@@ -47,7 +47,8 @@ body.out .top,body.out .wrap,body.out .fab,body.out .prev{display:none}
 .dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:14px;padding:20px;width:min(90vw,360px)}.dlg p{margin:0 0 12px;white-space:pre-line}
 .subtabs{display:flex;gap:8px;margin-bottom:12px}.subtabs button{flex:1;padding:10px 2px;border:1px solid var(--ln);background:#fff;border-radius:9px;font-size:14px;white-space:nowrap}.subtabs button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .sm1,.sm2{font-size:12pt;margin-bottom:2mm}.snote{font-size:11pt;margin-top:3mm;line-height:1.5}.ssign{font-size:12pt;margin-top:8mm}.ssign .line{width:20mm}
-.sumtb th,.sumtb td{font-size:11pt;height:7mm;padding:0 .8mm}.sumtb th{font-weight:400;padding:.8mm 0}.sumtb thead{display:table-header-group}.sumtb td.nmc{position:relative}.sumtb .sno{position:absolute;right:1mm;bottom:.4mm;font-size:8pt;line-height:1;color:#333}.blk{break-inside:avoid;page-break-inside:avoid}
+.sumtb th,.sumtb td{font-size:11pt;height:7mm;padding:0 .8mm}.sumtb th{font-weight:400;padding:.8mm 0}.sumtb thead{display:table-header-group}
+.htb{border-collapse:collapse;width:100%;font-size:14px;min-width:760px}.htb th,.htb td{border:1px solid #d5d9de;padding:5px 6px;text-align:center;white-space:nowrap}.htb thead th{background:#f4f5f6;font-weight:600}.htb td.l{text-align:left}.htb tr.tot td{background:#fff7e0;font-weight:700}.htb .over{color:#c0392b;font-weight:700}.sumtb td.nmc{position:relative}.sumtb .sno{position:absolute;right:1mm;bottom:.4mm;font-size:8pt;line-height:1;color:#333}.blk{break-inside:avoid;page-break-inside:avoid}
 .ent2{padding:8px 0;border-top:1px solid #eceef0;font-size:14px}.ent2:first-child{border-top:0}
 .st{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12px;background:#fdecc8;color:#7a5200;white-space:nowrap}.st.ok{background:#d6efdc;color:#1d6b34}
 .dcard{background:#fff;border:1px solid var(--ln);border-radius:12px;margin-bottom:10px}.dcard summary{padding:12px 14px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -137,7 +138,7 @@ table.stat{width:100%;margin:0;border-collapse:collapse;table-layout:fixed;font-
 <button class="fab" id="fab">＋ 新增加班</button>
 
 <div class="wrap hide" id="vAdmin">
- <div class="subtabs"><button class="on" data-go="admin">設定</button><button data-go="sum">加班費總表</button><button data-go="det">加班明細審核</button></div>
+ <div class="subtabs"><button class="on" data-go="admin">設定</button><button data-go="sum">加班費總表</button><button data-go="det">加班明細審核</button><button data-go="hrs">時數統計</button></div>
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">後台管理</h2><button class="btn" id="aBack">返回填寫</button></div>
   <p class="mut" style="margin:10px 0 0">設定會即時同步給全部同仁；人員與登入使用預約系統的員工帳號。★ 代表新增加班時自動帶入的預設值。</p></div>
  <div class="card"><h2>申請月份關閉</h2>
@@ -192,15 +193,24 @@ table.stat{width:100%;margin:0;border-collapse:collapse;table-layout:fixed;font-
 </div>
 
 <div class="wrap hide" id="vDet">
- <div class="subtabs"><button data-go="admin">設定</button><button data-go="sum">加班費總表</button><button class="on" data-go="det">加班明細審核</button></div>
+ <div class="subtabs"><button data-go="admin">設定</button><button data-go="sum">加班費總表</button><button class="on" data-go="det">加班明細審核</button><button data-go="hrs">時數統計</button></div>
  <div class="card"><h2>同仁加班明細與審核</h2>
   <div class="g3"><div><label class="l" for="dYr">民國年</label><input class="in" id="dYr" inputmode="numeric"></div><div><label class="l" for="dMo">月份</label><select class="in" id="dMo"></select></div><div style="display:flex;align-items:flex-end"><button class="btn" id="dRef" style="width:100%">重新整理</button></div></div>
   <div class="mut" id="dInfo" style="margin:10px 0"></div><label class="l" for="dFilter">顯示</label><select class="in" id="dFilter" style="margin-bottom:10px"><option value="">全部</option><option value="pend">待審核</option><option value="part">部分通過</option><option value="ok">已通過</option><option value="rej">已退回</option><option value="none">未申請</option></select><div class="acts"><button class="btn" id="dAll">全部待審核明細一次通過</button></div></div>
  <div id="dList"></div>
 </div>
+<div class="wrap hide" id="vHrs">
+ <div class="subtabs"><button data-go="admin">設定</button><button data-go="sum">加班費總表</button><button data-go="det">加班明細審核</button><button class="on" data-go="hrs">時數統計</button></div>
+ <div class="card"><h2>加班時數統計</h2>
+  <div class="g3"><div><label class="l" for="hYr">民國年</label><input class="in" id="hYr" inputmode="numeric"></div><div><label class="l" for="hMo">月份</label><select class="in" id="hMo"><option value="all">全年合計</option></select></div><div style="display:flex;align-items:flex-end"><button class="btn" id="hRef" style="width:100%">重新整理</button></div></div>
+  <label class="chk"><input type="checkbox" id="hOnlyOk">只計算已審核通過的明細</label>
+  <div class="mut" id="hInfo" style="margin:10px 0"></div>
+  <div style="overflow-x:auto"><table class="htb" id="hTbl"></table></div>
+  <div class="mut" style="font-size:12px;margin-top:8px">免稅＝平日與緊急來院加班的免稅時數＋休息日加班時數；應稅＝平日與緊急來院加班的應稅時數。單月免稅時數超過 46 小時會以紅字標示。</div></div>
+</div>
 <div class="prev hide" id="vSum">
  <div class="wrap" style="padding-bottom:6px">
-  <div class="subtabs"><button data-go="admin">設定</button><button class="on" data-go="sum">加班費總表</button><button data-go="det">加班明細審核</button></div>
+  <div class="subtabs"><button data-go="admin">設定</button><button class="on" data-go="sum">加班費總表</button><button data-go="det">加班明細審核</button><button data-go="hrs">時數統計</button></div>
   <div class="card"><h2>加班費總表</h2>
    <div class="g3"><div><label class="l" for="sYr">民國年</label><input class="in" id="sYr" inputmode="numeric"></div><div><label class="l" for="sMo">月份</label><select class="in" id="sMo"></select></div><div style="display:flex;align-items:flex-end"><button class="btn" id="sRef" style="width:100%">重新整理</button></div></div>
    <div class="g2" style="margin-top:10px"><div><label class="l" for="sDept">部門</label><input class="in" id="sDept"></div><div><label class="l" for="sCode">代號</label><input class="in" id="sCode"></div></div>
@@ -490,7 +500,7 @@ function setSel(el,v){v=String(v);if(![...el.options].some(o=>o.value===v))el.ad
 ['yr','mo'].forEach(k=>{$('#h_'+k).onchange=e=>{save();S.h[k]=e.target.value;monthData();refresh()}});
 
 /* ---------- tabs ---------- */
-function view(v){CUR=v;if(v==='prev')setTimeout(updApv,0);['Fill','Prev','Admin','Sum','Det'].forEach(n=>$('#v'+n).classList.toggle('hide',n.toLowerCase()!==v));
+function view(v){CUR=v;if(v==='prev')setTimeout(updApv,0);['Fill','Prev','Admin','Sum','Det','Hrs'].forEach(n=>$('#v'+n).classList.toggle('hide',n.toLowerCase()!==v));
   $('#fab').classList.toggle('hide',v!=='fill');$('#tFill').classList.toggle('on',v==='fill');$('#tPrev').classList.toggle('on',v==='prev');$('#tAdm').classList.toggle('on',v==='admin'||v==='sum'||v==='det');fit();scrollTo(0,0)}
 $('#tFill').onclick=()=>view('fill');$('#tPrev').onclick=()=>view('prev');
 function fit(){document.documentElement.style.setProperty('--topH',($('.top').offsetHeight||57)+'px');const a=document.documentElement.clientWidth-16,z=a<794?a/794:1;document.querySelectorAll('.paper').forEach(p=>p.style.zoom=z)}
@@ -728,6 +738,25 @@ function calc(rows){
     if(r.type==='A'){t[k].Af+=num(r.front);t[k].Ab+=num(r.back)}else if(r.type==='B'){t[k].Bn+=num(r.norm)+num(r.front)+num(r.back)} /* B 類時數改記在前2時／後2時，總表以合計時數呈現 */
     else if(r.type==='C'){t.C.n+=num(r.norm);t.C.f+=num(r.front);t.C.b+=num(r.back)}});
   return t}
+/* ---------- 加班時數統計（後台）：依人員彙總單月或全年各類時數 ---------- */
+function openHrs(){const m=$('#hMo');if(m.options.length<2)for(let i=1;i<=12;i++)m.insertAdjacentHTML('beforeend','<option value="'+i+'">'+i+' 月</option>');
+  if(!$('#hYr').value){$('#hYr').value=S.h.yr;m.value=S.h.mo}renderHrs();view('hrs')}
+function renderHrs(){const yr=$('#hYr').value.trim(),mo=$('#hMo').value,ok=$('#hOnlyOk').checked;
+  if(!yr){$('#hInfo').textContent='請填寫民國年';$('#hTbl').innerHTML='';return}
+  const mons=mo==='all'?Array.from({length:12},(_,i)=>String(i+1)):[mo],by={};
+  mons.forEach(m=>{const rv=loadRev()[yr+'-'+m]||{};aggregate(yr,m).forEach(p=>{const rows=ok?p.rows.filter(r=>{const x=rrOf(rv,p.id,r);return x&&x.st!=='rej'}):p.rows;if(!rows.length)return;
+    const t=calc(rows),o=by[p.id]||(by[p.id]={id:p.id,name:p.name,Af:0,Ab:0,Bn:0,iAf:0,iAb:0,iBn:0,Cn:0,Cf:0,Cb:0,n:0,mx:0});
+    o.Af+=t.ex.Af;o.Ab+=t.ex.Ab;o.Bn+=t.ex.Bn;o.iAf+=t.in.Af;o.iAb+=t.in.Ab;o.iBn+=t.in.Bn;o.Cn+=t.C.n;o.Cf+=t.C.f;o.Cb+=t.C.b;o.n+=rows.length;
+    o.mx=Math.max(o.mx,t.ex.Af+t.ex.Ab+t.ex.Bn+t.C.n+t.C.f+t.C.b)})});
+  const list=Object.values(by).sort((a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true}));
+  const f=n=>n?String(+n.toFixed(2)):'',tot={Af:0,Ab:0,Bn:0,iAf:0,iAb:0,iBn:0,Cn:0,Cf:0,Cb:0,n:0};
+  const row=(o,cls,i)=>{const ex=o.Af+o.Ab+o.Bn+o.Cn+o.Cf+o.Cb,inn=o.iAf+o.iAb+o.iBn,over=cls!=='tot'&&o.mx>46;
+    return '<tr class="'+(cls||'')+'"><td>'+(i||'')+'</td><td>'+esc(o.id||'')+'</td><td class="l">'+esc(o.name||'')+'</td><td>'+(o.n||'')+'</td><td>'+f(o.Af+o.iAf)+'</td><td>'+f(o.Ab+o.iAb)+'</td><td>'+f(o.Bn+o.iBn)+'</td><td>'+f(o.Cn)+'</td><td>'+f(o.Cf)+'</td><td>'+f(o.Cb)+'</td><td class="'+(over?'over':'')+'"'+(over?' title="單月免稅時數超過 46 小時"':'')+'>'+f(ex)+'</td><td>'+f(inn)+'</td><td><b>'+f(ex+inn)+'</b></td></tr>'};
+  let body=list.map((o,i)=>{Object.keys(tot).forEach(k=>tot[k]+=o[k]);return row(o,'',i+1)}).join('');
+  if(!list.length)body='<tr><td colspan="13" class="mut">這段期間沒有加班資料</td></tr>';else body+=row(Object.assign({id:'',name:'合計'},tot),'tot');
+  $('#hTbl').innerHTML='<thead><tr><th rowspan="2">#</th><th rowspan="2">代號</th><th rowspan="2">姓名</th><th rowspan="2">筆數</th><th colspan="2">平日加班</th><th>緊急來院</th><th colspan="3">休息日加班</th><th rowspan="2">免稅<br>時數</th><th rowspan="2">應稅<br>時數</th><th rowspan="2">總時數</th></tr><tr><th>前2hr</th><th>後2hr</th><th>時數</th><th>正常</th><th>前2hr</th><th>後2hr</th></tr></thead><tbody>'+body+'</tbody>';
+  $('#hInfo').textContent=yr+' 年'+(mo==='all'?'全年':' '+mo+' 月')+'：共 '+list.length+' 人有加班'+(list.length?'，總時數 '+f(tot.Af+tot.Ab+tot.Bn+tot.iAf+tot.iAb+tot.iBn+tot.Cn+tot.Cf+tot.Cb)+' 小時':'')+(ok?'（只計算已審核通過）':'')+'。'}
+['hYr','hMo'].forEach(k=>$('#'+k).addEventListener('input',renderHrs));$('#hMo').addEventListener('change',renderHrs);$('#hOnlyOk').addEventListener('change',renderHrs);$('#hRef').onclick=()=>{renderHrs();toast('已重新整理')};
 const sval=()=>({yr:$('#sYr').value.trim(),mo:$('#sMo').value.trim()});
 const SCOLS='<colgroup><col style="width:12.4%"><col style="width:13.6%"><col style="width:9.8%"><col style="width:8.6%"><col style="width:8.6%"><col style="width:17.3%"><col style="width:11.2%"><col style="width:8.8%"><col style="width:9.7%"></colgroup>',
  SHEAD='<thead><tr><th rowspan="2">CODE</th><th rowspan="2">員工姓名</th><th colspan="3">平日加班</th><th>緊急來院加班</th><th colspan="3">休息日加班</th></tr><tr><th>類別</th><th>前2hr</th><th>後2hr</th><th>正常時數</th><th>正常時數</th><th>前2hr</th><th>後2hr</th></tr></thead>';
@@ -827,7 +856,7 @@ $('#dFilter').addEventListener('change',renderDet);
 $('#dRef').onclick=()=>{renderDet();toast('已重新整理')};
 ['dYr','dMo'].forEach(k=>$('#'+k).addEventListener('input',renderDet));
 function openSum(){if(!$('#sYr').value){$('#sYr').value=S.h.yr;$('#sMo').value=S.h.mo;$('#sDept').value=S.h.unit;$('#sCode').value=S.h.ucode}renderSum();view('sum')}
-document.addEventListener('click',e=>{const g=e.target.dataset&&e.target.dataset.go;if(!g)return;if(g==='admin'){drawAdmin();view('admin')}else if(g==='sum')openSum();else openDet()});
+document.addEventListener('click',e=>{const g=e.target.dataset&&e.target.dataset.go;if(!g)return;if(g==='admin'){drawAdmin();view('admin')}else if(g==='sum')openSum();else if(g==='hrs')openHrs();else openDet()});
 ['sYr','sMo','sDept','sCode'].forEach(k=>$('#'+k).addEventListener('input',renderSum));$('#sOnlyOk').addEventListener('change',renderSum);$('#sRef').onclick=()=>{renderSum();toast('已重新整理')};
 $('#sPdf').onclick=()=>{const v=sval();toast('請在列印視窗的「目的地」選擇「另存為 PDF」');const o=document.title;document.title='加班費總表_'+v.yr+'年'+v.mo+'月';setTimeout(()=>{print();setTimeout(()=>document.title=o,500)},400)};
 
@@ -904,7 +933,7 @@ $('#otOut').onclick=()=>{closeSheet();LS.flushAll();if(OT&&OT.logout)OT.logout()
 LS.onChange=ch=>{if(!USER)return;
   if(ch.indexOf(CK)>=0){try{mergeCfg(JSON.parse(LS.getItem(CK)||'null'));renderPaper();updLock();if(CUR==='admin')drawAdmin()}catch(e){}}
   if(ch.indexOf(curKey())>=0&&CUR==='fill'&&!$('#bg').classList.contains('on')){monthData();renderList();renderPaper()}
-  if(CUR==='det')renderDet();else if(CUR==='sum')renderSum();else if(CUR==='fill')renderList();else if(CUR==='prev')updApv()};
+  if(CUR==='det')renderDet();else if(CUR==='sum')renderSum();else if(CUR==='fill')renderList();else if(CUR==='prev')updApv();else if(CUR==='hrs')renderHrs()};
 addEventListener('visibilitychange',()=>{if(document.hidden)LS.flushAll()});addEventListener('pagehide',()=>LS.flushAll());
 const hu=hostUser();
 if(!hu){document.body.innerHTML='<div style="padding:40px 16px;text-align:center;font-size:16px">請從預約系統登入後，再進入「加班費申請」。</div>'}
