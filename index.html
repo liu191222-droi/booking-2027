@@ -89,7 +89,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .chip button.ed{color:var(--ac2);font-size:14px}
 .pick.nn{}
 .card.ph{border-style:dashed;opacity:.85}
-.wrap.wide{max-width:900px}
+.wrap.wide{max-width:900px}.wrap.wpub{max-width:min(1500px,98vw)}
 /* 大夜排班：電腦上加寬並壓縮表格，一次看到整個月 */
 @media(min-width:1000px){.wrap.wnight{max-width:1400px}.wrap.wnight .ns .ntbl{width:100%;table-layout:fixed;font-size:12px}.wrap.wnight .ns .ntbl th,.wrap.wnight .ns .ntbl td{padding:3px 1px}.wrap.wnight .ns .ntbl td.nc{min-width:0}.wrap.wnight .ns .ntbl tr>th:first-child{width:76px;white-space:normal}.wrap.wnight .ns .ntbl tr>*:last-child{width:46px;white-space:normal}.wrap.wnight .ns .ntbl .mut{font-size:11px}}
 .mg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
@@ -166,7 +166,9 @@ function normCfg(d){d=d||{};const o=(d.options||DEF.options).slice();if(!d.eduSl
   const slotItems=Array.isArray(d.slotItems)?d.slotItems.map(x=>({n:x.n,ss:(x.ss||[]).map(y=>sessObj(y.d,y.t,y.m)),c:x.n===EDU||!!x.c})) /* 社區衛教不是院內課程：固定允許人員自選日期＋時段 */:o.filter(x=>SLOT_TYPES.includes(x)||x===EDU).map(n=>({n,ss:[],c:n===EDU}));
   const dateItems=Array.isArray(d.dateItems)?d.dateItems.slice():o.filter(x=>!SLOT_TYPES.includes(x)&&x!==EDU);
   if(!dateItems.includes("生日體檢")&&!slotItems.some(x=>x.n==="生日體檢"))dateItems.unshift("生日體檢");
-  return{options:dateItems.concat(slotItems.map(x=>x.n)),dateItems,slotItems,slots:sl,eduSlots:es,blocked:d.blocked||[],monthMode:d.monthMode||{},limits:normLim(d.limits),holidays:normHol(d.holidays),marks:normMarks(d.marks),admins:Array.isArray(d.admins)?d.admins.map(String).filter(Boolean):[],calPdf:d.calPdf&&d.calPdf.name?{name:String(d.calPdf.name),at:+d.calPdf.at||0}:null,closed:Array.isArray(d.closed)?d.closed.map(String):[],polls:Array.isArray(d.polls)?d.polls.map(normPoll).filter(x=>x.id):[],voteOn:d.voteOn!==false,cutoff:normCut(d.cutoff)}}
+  return{options:dateItems.concat(slotItems.map(x=>x.n)),dateItems,slotItems,slots:sl,eduSlots:es,blocked:d.blocked||[],monthMode:d.monthMode||{},limits:normLim(d.limits),holidays:normHol(d.holidays),marks:normMarks(d.marks),admins:Array.isArray(d.admins)?d.admins.map(String).filter(Boolean):[],calPdf:d.calPdf&&d.calPdf.name?{name:String(d.calPdf.name),at:+d.calPdf.at||0}:null,closed:Array.isArray(d.closed)?d.closed.map(String):[],polls:Array.isArray(d.polls)?d.polls.map(normPoll).filter(x=>x.id):[],voteOn:d.voteOn!==false,cutoff:normCut(d.cutoff),pubSched:normPub(d.pubSched)}}
+/* 排班公告：每月一份網頁（由藥劑課排班系統匯出），內容分段存在 config/pubsched_<年-月>_<序號>，這裡只記月份、上傳時間與段數 */
+function normPub(p){const o={};if(p&&typeof p==="object")for(const k in p){const v=p[k];if(/^\d{4}-\d{2}$/.test(k)&&v&&+v.parts>0)o[k]={at:+v.at||0,parts:+v.parts,by:String(v.by||"")}}return o}
 /* 報名人數限制：沒有設定＝不限定。「只選日期」項目存在 limits={項目名稱:人數}，以每天計；「日期＋時段」項目存在各場次的 m（每場人數上限） */
 function sessObj(d,t,m){const o={d,t},n=Math.floor(+m);if(n>0)o.m=n;return o}
 const sessLimit=(t,d,sl)=>{const it=cfg.slotItems.find(x=>x.n===t),s=it&&it.ss.find(y=>y.d===d&&y.t===sl);return s&&s.m||0};
@@ -332,7 +334,7 @@ function formView(){
   ${okB?`<div class="card" style="border:2px solid var(--ac2)"><h2>✅ ${okB.upd?"預約已更新":"預約成功"}</h2><div>項目：${okB.type==="生日體檢"?"🎂 ":""}${esc(okB.type)}<br>日期：${esc(dstr(okB.date))}${okB.slot?`<br>時段：${esc(okB.slot)}`:""}</div><br><button class="sec" onclick="okB=null;render()">關閉</button></div>`:""}
   ${editId?`<div class="msg">正在修改預約，改完請按「更新預約」。</div>`:""}
   <div class="card"><details class="myd" ${myOpen?"open":""} ontoggle="myOpen=this.open"><summary><h2>我的預約/申請情形</h2></summary><div style="margin:10px 0 8px">${myFil}</div>${cards}</details></div>
-  <div class="card"><h2 class="req">你要預約/申請</h2><div class="cards"><button class="pick nn" onclick="openOT('form')">💰 加班費申請</button>${SHIFT[user.code]==="大夜班"?`<button class="pick nn" onclick="openNight()">🌙 大夜藥師排班</button>${types}`:`${types}<button class="pick nn" onclick="openNight()">🌙 大夜藥師排班</button>`}<button class="pick nn" onclick="openPT()">🕒 兼職藥師排班</button><button class="pick nn" onclick="openVote()">🗳️ 線上投票${voteSub()}</button></div>${other}</div>
+  <div class="card"><h2 class="req">你要預約/申請</h2><div class="cards"><button class="pick nn" onclick="openOT('form')">💰 加班費申請</button>${SHIFT[user.code]==="大夜班"?`<button class="pick nn" onclick="openNight()">🌙 大夜藥師排班</button>${types}`:`${types}<button class="pick nn" onclick="openNight()">🌙 大夜藥師排班</button>`}<button class="pick nn" onclick="openPT()">🕒 兼職藥師排班</button><button class="pick nn" onclick="openPub()">📅 排班公告</button><button class="pick nn" onclick="openVote()">🗳️ 線上投票${voteSub()}</button></div>${other}</div>
   ${sType&&!sk?calCard:""}
   ${sk&&(sessBtns||sk!=="edu")?`<div class="card"><h2 class="req">你要預約/申請什麼時段？</h2>${sessBtns?`<div class="cards">${sessBtns}${sk==="edu"?`<button class="pick ${sSlot==="__custom"?"on":""}" onclick="pickSlot('__custom')">自訂日期與時間</button>`:""}</div>`:`<div class="mut">目前沒有開放預約的場次。</div>`}</div>`:""}
   ${sk==="edu"&&sSlot==="__custom"?calCard+`<div class="card"><h2 class="req">你要預約/申請的時間</h2><div class="row" style="align-items:center"><span>從</span><input type="time" id="t1" value="${esc(sT1)}" oninput="sT1=this.value" onfocus="if(!this.value){this.value='08:30';sT1=this.value}"><span>到</span><input type="time" id="t2" value="${esc(sT2)}" oninput="sT2=this.value" onfocus="if(!this.value){this.value='10:30';sT2=this.value}"></div><div class="mut" style="margin-top:8px">可以直接輸入時間，也可以點選；點選時預設 08:30 到 10:30。</div></div>`:""}
@@ -407,10 +409,10 @@ function adminView(){
   const mrows=Array.from({length:12},(_,i)=>{const m=YEAR+"-"+pad(i+1),md=(cfg.monthMode||{})[m],lk=monthLocked(m+"-01");return `<tr><td>${i+1}月</td><td style="color:${lk?"var(--dn)":"#007440"}">${monthStatus(m)}</td><td style="white-space:nowrap"><button class="sec" style="padding:4px 10px" ${lk?"":"disabled"} onclick="setMonthMode('${m}','open')">開啟</button> <button class="del" ${lk?"disabled":""} onclick="setMonthMode('${m}','closed')">關閉</button>${md?` <button class="sec" style="padding:4px 10px" onclick="setMonthMode('${m}',null)">恢復自動</button>`:""}</td><td style="white-space:nowrap">${(c=>`<label class="opt" style="padding:0;display:inline-flex"><input type="checkbox" ${c&&c.on?"checked":""} onchange="setCut('${m}',this.checked)"> ${c&&c.on?`<b style="color:var(--dn)">開</b>`:`<span class="mut">關</span>`}</label> <input type="datetime-local" value="${c?c.at:""}" onchange="setCutAt('${m}',this.value)" style="width:auto">`)((cfg.cutoff||{})[m])}</td></tr>`}).join("");
   const staff=Object.keys(STAFF).map(c=>sEdit===c?`<tr><td><input type="text" id="ec_${c}" value="${esc(c)}" style="min-width:90px"></td><td><input type="text" id="en_${c}" value="${esc(STAFF[c])}" style="min-width:80px"></td><td>${shiftSel("es_"+c,SHIFT[c]||defShift(c))}</td><td>${catSel("ea_"+c,CAT[c]||defCat(c))}</td><td colspan="2" style="white-space:nowrap"><button style="padding:4px 10px" onclick="saveStaffEdit('${c}')">儲存</button> <button class="sec" style="padding:4px 10px" onclick="sEdit=null;render()">取消</button></td></tr>`:`<tr><td>${c}</td><td>${esc(STAFF[c])}</td><td>${esc(SHIFT[c]||defShift(c))}</td><td>${esc(CAT[c]||defCat(c))}</td><td>${pws[c]?"已自訂":"預設"}</td><td style="white-space:nowrap"><button class="sec" style="padding:4px 10px" onclick="sEdit='${c}';render()">修改</button> <button class="del" onclick="delStaff('${c}')">刪除</button>${pws[c]?` <button class="del" onclick="resetPw('${c}')">重設密碼</button>`:""}</td></tr>`).join("");
   return `<div class="top"><div><h1>後台管理</h1><div class="mut">${hello()}（${user.code}）</div></div><div class="row">${user.code!=="admin"?`<button class="sec" onclick="go('form')">返回預約畫面</button>`:""}<button class="sec" onclick="go('pw')">修改密碼</button><button class="sec" onclick="logout()">登出</button></div></div>
-  <div class="tabs"><button class="${adminTab==="book"?"on":""}" onclick="adminTab='book';render()">預約情形</button><button class="${adminTab==="opt"?"on":""}" onclick="adminTab='opt';render()">選項管理</button><button class="${adminTab==="all"?"on":""}" onclick="adminTab='all';render()">全員預約情形</button><button class="${adminTab==="stf"?"on":""}" onclick="adminTab='stf';render()">帳號管理</button><button class="${adminTab==="cal"?"on":""}" onclick="adminTab='cal';render()">📅 ${YEAR}年行事曆</button><button class="${adminTab==="night"?"on":""}" onclick="adminTab='night';render()">🌙 大夜藥師排班後台管理</button><button onclick="openOT('admin',1)">💰 加班費申請後台</button><button onclick="openPT(1)">🕒 兼職藥師排班管理</button><button class="${adminTab==="vote"?"on":""}" onclick="adminTab='vote';render()">🗳️ 投票管理</button></div>`+
+  <div class="tabs"><button class="${adminTab==="book"?"on":""}" onclick="adminTab='book';render()">預約情形</button><button class="${adminTab==="opt"?"on":""}" onclick="adminTab='opt';render()">選項管理</button><button class="${adminTab==="all"?"on":""}" onclick="adminTab='all';render()">全員預約情形</button><button class="${adminTab==="stf"?"on":""}" onclick="adminTab='stf';render()">帳號管理</button><button class="${adminTab==="cal"?"on":""}" onclick="adminTab='cal';render()">📅 ${YEAR}年行事曆</button><button class="${adminTab==="night"?"on":""}" onclick="adminTab='night';render()">🌙 大夜藥師排班後台管理</button><button onclick="openOT('admin',1)">💰 加班費申請後台</button><button onclick="openPT(1)">🕒 兼職藥師排班管理</button><button class="${adminTab==="vote"?"on":""}" onclick="adminTab='vote';render()">🗳️ 投票管理</button><button class="${adminTab==="pub"?"on":""}" onclick="adminTab='pub';render()">📅 排班公告管理</button></div>`+
   (adminTab==="book"?`<div class="mg" style="margin:0 0 12px">${tabs}</div>
   <div class="card"><h2>預約明細（${month+1} 月起，共 ${rest.length} 筆）</h2><div class="scroll"><table><tr><th>日期</th><th>時段</th><th>姓名</th><th>項目</th><th>備註</th><th></th></tr>${rows}</table></div></div><div class="card"><h2>${YEAR} 年 ${month+1} 月（${list.length} 筆）</h2><div class="scroll"><div class="cal">${cal}</div></div></div>`:
-  adminTab==="vote"?pollAdminHtml():adminTab==="cal"?holHtml(false):adminTab==="night"?nightAdminHtml():adminTab==="all"?overviewHtml():adminTab==="opt"?`${optCardsHtml()}
+  adminTab==="vote"?pollAdminHtml():adminTab==="pub"?pubAdminHtml():adminTab==="cal"?holHtml(false):adminTab==="night"?nightAdminHtml():adminTab==="all"?overviewHtml():adminTab==="opt"?`${optCardsHtml()}
   <div class="card"><h2>不開放預約的日期</h2><div class="mut" style="margin-bottom:8px">國定假日或全院活動日，這些日子在預約月曆上會無法選擇。</div><div class="chips">${(cfg.blocked||[]).map(d=>`<span class="chip">${esc(dstr(d))}<button onclick="rmBlock('${d}')">×</button></span>`).join("")}</div><div class="row"><input type="date" id="bd" min="${YEAR}-01-01" max="${YEAR}-12-31" style="flex:1"><button onclick="addBlock()">新增</button></div></div>
   <div class="card"><h2>預約月份開關</h2><div class="mut" style="margin-bottom:8px">每月 1 日起自動停止該月的預約與修改；可在這裡手動開啟或關閉。「提前截止」打開後，到了設定的時間就停止該月的預約與修改（手動「開啟」優先）。</div><div class="scroll"><table><tr><th>月份</th><th>狀態</th><th></th><th>提前截止</th></tr>${mrows}</table></div></div>`:
   `<div class="card"><h2>帳號管理（共 ${realStaff().length} 人${STAFF[TEST]?"，另有測試帳號 test":""}）</h2><div class="row" style="margin-bottom:10px;align-items:center"><button class="sec" onclick="exportStaff()">📥 匯出 Excel</button>${staffStatHtml()}</div><div class="row" style="margin-bottom:10px"><input type="text" id="sc" placeholder="員編" style="flex:1;min-width:110px"><input type="text" id="sn" placeholder="姓名" style="flex:1;min-width:110px">${shiftSel("ss","白班")}${catSel("sa","藥師")}<button onclick="addStaff()">新增員工</button></div><div class="scroll"><table><tr><th>員編</th><th>姓名</th><th>班別</th><th>類別</th><th>密碼</th><th></th></tr>${staff}</table></div></div>${adminAccHtml()}`);
@@ -512,6 +514,47 @@ async function pSave(mode){const e=pEdit,rows=[],seen=new Set();e.optRows.forEac
 async function pDel(id){const p=cfg.polls.find(x=>x.id===id);if(!p||!await ask("確定刪除投票「"+p.title+"」？所有已投的票也會一併刪除，無法復原。"))return;
   try{if(store&&store.db){const q=await store.db.collection("config").where("pollId","==",id).get();for(const d of q.docs)await d.ref.delete()}else{const m=pvLocal();Object.keys(m).forEach(k=>{if(m[k].pollId===id)delete m[k]});lsSet("vote2027",m)}}catch(e){}
   if(await cfgSave({polls:cfg.polls.filter(x=>x.id!==id)}))flash("已刪除投票")}
+/* ---- 📅 排班公告：所有員工可看（只能看）；管理者在後台「📅 排班公告管理」上傳排班系統匯出的網頁檔 ---- */
+let pubYm="",pubHtml={},pubBack="form";
+const pubMonths=()=>Object.keys(cfg.pubSched||{}).sort().reverse();
+const pubYmTxt=k=>{const[y,m]=k.split("-");return `${y}年${+m}月`};
+const pubAtTxt=t=>{if(!t)return "";const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+function openPub(back){pubBack=back||"form";const L=pubMonths();if(!L.includes(pubYm))pubYm=L[0]||"";view="pub";render();window.scrollTo(0,0)}
+function pubView(){const L=pubMonths();
+  const head=`<div class="top"><div><b>📅 排班公告</b><div class="mut">藥劑課值班序列表、輪值序列表（推估）、預假表，只能檢視</div></div><button class="sec" onclick="go('${pubBack==="admin"?"admin":"form"}')">${pubBack==="admin"?"返回後台管理":"返回預約畫面"}</button></div>`;
+  if(!L.length)return head+`<div class="card">目前還沒有公告的排班。</div>`;
+  const tabs=`<div class="tabs" style="margin-bottom:10px">${L.map(k=>`<button class="${k===pubYm?"on":""}" onclick="pubYm='${k}';render()">${pubYmTxt(k)}</button>`).join("")}</div>`;
+  const P=cfg.pubSched[pubYm];
+  return head+tabs+`<div class="mut" style="margin:0 0 6px">更新時間：${esc(pubAtTxt(P&&P.at))}</div><div id="pubMsg" class="mut">載入中…</div><iframe id="pubf" sandbox="" title="排班公告" style="width:100%;height:calc(100vh - 210px);min-height:560px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff;display:none"></iframe>`}
+async function pubLoad(k){const P=cfg.pubSched[k];if(!P)return null;const ck=k+"@"+P.at;if(pubHtml[ck])return pubHtml[ck];
+  if(!store||!store.db)return null;const parts=[];
+  for(let i=0;i<P.parts;i++){const s=await store.db.doc(`config/pubsched_${k}_${i}`).get();if(!s.exists)return null;parts.push(String(s.data().d||""))}
+  return pubHtml[ck]=parts.join("")}
+async function pubFill(){const f=$("pubf");if(!f||!pubYm)return;const k=pubYm;let h=null;try{h=await pubLoad(k)}catch(e){}
+  if(view!=="pub"||pubYm!==k||!$("pubf"))return;const m=$("pubMsg");
+  if(!h){if(m)m.textContent=store&&store.db?"讀取失敗，請稍後再試":"目前無法連線到資料庫，無法顯示排班公告";return}
+  if(m)m.style.display="none";const g=$("pubf");if(g.srcdoc!==h)g.srcdoc=h;g.style.display="block"}
+const PUB_CHUNK=200000; /* 每段 20 萬字（Firestore 每份文件上限 1MB） */
+async function upPub(inp){const f=inp.files&&inp.files[0];inp.value="";if(!f)return;
+  if(!/\.html?$/i.test(f.name))return flash("請選擇排班系統匯出的 .html 檔");if(f.size>4*1024*1024)return flash("檔案太大（上限 4MB）");
+  const html=await f.text(),mm=html.match(/<meta name="pharm-pub" content="(\d{4}-\d{2})">/);
+  if(!mm)return flash("這不是排班系統「📤 匯出給申請系統」產生的檔案");
+  const k=mm[1],old=cfg.pubSched[k];
+  if(!await ask(`上傳「${pubYmTxt(k)}」的排班公告？${old?"\n（會取代原本 "+pubAtTxt(old.at)+" 上傳的版本）":""}\n所有員工登入後都看得到。`))return;
+  if(!store||!store.db)return flash("目前無法連線到資料庫，無法上傳");
+  try{const n=Math.ceil(html.length/PUB_CHUNK);
+    for(let i=0;i<n;i++)await store.db.doc(`config/pubsched_${k}_${i}`).set({d:html.slice(i*PUB_CHUNK,(i+1)*PUB_CHUNK),ym:k,i});
+    if(old)for(let i=n;i<old.parts;i++)await store.db.doc(`config/pubsched_${k}_${i}`).delete().catch(()=>{});
+    if(await cfgSave({pubSched:{...cfg.pubSched,[k]:{at:Date.now(),parts:n,by:user?user.code:""}}}))notice(`已公告 ${pubYmTxt(k)} 的排班`)}
+  catch(e){flash("上傳失敗，請稍後再試")}}
+async function rmPub(k){const P=cfg.pubSched[k];if(!P||!await ask(`刪除「${pubYmTxt(k)}」的排班公告？員工將看不到這個月份。`))return;
+  const o={...cfg.pubSched};delete o[k];if(!await cfgSave({pubSched:o}))return;
+  for(let i=0;i<P.parts;i++)await store.db.doc(`config/pubsched_${k}_${i}`).delete().catch(()=>{});flash("已刪除 "+pubYmTxt(k)+" 的排班公告")}
+function pubAdminHtml(){const L=pubMonths();
+  const rows=L.map(k=>{const P=cfg.pubSched[k];return `<tr><td>${pubYmTxt(k)}</td><td>${esc(pubAtTxt(P.at))}</td><td><button class="sec" onclick="pubYm='${k}';openPub('admin')">檢視</button> <button class="sec" onclick="rmPub('${k}')">刪除</button></td></tr>`}).join("");
+  return `<div class="card"><h2>📅 排班公告管理</h2><div class="mut" style="margin-bottom:10px">在藥劑課排班系統的預假表按「📤 匯出給申請系統」，下載網頁檔後在這裡上傳。內容包含值班序列表、輪值序列表（推估）、預假表；所有員工在「📅 排班公告」只能檢視。同一個月份再上傳會取代舊版。</div>
+  <label class="sec" style="cursor:pointer;display:inline-block;padding:8px 14px;border-radius:10px;border:1px solid var(--line,#ccc)">📤 上傳排班公告（.html）<input type="file" accept=".html,.htm,text/html" style="display:none" onchange="upPub(this)"></label>
+  ${L.length?`<div class="scroll" style="margin-top:12px"><table><tr><th>月份</th><th>上傳時間</th><th></th></tr>${rows}</table></div>`:`<div class="mut" style="margin-top:12px">還沒有上傳任何月份。</div>`}</div>`}
 function calView(){return `<div class="top"><div><b>📅 ${YEAR}年行事曆</b></div><button class="sec" onclick="go(user&&user.admin&&!STAFF[user.code]?'admin':'form')">返回預約畫面</button></div>${holHtml(true)}`}
 /* 全員預約情形：預設「每月」，月份預設為登入月份的次月；也可切換「全部」 */
 const ovNext=(()=>{const t=new Date(),d=new Date(t.getFullYear(),t.getMonth()+1,1);return d.getFullYear()+"-"+pad(d.getMonth()+1)})();
@@ -711,7 +754,7 @@ function otBack(){view=otFrom;render();window.scrollTo(0,0)}
 function otView(){return `<iframe id="otf" src="overtime.html${otGo?"?go="+otGo:""}" style="width:100%;height:calc(100vh - 110px);min-height:560px;border:0;border-radius:12px;background:#fff"></iframe>`}
 window.OTHOST={user:()=>user,staff:()=>{const o={};realStaff().forEach(c=>o[c]=STAFF[c]);if(user&&isTest(user.code)&&STAFF[TEST])o[TEST]=STAFF[TEST];return o},db:()=>store&&store.db,call:()=>user?callName(user):"",back:otBack,logout:()=>{logout();window.scrollTo(0,0)}};
 function render(){if(view==="admin"&&!(user&&user.admin))view=user?"form":"login"; /* 非管理者（含 test）不能進後台 */
-  if(view==="ot"&&document.getElementById("otf"))return;if(view==="pt"&&document.getElementById("ptf"))return;render0();$("app").classList.toggle("wide",view==="ot"||view==="pt");$("app").classList.toggle("wnight",view==="night"||(view==="admin"&&adminTab==="night"));if(view==="form"){applyFill();updSlot()}}
+  if(view==="ot"&&document.getElementById("otf"))return;if(view==="pt"&&document.getElementById("ptf"))return;render0();$("app").classList.toggle("wide",view==="ot"||view==="pt");$("app").classList.toggle("wpub",view==="pub");if(view==="pub")pubFill();$("app").classList.toggle("wnight",view==="night"||(view==="admin"&&adminTab==="night"));if(view==="form"){applyFill();updSlot()}}
 async function addBlock(){const v=$("bd").value;if(!v)return;if(!v.startsWith(YEAR+"-"))return flash("日期必須在 "+YEAR+" 年內");const b=cfg.blocked||[];if(b.includes(v))return flash("已設定過");const c={...cfg,blocked:[...b,v].sort()};try{await store.saveCfg(c);cfg=c;render()}catch(e){flash("儲存失敗")}}
 async function rmBlock(d){const c={...cfg,blocked:(cfg.blocked||[]).filter(x=>x!==d)};try{await store.saveCfg(c);cfg=c;render()}catch(e){flash("儲存失敗")}}
 function render0(){
@@ -721,7 +764,7 @@ function render0(){
   let h=local?`<div class="msg mut">目前為單機模式：資料只存在這台瀏覽器，不會與其他人共用（無法連線到資料庫）。</div>`:"";
   if(msg)h+=`<div class="msg">${esc(msg)}</div>`;
   if(view!=="login")h+=stripHtml();
-  h+=view==="login"?loginView():view==="form"?formView():view==="pw"?pwView():view==="cal"?calView():view==="vote"?voteView():view==="night"?nightView():view==="pt"?ptView():view==="ot"?otView():adminView();
+  h+=view==="login"?loginView():view==="form"?formView():view==="pw"?pwView():view==="cal"?calView():view==="vote"?voteView():view==="night"?nightView():view==="pt"?ptView():view==="ot"?otView():view==="pub"?pubView():adminView();
   $("app").innerHTML=h;
   Object.entries(keep).forEach(([k,v])=>{if($(k))$(k).value=v});
   if(view==="form"){[["type",fv],["slot",sv]].forEach(([n,v])=>{const e=[...document.querySelectorAll(`input[name=${n}]`)].find(x=>x.value===v);if(e)e.checked=true})}
