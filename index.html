@@ -519,17 +519,18 @@ async function pDel(id){const p=cfg.polls.find(x=>x.id===id);if(!p||!await ask("
   if(await cfgSave({polls:cfg.polls.filter(x=>x.id!==id)}))flash("已刪除投票")}
 /* ---- 📅 排班公告：所有員工可看（只能看）；管理者在後台「📅 排班公告管理」上傳排班系統匯出的網頁檔 ---- */
 let pubYm="",pubHtml={},pubBack="form",pubSec=0;
-const PUB_SECS=["預假表","值班序列表","輪值序列表（推估）"];
+const PUB_SECS=["預假表","值班序列表","輪值序列表（推估）"]; /* 用來比對匯出檔的區塊標題 */
+const PUB_LBL=["預假表","值班序列表","輪值序列表（Ai推估）"]; /* 畫面上顯示的名稱 */
 const pubMonths=()=>Object.keys(cfg.pubSched||{}).sort().reverse();
 const pubYmTxt=k=>{const[y,m]=k.split("-");return `${y}年${+m}月`};
 const pubAtTxt=t=>{if(!t)return "";const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
 function openPub(back){pubBack=back||"form";const L=pubMonths();if(!L.includes(pubYm))pubYm=L[0]||"";view="pub";render();window.scrollTo(0,0)}
 function pubView(){const L=pubMonths();
-  const head=`<div class="top"><div><b>📅 排班公告</b><div class="mut">藥劑課值班序列表、輪值序列表（推估）、預假表，只能檢視</div></div><button class="sec" onclick="go('${pubBack==="admin"?"admin":"form"}')">${pubBack==="admin"?"返回後台管理":"返回預約畫面"}</button></div>`;
+  const head=`<div class="top"><div><b>📅 排班公告</b><div class="mut">藥劑課值班序列表、輪值序列表（Ai推估）、預假表，只能檢視</div></div><button class="sec" onclick="go('${pubBack==="admin"?"admin":"form"}')">${pubBack==="admin"?"返回後台管理":"返回預約畫面"}</button></div>`;
   if(!L.length)return head+`<div class="card">目前還沒有公告的排班。</div>`;
   const tabs=`<div class="tabs" style="margin-bottom:10px">${L.map(k=>`<button class="${k===pubYm?"on":""}" onclick="pubYm='${k}';render()">${pubYmTxt(k)}</button>`).join("")}</div>`;
   const P=cfg.pubSched[pubYm];
-  const sec=`<div class="tabs" style="margin-bottom:10px">${PUB_SECS.map((t,i)=>`<button class="${i===pubSec?"on":""}" onclick="pubSec=${i};render()">${t}</button>`).join("")}</div>`;
+  const sec=`<div class="tabs" style="margin-bottom:10px">${PUB_SECS.map((t,i)=>`<button class="${i===pubSec?"on":""}" onclick="pubSec=${i};render()">${PUB_LBL[i]}</button>`).join("")}</div>`;
   return head+tabs+sec+`<div class="mut" style="margin:0 0 6px">更新時間：${esc(pubAtTxt(P&&P.at))}</div><div id="pubMsg" class="mut">載入中…</div><iframe id="pubf" sandbox="" title="排班公告" style="width:100%;height:calc(100vh - 210px);min-height:560px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff;display:none"></iframe>`}
 async function pubLoad(k){const P=cfg.pubSched[k];if(!P)return null;const ck=k+"@"+P.at;if(pubHtml[ck])return pubHtml[ck];
   if(!store||!store.db)return null;const parts=[];
@@ -562,7 +563,7 @@ async function rmPub(k){const P=cfg.pubSched[k];if(!P||!await ask(`刪除「${pu
   for(let i=0;i<P.parts;i++)await store.db.doc(`config/pubsched_${k}_${i}`).delete().catch(()=>{});flash("已刪除 "+pubYmTxt(k)+" 的排班公告")}
 function pubAdminHtml(){const L=pubMonths();
   const rows=L.map(k=>{const P=cfg.pubSched[k];return `<tr><td>${pubYmTxt(k)}</td><td>${esc(pubAtTxt(P.at))}</td><td><button class="sec" onclick="pubYm='${k}';openPub('admin')">檢視</button> <button class="sec" onclick="rmPub('${k}')">刪除</button></td></tr>`}).join("");
-  return `<div class="card"><h2>📅 排班公告管理</h2><div class="mut" style="margin-bottom:10px">在藥劑課排班系統的預假表按「📤 匯出給申請系統」，下載網頁檔後在這裡上傳。內容包含值班序列表、輪值序列表（推估）、預假表；所有員工在「📅 排班公告」只能檢視。同一個月份再上傳會取代舊版。</div>
+  return `<div class="card"><h2>📅 排班公告管理</h2><div class="mut" style="margin-bottom:10px">在藥劑課排班系統的預假表按「📤 匯出給申請系統」，下載網頁檔後在這裡上傳。內容包含值班序列表、輪值序列表（Ai推估）、預假表；所有員工在「📅 排班公告」只能檢視。同一個月份再上傳會取代舊版。</div>
   <label class="sec" style="cursor:pointer;display:inline-block;padding:8px 14px;border-radius:10px;border:1px solid var(--line,#ccc)">📤 上傳排班公告（.html）<input type="file" accept=".html,.htm,text/html" style="display:none" onchange="upPub(this)"></label>
   ${L.length?`<div class="scroll" style="margin-top:12px"><table><tr><th>月份</th><th>上傳時間</th><th></th></tr>${rows}</table></div>`:`<div class="mut" style="margin-top:12px">還沒有上傳任何月份。</div>`}</div>`}
 function calView(){return `<div class="top"><div><b>📅 ${YEAR}年行事曆</b></div><button class="sec" onclick="go(user&&user.admin&&!STAFF[user.code]?'admin':'form')">返回預約畫面</button></div>${holHtml(true)}`}
