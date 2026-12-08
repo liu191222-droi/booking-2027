@@ -518,7 +518,8 @@ async function pDel(id){const p=cfg.polls.find(x=>x.id===id);if(!p||!await ask("
   try{if(store&&store.db){const q=await store.db.collection("config").where("pollId","==",id).get();for(const d of q.docs)await d.ref.delete()}else{const m=pvLocal();Object.keys(m).forEach(k=>{if(m[k].pollId===id)delete m[k]});lsSet("vote2027",m)}}catch(e){}
   if(await cfgSave({polls:cfg.polls.filter(x=>x.id!==id)}))flash("已刪除投票")}
 /* ---- 📅 排班公告：所有員工可看（只能看）；管理者在後台「📅 排班公告管理」上傳排班系統匯出的網頁檔 ---- */
-let pubYm="",pubHtml={},pubBack="form";
+let pubYm="",pubHtml={},pubBack="form",pubSec=0;
+const PUB_SECS=["預假表","值班序列表","輪值序列表（推估）"];
 const pubMonths=()=>Object.keys(cfg.pubSched||{}).sort().reverse();
 const pubYmTxt=k=>{const[y,m]=k.split("-");return `${y}年${+m}月`};
 const pubAtTxt=t=>{if(!t)return "";const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
@@ -528,7 +529,8 @@ function pubView(){const L=pubMonths();
   if(!L.length)return head+`<div class="card">目前還沒有公告的排班。</div>`;
   const tabs=`<div class="tabs" style="margin-bottom:10px">${L.map(k=>`<button class="${k===pubYm?"on":""}" onclick="pubYm='${k}';render()">${pubYmTxt(k)}</button>`).join("")}</div>`;
   const P=cfg.pubSched[pubYm];
-  return head+tabs+`<div class="mut" style="margin:0 0 6px">更新時間：${esc(pubAtTxt(P&&P.at))}</div><div id="pubMsg" class="mut">載入中…</div><iframe id="pubf" sandbox="" title="排班公告" style="width:100%;height:calc(100vh - 210px);min-height:560px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff;display:none"></iframe>`}
+  const sec=`<div class="tabs" style="margin-bottom:10px">${PUB_SECS.map((t,i)=>`<button class="${i===pubSec?"on":""}" onclick="pubSec=${i};render()">${t}</button>`).join("")}</div>`;
+  return head+tabs+sec+`<div class="mut" style="margin:0 0 6px">更新時間：${esc(pubAtTxt(P&&P.at))}</div><div id="pubMsg" class="mut">載入中…</div><iframe id="pubf" sandbox="" title="排班公告" style="width:100%;height:calc(100vh - 210px);min-height:560px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff;display:none"></iframe>`}
 async function pubLoad(k){const P=cfg.pubSched[k];if(!P)return null;const ck=k+"@"+P.at;if(pubHtml[ck])return pubHtml[ck];
   if(!store||!store.db)return null;const parts=[];
   for(let i=0;i<P.parts;i++){const s=await store.db.doc(`config/pubsched_${k}_${i}`).get();if(!s.exists)return null;parts.push(String(s.data().d||""))}
@@ -536,7 +538,12 @@ async function pubLoad(k){const P=cfg.pubSched[k];if(!P)return null;const ck=k+"
 async function pubFill(){const f=$("pubf");if(!f||!pubYm)return;const k=pubYm;let h=null;try{h=await pubLoad(k)}catch(e){}
   if(view!=="pub"||pubYm!==k||!$("pubf"))return;const m=$("pubMsg");
   if(!h){if(m)m.textContent=store&&store.db?"讀取失敗，請稍後再試":"目前無法連線到資料庫，無法顯示排班公告";return}
-  if(m)m.style.display="none";const g=$("pubf");if(g.srcdoc!==h)g.srcdoc=h;g.style.display="block"}
+  if(m)m.style.display="none";const g=$("pubf"),one=pubPick(h,pubSec);if(g.srcdoc!==one)g.srcdoc=one;g.style.display="block"}
+/* 只留下指定分頁的區塊（排班系統匯出的網頁裡，三個區塊是 details.pubsec，標題依序為 預假表／值班序列表／輪值序列表（推估）） */
+function pubPick(h,i){try{const d=new DOMParser().parseFromString(h,"text/html"),secs=[...d.querySelectorAll("details.pubsec")];if(!secs.length)return h;
+  const want=PUB_SECS[i].replace(/[（）()]/g,""),hit=secs.find(x=>{const sm=x.querySelector(":scope>summary");return sm&&sm.textContent.replace(/[（）()\s]/g,"").includes(want)})||secs[i];if(!hit)return h;
+  secs.forEach(x=>{if(x!==hit)x.remove()});hit.open=true;const sm=hit.querySelector(":scope>summary");if(sm)sm.style.display="none";
+  return "<!DOCTYPE html>"+d.documentElement.outerHTML}catch(e){return h}}
 const PUB_CHUNK=200000; /* 每段 20 萬字（Firestore 每份文件上限 1MB） */
 async function upPub(inp){const f=inp.files&&inp.files[0];inp.value="";if(!f)return;
   if(!/\.html?$/i.test(f.name))return flash("請選擇排班系統匯出的 .html 檔");if(f.size>4*1024*1024)return flash("檔案太大（上限 4MB）");
