@@ -539,13 +539,13 @@ function toolsHtml(mode,sid){
       <div class="hint"><span style="box-shadow:0 0 0 2px #e53935;padding:0 5px;border-radius:4px">紅框</span>是你自己排的，<span style="box-shadow:0 0 0 2px #e0b000;padding:0 5px;border-radius:4px">黃框</span>（標示「主管」）是主管幫你排的。點一天套用；☆ 加入我的常用班別，✕ 刪除，‹ › 調整常用班別的位置；先點起始日，再按住 <kbd>Shift</kbd> 點結束日，可一次套用整段日期。週六、週日及紅色的醫院公休日不開放選擇。</div>`;
   return h;
 }
-function chipHtml(e,mine){
+function chipHtml(e,mine,sid){
   if(!e)return '';
   if(e.t==='R')return `<span class="chip R">R 例假</span>`;
   const bm=e.by==='m',own=!bm&&!e.auto,tag=bm?'<b class="by">主管</b>':''; /* 紅框＝人員自己排、黃框＝主管排 */
   if(e.t==='OFF')return e.auto?`<span class="chip OFF auto" title="已達每月時數上限，自動帶出">OFF 排休</span>`:`<span class="chip OFF ${bm?'bym':'own'}" title="${bm?'主管排的':'自己排的'}">${tag}OFF 排休</span>`;
   if(e.t==='F')return `<span class="chip F">F 休息</span>`;
-  return `<span class="chip w ${bm?'mgr':'own'}" title="${bm?'主管排的班':'自己排的班'}">${tag}${esc(e.code||'班')} <span class="h">${fmtH(e.h)}h</span><span class="t num"><br>${e.st}–${e.en}</span></span>`;
+  return `<span class="chip w ${bm?'mgr':'own'}" title="${bm?'主管排的班':'自己排的班'}">${tag}${esc((sid&&e.s&&shiftById(e.s,sid)?shiftById(e.s,sid).name:'')||e.code||'班')} <span class="h">${fmtH(e.h)}h</span><span class="t num"><br>${e.st}–${e.en}</span></span>`; /* 顯示完整班別名稱＋時數，例如「9-2` 5h」 */
 }
 function calendarHtml(me,ro){
   const n=dim(S.ym),first=dow(S.ym,1),todayYm=ymOf(now.getFullYear(),now.getMonth()+1);
@@ -556,7 +556,7 @@ function calendarHtml(me,ro){
     const nowk=!dayOpen(d),live=!ro&&!nowk;
     const ho=isHolOff(d)?holOf(d):null;
     h+=`<div class="day ${w===0?'sun':w===6?'sat':''} ${nowk?'nowk':''} ${ho?'hol':''} ${live?'live':''} ${S.anchor&&S.anchor.sid===me.id&&S.anchor.d===d?'anchor':''} ${S.ym===todayYm&&d===now.getDate()?'today':''}" ${live?`data-act="day" data-d="${d}" role="button" tabindex="0"`:''} aria-label="${d}日">
-      <span class="dn">${d}</span>${ho?`<span class="hn">${esc(ho.n)}<br>醫院公休</span>`:''}${chipHtml(e,mine)}${live&&e&&mine?`<button class="x" data-act="rmday" data-d="${d}" aria-label="刪除${d}日">✕</button>`:''}</div>`;}
+      <span class="dn">${d}</span>${ho?`<span class="hn">${esc(ho.n)}<br>醫院公休</span>`:''}${chipHtml(e,mine,me.id)}${live&&e&&mine?`<button class="x" data-act="rmday" data-d="${d}" aria-label="刪除${d}日">✕</button>`:''}</div>`;}
   return h+`</div>`;
 }
 /* 醫院公休日（預約系統後台「全年度行事曆」）：底色紅色，兼職藥師不能排上班 */
