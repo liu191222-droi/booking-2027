@@ -771,7 +771,7 @@ function spage(first,blocks,last,v){
    '<div class="foot"><span>53003-01-014</span><span>2019/05</span><span></span></div></div>'}
 function renderSum(){
   const v=sval();let list=aggregate(v.yr,v.mo);if($('#sOnlyOk').checked){const rv=loadRev()[v.yr+'-'+v.mo]||{};list=list.map(p=>Object.assign({},p,{rows:p.rows.filter(r=>{const x=rrOf(rv,p.id,r);return x&&x.st!=='rej'})})).filter(p=>p.rows.length)};
-  {const no=apvRank(v.yr,v.mo),big=1e9,byCode=$('#sSort').value==='code',cc=(a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true});list=list.slice().sort(byCode?cc:(a,b)=>(no[a.id]||big)-(no[b.id]||big)||cc(a,b));list.forEach(p=>p.no=no[p.id]||'')} // 依審核成功順序排列
+  {const no=apvRank(v.yr,v.mo),big=1e9,byCode=$('#sSort').value==='code',cc=(a,b)=>String(a.id).localeCompare(String(b.id),'zh-Hant',{numeric:true});list=list.slice().sort(byCode?cc:(a,b)=>(no[a.id]||big)-(no[b.id]||big)||cc(a,b));list.forEach((p,i)=>p.no=byCode?i+1:(no[p.id]||''))} // 依審核成功順序：用申請單編號；依員工代號：照列出順序 1、2、3…
   const items=list.length?list.map(sblock):['<tbody><tr><td colspan="9">尚無申請資料</td></tr></tbody>'],pages=[];let i=0;
   for(;;){const cap=pages.length?15:13;pages.push(items.slice(i,i+cap));i+=cap;if(i>=items.length)break}
   if(pages[pages.length-1].length>(pages.length>1?15:13)-3)pages.push([]);
