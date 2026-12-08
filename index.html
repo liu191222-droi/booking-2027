@@ -305,9 +305,10 @@ function calNav(n){calM=Math.min(11,Math.max(0,calM+n));render()}
 function jumpFirst(){const t=todayS();for(let m=0;m<12;m++){const n=new Date(YEAR,m+1,0).getDate();for(let d=1;d<=n;d++){const ds=`${YEAR}-${pad(m+1)}-${pad(d)}`;if(ds>=t&&!dayOff(ds)){calM=m;sDate=ds;render();return}}}flash("目前沒有可預約的日期")}
 function formView(){
   const mine=bookings.filter(b=>b.code===user.code).sort((a,b)=>a.date.localeCompare(b.date)||slotRank(a.slot).localeCompare(slotRank(b.slot)));
-  const types=cfg.options.map(o=>`<button class="pick ${sType===o?"on":""}" data-v="${esc(o)}" onclick="pickType(this.dataset.v)">${o==="生日體檢"?"🎂 ":""}${esc(o)}${limitOf(o)?`<small class="mut" style="display:block">每天限定 ${limitOf(o)} 人</small>`:""}${isClosed(o)?`<small class="mut" style="display:block">尚未開放報名</small>`:notOpen(o)?`<small class="mut" style="display:block">尚未開放報名</small>`:""}</button>`).join("")
-    +`<button class="pick ${sType==="__other"?"on":""}" onclick="pickType('__other')">其他</button>`;
-  const other=sType==="__other"?`<input type="text" id="other" value="${esc(sOther)}" oninput="sOther=this.value" placeholder="請輸入預約項目" style="margin-top:12px">`:"";
+  /* 社區衛教併入「其他」，不另外顯示按鈕 */
+  const types=cfg.options.filter(o=>o!==EDU).map(o=>`<button class="pick ${sType===o?"on":""}" data-v="${esc(o)}" onclick="pickType(this.dataset.v)">${o==="生日體檢"?"🎂 ":""}${esc(o)}${limitOf(o)?`<small class="mut" style="display:block">每天限定 ${limitOf(o)} 人</small>`:""}${isClosed(o)?`<small class="mut" style="display:block">尚未開放報名</small>`:notOpen(o)?`<small class="mut" style="display:block">尚未開放報名</small>`:""}</button>`).join("")
+    +`<button class="pick ${sType==="__other"?"on":""}" onclick="pickType('__other')">其他<small class="mut" style="display:block">如：社區衛教、換照</small></button>`;
+  const other=sType==="__other"?`<input type="text" id="other" value="${esc(sOther)}" oninput="sOther=this.value" placeholder="請輸入預約項目，例如：社區衛教、換照" style="margin-top:12px">`:"";
   const first=new Date(YEAR,calM,1).getDay(),days=new Date(YEAR,calM+1,0).getDate();
   let cal=["日","一","二","三","四","五","六"].map((w,i)=>`<div class="wd ${i===6?"sat":i===0?"sun":""}">${w}</div>`).join("")+"<span></span>".repeat(first);
   for(let d=1;d<=days;d++){
@@ -336,6 +337,7 @@ function formView(){
   <div class="card"><details class="myd" ${myOpen?"open":""} ontoggle="myOpen=this.open"><summary><h2>我的預約/申請情形</h2></summary><div style="margin:10px 0 8px">${myFil}</div>${cards}</details></div>
   <div class="card"><h2 class="req">你要預約/申請</h2><div class="cards"><button class="pick nn" onclick="openOT('form')">💰 加班費申請</button>${SHIFT[user.code]==="大夜班"?`<button class="pick nn" onclick="openNight()">🌙 大夜藥師排班</button>${types}`:`${types}<button class="pick nn" onclick="openNight()">🌙 大夜藥師排班</button>`}<button class="pick nn" onclick="openPT()">🕒 兼職藥師排班</button><button class="pick nn" onclick="openPub()">📅 排班公告</button><button class="pick nn" onclick="openVote()">🗳️ 線上投票${voteSub()}</button></div>${other}</div>
   ${sType&&!sk?calCard:""}
+  ${sType==="__other"?`<div class="card"><h2>時間（選填）</h2><div class="row" style="align-items:center"><span>從</span><input type="time" id="t1" value="${esc(sT1)}" oninput="sT1=this.value" onfocus="if(!this.value){this.value='08:30';sT1=this.value}"><span>到</span><input type="time" id="t2" value="${esc(sT2)}" oninput="sT2=this.value" onfocus="if(!this.value){this.value='10:30';sT2=this.value}"></div><div class="mut" style="margin-top:8px">社區衛教等需要時段的項目請填寫時間；可以直接輸入，也可以點選（預設 08:30 到 10:30）。</div></div>`:""}
   ${sk&&(sessBtns||sk!=="edu")?`<div class="card"><h2 class="req">你要預約/申請什麼時段？</h2>${sessBtns?`<div class="cards">${sessBtns}${sk==="edu"?`<button class="pick ${sSlot==="__custom"?"on":""}" onclick="pickSlot('__custom')">自訂日期與時間</button>`:""}</div>`:`<div class="mut">目前沒有開放預約的場次。</div>`}</div>`:""}
   ${sk==="edu"&&sSlot==="__custom"?calCard+`<div class="card"><h2 class="req">你要預約/申請的時間</h2><div class="row" style="align-items:center"><span>從</span><input type="time" id="t1" value="${esc(sT1)}" oninput="sT1=this.value" onfocus="if(!this.value){this.value='08:30';sT1=this.value}"><span>到</span><input type="time" id="t2" value="${esc(sT2)}" oninput="sT2=this.value" onfocus="if(!this.value){this.value='10:30';sT2=this.value}"></div><div class="mut" style="margin-top:8px">可以直接輸入時間，也可以點選；點選時預設 08:30 到 10:30。</div></div>`:""}
   ${sType||editId?`<div class="card"><h2>備註</h2><input type="text" id="note" value="${esc(sNote)}" oninput="sNote=this.value" placeholder="選填"></div>
@@ -347,7 +349,8 @@ async function submitB(){
 async function submitB0(){
   const date=sDate,note=sNote.trim();
   let t=sType==="__other"?"其他："+(sOther.trim()||"未填"):sType,sl=sSlot==="__custom"?(sT1&&sT2?sT1+"-"+sT2:""):sSlot;
-  const kind=slotKind(t);if(!kind)sl="";if(sSlot==="__custom"&&kind==="edu"&&sT1&&sT2&&sT2<=sT1)return flash("結束時間要晚於開始時間");
+  const kind=slotKind(t);if(!kind)sl="";
+  if(sType==="__other"&&sT1&&sT2){if(sT2<=sT1)return flash("結束時間要晚於開始時間");sl=sT1+"-"+sT2} /* 「其他」可選填時間 */if(sSlot==="__custom"&&kind==="edu"&&sT1&&sT2&&sT2<=sT1)return flash("結束時間要晚於開始時間");
   if(!t||!date||(kind&&!sl))return flash(kind==="edu"?"請選擇場次，或選擇自訂日期與時間並填寫完整":kind?"請選擇你要預約的場次":"請完整填寫所有必填欄位（項目、日期）");
   {const sit0=cfg.slotItems.find(x=>x.n===t),o0=editId?bookings.find(x=>x.id===editId):null;if(kind&&sSlot!=="__custom"&&!(sit0&&sit0.ss.some(x=>x.d===date&&x.t===sl))&&!(o0&&o0.type===t&&o0.date===date&&o0.slot===sl))return flash("請選擇你要預約的場次");
   if(kind&&bookings.some(x=>x.code===user.code&&x.type===t&&x.date===date&&x.slot===sl&&x.id!==editId))return notice("你已經預約過這個場次了。")}
@@ -745,7 +748,7 @@ function startEdit(id){const b=bookings.find(x=>x.id===id);if(!b)return;if(month
   sDate=b.date;{const it=cfg.slotItems.find(x=>x.n===b.type),m=/^(\d\d:\d\d)-(\d\d:\d\d)$/.exec(b.slot||"");
     if(it&&it.ss.some(x=>x.d===b.date&&x.t===b.slot)){sSlot=b.slot;sSess=b.date+"|"+b.slot}
     else if(it&&it.c&&m){sSlot="__custom";sT1=m[1];sT2=m[2]}
-    else sSlot=b.slot||""}sNote=b.note||"";calM=+b.date.slice(5,7)-1;render();window.scrollTo(0,0)}
+    else sSlot=b.slot||"";if(sType==="__other"){sT1=m?m[1]:"";sT2=m?m[2]:""}}sNote=b.note||"";calM=+b.date.slice(5,7)-1;render();window.scrollTo(0,0)}
 function cancelEdit(){resetForm();render()}
 function applyFill(){}function updSlot(){}
 let otFrom="form",otGo="";
