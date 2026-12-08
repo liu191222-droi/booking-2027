@@ -84,7 +84,7 @@ label.f>input,label.f>select{color:var(--ink);font-size:15px}
 /* tools */
 .tools{display:flex;flex-wrap:wrap;gap:8px}
 .tool{border:1.5px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
-.tool small{color:var(--muted);font-size:11.5px}
+.tool small{color:var(--muted);font-size:11.5px}.tool .tl1{display:flex;justify-content:space-between;align-items:baseline;gap:10px;align-self:stretch}.tool .th{font-weight:800;font-family:var(--f-num)}
 .tool[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .myshifts{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
 .modes{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
@@ -148,7 +148,7 @@ table.plan th.hol{background:#e53935;color:#fff}table.plan td.hol{background:#f8
 .day.today{box-shadow:inset 0 0 0 2px var(--accent)}
 .day.blank{visibility:hidden}
 .chip{border-radius:6px;padding:3px 6px;font-size:12.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip .l1{display:flex;justify-content:space-between;align-items:baseline;gap:4px}.chip .l1 .nm{overflow:hidden;text-overflow:ellipsis;min-width:0}.chip .l1 .h{flex:none}.chip .t{display:block;overflow:hidden;text-overflow:ellipsis}
+.chip .l1{display:flex;justify-content:space-between;align-items:baseline;gap:4px}.chip .l1 .nm{overflow:hidden;text-overflow:ellipsis;min-width:0}.chip .l1 .h{flex:none;font-weight:800;opacity:1}.chip .t{display:block;overflow:hidden;text-overflow:ellipsis}
 .chip.w{background:var(--accent-soft);color:var(--ink)}
 .chip.own{box-shadow:0 0 0 2px #e53935}.chip.w.mgr{background:#fff4cc;color:#5a4300}.chip.mgr,.chip.OFF.bym{box-shadow:0 0 0 2px #e0b000}
 .chip.mgr,.chip.OFF.bym{white-space:normal;overflow:visible}.chip.mgr .by,.chip.OFF.bym .by{display:block;width:fit-content;margin:0 0 2px;white-space:nowrap}
@@ -176,7 +176,7 @@ td:hover>.cx,.cx:focus-visible{opacity:1}
 table.plan thead th{background:var(--surface-2);font-weight:500;padding:4px 0;position:sticky;top:0}
 table.plan .nm{position:sticky;left:0;background:var(--surface);z-index:1;text-align:left;padding:6px 10px;min-width:150px}
 table.plan thead .nm{z-index:2;background:var(--surface-2)}
-table.plan .dcol{width:58px;min-width:58px}.cellbtn .w{display:flex;justify-content:space-between;align-items:baseline;gap:2px;padding:0 3px;font-size:11px}.cellbtn .w .pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.cellbtn .w small{display:inline!important;flex:none;font-size:10.5px!important}
+table.plan .dcol{width:58px;min-width:58px}.cellbtn .w{display:flex;justify-content:space-between;align-items:baseline;gap:2px;padding:0 3px;font-size:11px}.cellbtn .w .pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.cellbtn .w small{display:inline!important;flex:none;font-size:10.5px!important;font-weight:800!important;color:inherit!important}
 table.plan th.sun{color:var(--sun)} table.plan th.sat{color:var(--sat)}
 table.plan td.sun{background:color-mix(in srgb,var(--sun-soft) 55%,transparent)}
 table.plan td.sat{background:color-mix(in srgb,var(--sat-soft) 55%,transparent)}
@@ -518,7 +518,7 @@ function histHtml(me){subHist(me.id);
 async function goYm(ym){if(ym===S.ym)return;const a=ymParts(S.ym),b=ymParts(ym);await shiftMonth((b.y-a.y)*12+(b.m-a.m))}
 function meRO(me){return locked()}
 function statusPill(doc){if(!doc)return `<span class="pill none">尚未填寫</span>`;return doc.status==='sent'?`<span class="pill sent">已送出</span>`:`<span class="pill draft">暫存中</span>`}
-function shiftLbl(s){return `<span>${esc(s.name)}</span><small class="num">${s.start}–${s.end} · ${fmtH(hrs(s.start,s.end,s.brk))}h</small>`}
+function shiftLbl(s){return `<span class="tl1"><span>${esc(s.name)}</span><b class="th">${fmtH(hrs(s.start,s.end,s.brk))}h</b></span><small class="num">${s.start}–${s.end}</small>`}
 function myToolHtml(s,selectable,i,n){const T=S.tool;const mv=n>1?`<span class="mvs">${i>0?`<button class="mv" data-act="mvMyShift" data-id="${s.id}" data-dir="-1" title="往前移" aria-label="把 ${esc(s.name)} 往前移">‹</button>`:''}${i<n-1?`<button class="mv" data-act="mvMyShift" data-id="${s.id}" data-dir="1" title="往後移" aria-label="把 ${esc(s.name)} 往後移">›</button>`:''}</span>`:'';
   return `<div class="toolwrap">${selectable?`<button class="tool mine" data-act="tool" data-v="s:${s.id}" aria-pressed="${T==='s:'+s.id}">${shiftLbl(s)}<em class="mytag">我的</em></button>`:`<div class="tool mine">${shiftLbl(s)}<em class="mytag">我的</em></div>`}<button class="x" data-act="rmMyShift" data-label="✕" data-id="${s.id}" aria-label="刪除常用班別 ${esc(s.name)}">✕</button><button class="ed" data-act="editMyShift" data-id="${s.id}" aria-label="編輯常用班別 ${esc(s.name)}">編輯</button>${mv}</div>`}
 function inMine(sid,s){return myShifts(sid).some(m=>m.fromId===s.id||(m.start===s.start&&m.end===s.end&&(m.brk||0)===(s.brk||0)&&m.name===s.name))}
@@ -635,7 +635,7 @@ function openCell(sid,d,shift){
   const title=days.length===1?`${M}/${d}（${WD[w]}）`:`${M}/${days[0]}–${M}/${days[days.length-1]}，共 ${days.length} 天`;
   const c=e&&e.t==='w'?e:{st:'09:00',en:'13:00'};
   modal(`<h3>${esc(st.name)} · ${title}</h3>
-    <div class="tools">${cfg().shifts.concat(myShifts(sid)).map(s=>`<button class="tool ${s.id.startsWith('p')?'mine':''}" data-act="mset" data-v="s:${s.id}" aria-pressed="${!!(e&&e.s===s.id)}"><span>${esc(s.name)}</span><small class="num">${s.start}–${s.end} · ${fmtH(hrs(s.start,s.end,s.brk))}h</small></button>`).join('')}</div>
+    <div class="tools">${cfg().shifts.concat(myShifts(sid)).map(s=>`<button class="tool ${s.id.startsWith('p')?'mine':''}" data-act="mset" data-v="s:${s.id}" aria-pressed="${!!(e&&e.s===s.id)}"><span class="tl1"><span>${esc(s.name)}</span><b class="th">${fmtH(hrs(s.start,s.end,s.brk))}h</b></span><small class="num">${s.start}–${s.end}</small></button>`).join('')}</div>
     <div class="custom"><label class="f">上班<input type="time" id="mSt" value="${c.st}"></label><label class="f">下班<input type="time" id="mEn" value="${c.en}"></label><label class="f">休息（分）<input type="number" id="mBrk" value="0" min="0" step="10" style="width:80px"></label><button class="btn" data-act="mset" data-v="custom">套用自訂</button></div>
     <div class="row"><button class="tool off-R" data-act="mset" data-v="OFF" aria-pressed="${!!(e&&e.t==='OFF')}"><span class="chip OFF">OFF</span>排休</button><button class="btn danger" data-act="mset" data-v="clear">清除這天</button><button class="btn" data-act="close" style="margin-left:auto">關閉</button></div>`,{sid,days});render();
 }
