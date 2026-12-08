@@ -548,7 +548,7 @@ function chipHtml(e,mine,sid){
   const bm=e.by==='m',own=!bm&&!e.auto,tag=bm?'<b class="by">主管</b>':''; /* 紅框＝人員自己排、黃框＝主管排 */
   if(e.t==='OFF')return e.auto?`<span class="chip OFF auto" title="已達每月時數上限，自動帶出">OFF 排休</span>`:`<span class="chip OFF ${bm?'bym':'own'}" title="${bm?'主管排的':'自己排的'}">${tag}OFF 排休</span>`;
   if(e.t==='F')return `<span class="chip F">F 休息</span>`;
-  return `<span class="chip w ${bm?'mgr':'own'}" title="${bm?'主管排的班':'自己排的班'}">${tag}<span class="l1"><span class="nm">${esc(shiftName(e,sid))}</span><span class="h">${fmtH(e.h)}h</span></span><span class="t num">${e.st}–${e.en}</span></span>`; /* 第一行：完整班別名稱，時數靠右，例如「9-2`　5h」 */
+  return `<span class="chip w ${bm?'mgr':'own'}" title="${bm?'主管排的班':'自己排的班'}：${e.st}–${e.en}">${tag}<span class="l1"><span class="nm">${esc(shiftName(e,sid))}</span><span class="h">${fmtH(e.h)}h</span></span></span>`; /* 只顯示一行：班別名稱＋時數，例如「發機 9-2`　5h」；上下班時間放在滑鼠提示 */
 }
 function calendarHtml(me,ro){
   const n=dim(S.ym),first=dow(S.ym,1),todayYm=ymOf(now.getFullYear(),now.getMonth()+1);
