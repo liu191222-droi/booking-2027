@@ -91,6 +91,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .pick.nn{}
 .card.ph{border-style:dashed;opacity:.85}
 .wrap.wide{max-width:900px}.wrap.wpub{max-width:min(1500px,98vw)}.wrap.wpub.wfull{max-width:none;padding:10px 14px}
+.pm{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.pm-r{display:flex;align-items:stretch;gap:8px;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid var(--bd,#ddd)}.pm-r.wk{background:#f7f7f7}.pm-r.can{cursor:pointer}.pm-r.can:active{transform:scale(.99)}
+.pm-d{min-width:78px;font-weight:800;display:flex;flex-direction:column;justify-content:center}.pm-d small{font-weight:400;color:#777}.pm-d.sat{color:#2e7d32}.pm-d.sun,.pm-d.hol{color:#c5221f}
+.pm-me{min-width:64px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-weight:800;font-size:13px;background:#f1f3f4;color:#555}.pm-me.on{background:#fbd000;color:#7a3e00;box-shadow:inset 2px 2px 0 #fff3a8,inset -2px -2px 0 #c47a00,0 0 0 2px #7a3e00}.pm-me.fx{background:#fff3b0;color:#8a5a00}
+.pm-q{flex:1;display:flex;flex-wrap:wrap;gap:3px;align-items:center;font-size:12px}.pm-q .bx{min-width:38px;height:20px;line-height:20px;text-align:center;border-radius:3px;background-color:#c4632a;background-image:linear-gradient(#6b2e0c 1px,transparent 1px),linear-gradient(90deg,transparent 47%,#6b2e0c 47%,#6b2e0c 53%,transparent 53%);background-size:100% 10px,50% 10px;box-shadow:inset 0 0 0 1px #6b2e0c;color:#fff}
+.pm-q .bx.on{background:#fbd000;color:#6b3400;font-weight:800;box-shadow:inset 1px 1px 0 #fff3a8,inset -1px -1px 0 #c47a00,0 0 0 1px #7a3e00;padding:0 4px}.pm-q .bx.mine{color:#c4161c}.pm-q .bx.ov{background:#e52521;color:#fff}.pm-full{display:inline-block;margin-top:2px;padding:0 5px;border-radius:7px;font-size:10.5px;font-weight:900;color:#fff;background:#f29900;width:max-content}.pm-full.hot{background:#fff;color:#d93025}
 /* 大夜排班：電腦上加寬並壓縮表格，一次看到整個月 */
 @media(min-width:1000px){.wrap.wnight{max-width:1400px}.wrap.wnight .ns .ntbl{width:100%;table-layout:fixed;font-size:12px}.wrap.wnight .ns .ntbl th,.wrap.wnight .ns .ntbl td{padding:3px 1px}.wrap.wnight .ns .ntbl td.nc{min-width:0}.wrap.wnight .ns .ntbl tr>th:first-child{width:76px;white-space:normal}.wrap.wnight .ns .ntbl tr>*:last-child{width:46px;white-space:normal}.wrap.wnight .ns .ntbl .mut{font-size:11px}}
 .mg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
@@ -742,7 +747,7 @@ function pubView(){if(pubSec===3)pubSec=0;const L=pubAllMonths();if(L.length&&!L
   const P=cfg.pubSched[pubYm];
   if(!P){if(pubSec===0&&lvCan()&&cfg.lv[pubYm]){lvYm=pubYm;return head+sec+tabs+`<div class="msg" style="margin:0 0 8px">${pubYmTxt(pubYm)} 的排班公告還沒上傳，先用下面的日曆登記預假；公告上傳後就能直接在預假表上預假、換班。</div>`+lvPreHtml(true)+pubSwExtra(true)}
     return head+sec+tabs+`<div class="card mut">${pubYmTxt(pubYm)} 還沒有公告的排班。</div>`}
-  return head+sec+(pubSec===0?`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">${tabs.replace('style="margin-bottom:10px"','style="margin:0"')}<label class="opt" style="margin:0;gap:6px;cursor:pointer"><input type="checkbox" ${pubX?"checked":""} onchange="pubXSet(this.checked)">顯示跨月日期</label></div>`:tabs)+`${pubSec===0&&lvCan()?`<div id="pubBar">${pubBarHtml()}</div>`:""}<div id="pubMsg" class="mut">載入中…</div><iframe id="pubf" sandbox="${pubSec===0?"allow-same-origin":""}" data-k="${esc(pubKey())}" title="排班公告" style="width:100%;height:calc(100vh - 210px);min-height:560px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff;display:none"></iframe>`}
+  return head+sec+(pubSec===0?`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">${tabs.replace('style="margin-bottom:10px"','style="margin:0"')}<label class="opt" style="margin:0;gap:6px;cursor:pointer"><input type="checkbox" ${pubX?"checked":""} onchange="pubXSet(this.checked)">顯示跨月日期</label></div>`:tabs)+`${pubSec===0&&lvCan()?`<div id="pubBar">${pubBarHtml()}</div><div id="pubM"></div>`:""}<div id="pubMsg" class="mut">載入中…</div><iframe id="pubf" sandbox="${pubSec===0?"allow-same-origin":""}" data-k="${esc(pubKey())}" title="排班公告" style="width:100%;height:calc(100vh - 210px);min-height:560px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff;display:none"></iframe>`}
 /* 換班的其他功能（我的換班紀錄、用表單提出換班）：收在預假表上方，不另開分頁 */
 let swRecOpen=false,swFormOpen=false;
 function pubSwExtra(todo){if(!lvCan())return "";swLoad();const me=user.code,mine=lvSw.filter(x=>(x.from===me||x.to===me)&&!(x.to===me&&x.st==="pend")),pend=mine.filter(x=>x.from===me&&x.st==="pend").length;
@@ -833,6 +838,20 @@ body.m-pre #grid tr.o-row td[data-d],body.m-sw #grid tbody td[data-d]{cursor:poi
   doc.addEventListener("click",ev=>{if(!ev.target.closest)return;const pb=ev.target.closest(".o-pop [data-pop]");if(pb){const P=pb.closest(".o-pop");P.remove();if(pb.dataset.pop==="ok")lvQuick(+P.dataset.d,!!P.dataset.on);return}
     if(ev.target.closest(".o-pop"))return;doc.querySelectorAll(".o-pop").forEach(e=>e.remove());let td=ev.target.closest("#grid tbody td[data-n][data-d]");const qd=ev.target.closest("#grid tr.o-qrow td[data-qd]");if(!td&&qd&&pubMe)td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${qd.dataset.qd}"]`);if(td)pubCell(td,ev.ctrlKey||ev.metaKey)})}
 /* 預假模式：只顯示自己那一列，下面加一列「預假名額」：每天依名額畫格子，已預假的人填進格子 */
+/* 手機（直立）：預假模式改成一天一列的清單，取代左右很寬的表格 */
+const pubMobile=()=>window.matchMedia("(max-width:700px)").matches;
+function pubMList(doc,ym,days){const pc=pcOf(ym),dim=lvDim(ym),M=+ym.slice(5),{n,who,fx}=lvCount(ym),sn=f=>{f=String(f||"").trim();return f.length>=3?f.slice(1):f},meP=pc?pcPerson(pc,user.code):null,myK=meP?"p:"+meP.full:"c:"+user.code;
+  const cell=d=>doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`),open=cfg.lv[ym]&&lvStage(ym)==="open";let h="";
+  for(let d=1;d<=dim;d++){const th=doc.querySelector(`#grid thead th[data-d="${d}"]`),cls=th?th.className:"",w=new Date(`${ym}-${pad(d)}T00:00`).getDay(),kind=/hol/.test(cls)?"hol":w===6?"sat":w===0?"sun":"",td=cell(d),code=td?cellCode(td):"",on=days.includes(d);
+    const cap=Math.max(0,lvQ(ym,d)),el=pc?d in pc.days:cap>0;const L=[],seen=new Set(),add=(k,nm,mine)=>{if(seen.has(k))return;seen.add(k);L.push({nm,mine})};
+    if(el){(fx[d]||[]).forEach(p=>add("p:"+p.full,p.n||sn(p.full),meP&&p.full===meP.full));(who[d]||[]).forEach(c=>{if(c===user.code)return;const p=pc?pcPerson(pc,c):null;add(p?"p:"+p.full:"c:"+c,p?(p.n||sn(p.full)):sn(STAFF[c]),false)});if(on)add(myK,sn(STAFF[user.code]),true);L.sort((a,b)=>b.mine-a.mine)}
+    const k=(n[d]||0)+(on&&!(lvReq[ym]||[]).some(r=>r.code===user.code&&(r.days||[]).includes(d))?1:0),full=el&&k>=cap&&k>0?`<span class="pm-full${k>cap?" hot":""}">${k>cap?"🔥滿":"滿"}</span>`:"";
+    let q="";if(el){const N=Math.max(cap,L.length),many=N>8;for(let i=0;i<(many?L.length:N);i++){const x=L[i];q+=x?`<span class="bx on${x.mine?" mine":""}${i>=cap?" ov":""}">${esc(x.nm)}</span>`:`<span class="bx"></span>`}if(many&&cap>L.length)q+=`<span class="bx" style="padding:0 6px;font-weight:700">空 ${cap-L.length}</span>`}else q=`<span class="mut">不開放預假</span>`;
+    const can=open&&el&&(!code||code.includes("預")||on);
+    h+=`<div class="pm-r${kind?" wk":""}${can?" can":""}" ${can?`onclick="pubMTap(${d})"`:""}><div class="pm-d ${kind}">${M}/${d}<small>週${"日一二三四五六"[w]}${kind==="hol"?"・假":""}</small>${full}</div><div class="pm-me${on?" on":code.includes("預")?" fx":""}">${on?"OFF預":esc(code||"—")}</div><div class="pm-q">${q}</div></div>`}
+  return `<div class="mut" style="margin:0 0 6px">點日期那一列就能登記／取消預假，改完記得按上面的「儲存預假」。磚塊是空的名額，金色是已經預假的人。</div><div class="pm">${h}</div>`}
+function pubMTap(d){const doc=pubDoc();if(!doc||!pubMe)return;const td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`);if(td)pubCell(td)}
+window.addEventListener("resize",()=>{if(view==="pub"&&pubSec===0&&$("pubf")&&$("pubf").dataset.ok)pubDeco()});
 function pubQRow(doc,tr,ym,days,res){const pc=pcOf(ym),dim=lvDim(ym),{who,fx}=lvCount(ym),sn=f=>{f=String(f||"").trim();return f.length>=3?f.slice(1):f},meP=pc?pcPerson(pc,user.code):null;
   const q=tr.cloneNode(true);q.className="o-qrow";q.removeAttribute("style");
   [...q.children].forEach(td=>{td.removeAttribute("style");td.removeAttribute("title");td.draggable=false;const d=+td.dataset.d,xc=td.classList.contains("o-xc")?" o-xc":"";   /* 跨月隱藏的欄位要保留標記，才會跟上面對齊 */
@@ -848,7 +867,9 @@ function pubQRow(doc,tr,ym,days,res){const pc=pcOf(ym),dim=lvDim(ym),{who,fx}=lv
     for(let i=0;i<n;i++){const x=L[i];h+=x?`<span class="o-bx on${x.mine?" mine":""}${i>=cap?" ov":""}" title="${esc(x.nm)}${i>=cap?"（超過名額）":""}">${esc(x.nm)}</span>`:`<span class="o-bx"></span>`}
     td.title=`${+ym.slice(5)}/${d} 名額 ${cap} 人，已預 ${L.length} 人`;td.innerHTML=h});
   tr.after(q)}
-function pubDeco(){pubDeco0();const doc=pubDoc();if(doc)pubFit(doc)}
+function pubDeco(){pubDeco0();const doc=pubDoc();if(doc)pubFit(doc);
+  const m=$("pubM"),f=$("pubf");if(!m||!f)return;const mob=doc&&pubMe&&pubMode==="pre"&&pubMobile()&&cfg.lv[pubYm];
+  if(mob){const mine=(lvReq[pubYm]||[]).find(r=>r.code===user.code);m.innerHTML=pubMList(doc,pubYm,(lvSel||(mine?mine.days:[])).slice());f.style.display="none"}else{if(m.innerHTML)m.innerHTML="";if(f.dataset.ok)f.style.display="block"}}
 function pubDeco0(){const doc=pubDoc();if(!doc)return;const ym=pubYm,dim=lvDim(ym),c=cfg.lv[ym];
   pubXMark(doc,dim);pubStAdj(doc,ym);doc.body.classList.toggle("no-x",!pubX);doc.body.classList.toggle("m-pre",pubMode==="pre");doc.body.classList.toggle("m-view",pubMode==="view");doc.body.classList.toggle("m-sw",pubMode==="sw");
   doc.querySelectorAll(".o-me,.o-win,.o-lose,.o-sw,.o-swp,.o-pick,.o-row,.o-oth").forEach(e=>e.classList.remove("o-me","o-win","o-lose","o-sw","o-swp","o-pick","o-row","o-oth"));doc.querySelectorAll(".o-q,.o-qrow,.o-full").forEach(e=>e.remove());pubFullMark(doc,ym);
