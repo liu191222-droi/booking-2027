@@ -738,7 +738,7 @@ function pubView(){if(pubSec===3)pubSec=0;const L=pubAllMonths();if(L.length&&!L
   const head=`<div class="top"><div><b>📅 排班公告</b><div class="mut">${lvCan()&&pubSec===0?"預假、換班都在預假表上操作":"藥劑課值班序列表、輪值序列表（Ai推估）、預假表，只能檢視"}${P0?`<span style="margin-left:14px">更新時間：${esc(pubAtTxt(P0.at))}</span>`:""}</div></div><button class="sec" onclick="go('${pubBack==="admin"?"admin":"form"}')">${pubBack==="admin"?"返回後台管理":"返回預約畫面"}</button></div>`;
   const sec=`<div class="tabs" style="margin-bottom:10px">${PUB_SECS.map((t,i)=>`<button ${i===0?'id="pubLvTab"':""} class="${i===pubSec?"on":""}" onclick="pubSec=${i};render()">${i===0?lvTabTxt():PUB_LBL[i]}</button>`).join("")}</div>`;
   if(!L.length)return head+sec+`<div class="card">目前還沒有公告的排班。</div>`;
-  const tabs=`<div class="tabs" style="margin-bottom:10px">${L.map(k=>`<button class="${k===pubYm?"on":""}" onclick="pubYm='${k}';lvYm='${k}';lvSel=null;swPick=null;render()">${pubYmTxt(k)}</button>`).join("")}</div>`;
+  const tabs=`<div class="tabs" style="margin-bottom:10px">${L.map(k=>`<button class="${k===pubYm?"on":""}" onclick="pubYm='${k}';lvYm='${k}';lvSel=null;swPick=null;swMulti=[];render()">${pubYmTxt(k)}</button>`).join("")}</div>`;
   const P=cfg.pubSched[pubYm];
   if(!P){if(pubSec===0&&lvCan()&&cfg.lv[pubYm]){lvYm=pubYm;return head+sec+tabs+`<div class="msg" style="margin:0 0 8px">${pubYmTxt(pubYm)} 的排班公告還沒上傳，先用下面的日曆登記預假；公告上傳後就能直接在預假表上預假、換班。</div>`+lvPreHtml(true)+pubSwExtra(true)}
     return head+sec+tabs+`<div class="card mut">${pubYmTxt(pubYm)} 還沒有公告的排班。</div>`}
@@ -767,6 +767,7 @@ function pubPick(h,i){try{const d=new DOMParser().parseFromString(h,"text/html")
     dt.style.margin="0 0 10px"}
   return "<!DOCTYPE html>"+d.documentElement.outerHTML}catch(e){return h}}
 /* ---- 在預假表上直接預假、換班（iframe 只開 allow-same-origin、不執行任何程式；由主頁面加上點擊與標示） ---- */
+let swMulti=[];   /* 按住 Ctrl 一次選多格（換班／給班） */
 let pubMode="view",swPick=null,pubMe=null,pubMap={},pubX=(()=>{try{return localStorage.getItem("pubX")==="1"}catch(e){return false}})();
 /* 跨月：前後月份同一週的日期欄（data-d<1 或 >當月天數），預設不顯示；姓名欄後面全是跨月日期時也一起藏 */
 function pubXMark(doc,dim){if(doc.body.dataset.xm)return;doc.body.dataset.xm=1;const out=c=>{if(c.classList.contains("adj"))return true;const d=+c.dataset.d;return c.dataset.d!=null&&(d<1||d>dim)},isD=c=>c.dataset.d!=null||c.classList.contains("adj");
@@ -830,7 +831,7 @@ body.m-pre #grid tr.o-row td[data-d],body.m-sw #grid tbody td[data-d]{cursor:poi
   doc.addEventListener("dragend",()=>{dragD=null;doc.querySelectorAll(".o-drop").forEach(e=>e.classList.remove("o-drop"))});
   doc.addEventListener("drop",ev=>{const td=tdAt(ev);ev.preventDefault();doc.querySelectorAll(".o-drop").forEach(e=>e.classList.remove("o-drop"));if(!dragD||!td)return;const d=dragD;dragD=null;const me=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`);if(!me)return;swPick={d,code:cellCode(me)};pubSwTo(td)});
   doc.addEventListener("click",ev=>{if(!ev.target.closest)return;const pb=ev.target.closest(".o-pop [data-pop]");if(pb){const P=pb.closest(".o-pop");P.remove();if(pb.dataset.pop==="ok")lvQuick(+P.dataset.d,!!P.dataset.on);return}
-    if(ev.target.closest(".o-pop"))return;doc.querySelectorAll(".o-pop").forEach(e=>e.remove());let td=ev.target.closest("#grid tbody td[data-n][data-d]");const qd=ev.target.closest("#grid tr.o-qrow td[data-qd]");if(!td&&qd&&pubMe)td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${qd.dataset.qd}"]`);if(td)pubCell(td)})}
+    if(ev.target.closest(".o-pop"))return;doc.querySelectorAll(".o-pop").forEach(e=>e.remove());let td=ev.target.closest("#grid tbody td[data-n][data-d]");const qd=ev.target.closest("#grid tr.o-qrow td[data-qd]");if(!td&&qd&&pubMe)td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${qd.dataset.qd}"]`);if(td)pubCell(td,ev.ctrlKey||ev.metaKey)})}
 /* 預假模式：只顯示自己那一列，下面加一列「預假名額」：每天依名額畫格子，已預假的人填進格子 */
 function pubQRow(doc,tr,ym,days,res){const pc=pcOf(ym),dim=lvDim(ym),{who,fx}=lvCount(ym),sn=f=>{f=String(f||"").trim();return f.length>=3?f.slice(1):f},meP=pc?pcPerson(pc,user.code):null;
   const q=tr.cloneNode(true);q.className="o-qrow";q.removeAttribute("style");
@@ -863,7 +864,7 @@ function pubDeco0(){const doc=pubDoc();if(!doc)return;const ym=pubYm,dim=lvDim(y
   const rev=pubRev();
   lvSw.filter(x=>x.st==="pend"&&(x.from===user.code||x.to===user.code)).forEach(x=>{const nA=rev[x.from],nB=rev[x.to],ds=[x.dA,x.dB].filter(v=>v&&v.slice(0,7)===ym).map(v=>+v.slice(8));
     [nA,nB].forEach(nn=>{if(nn)ds.forEach(d=>{const td=cell(nn,d);if(td&&!td.classList.contains("o-sw"))td.classList.add("o-swp")})})});
-  if(pubMode==="sw"&&swPick){const td=cell(pubMe,swPick.d);if(td)td.classList.add("o-pick")}}
+  if(pubMode==="sw"&&swPick){const td=cell(pubMe,swPick.d);if(td)td.classList.add("o-pick")}if(pubMode==="sw")swMulti.forEach(x=>{const td=cell(pubMe,x.d);if(td)td.classList.add("o-pick")})}
 const pubRev=()=>{const r={};Object.keys(pubMap).forEach(k=>r[pubMap[k]]=k);return r};
 /* 已成立的換班：把兩人在換班日期的格子內容對調顯示（原本的內容存在 data-o0…，每次重畫先還原再套用） */
 function pubSwApply(doc,cell){doc.querySelectorAll("#grid td[data-o0]").forEach(t=>{t.innerHTML=t.dataset.o0;t.className=t.dataset.c0;t.setAttribute("style",t.dataset.s0);if(t.dataset.t0)t.title=t.dataset.t0;else t.removeAttribute("title");["o0","c0","s0","t0"].forEach(k=>delete t.dataset[k])});
@@ -885,20 +886,23 @@ function pubBarHtml(){if(!pubOn())return "";const ym=pubYm,c=cfg.lv[ym],M=+ym.sl
     const ds=days.length?days.map(d=>M+"/"+d).join("、"):"無";
     tip=st==="wait"?`預假登記從 ${esc(dtTxt(c.start))} 開始。`:st==="closed"?`預假登記已截止，等待抽籤。我登記的：${ds}`:st==="drawn"?`已抽籤：綠框「中籤」、灰框「未中」。`
       :`點你那一列的日期就能登記／取消預假（下面那列是每天的預假名額，格子裡是已經預假的人，紫色是你）。截止：${esc(dtTxt(c.end))}<div class="row" style="margin-top:6px;align-items:center"><button onclick="lvSave()" ${dirty?"":"disabled"}>儲存預假</button>${dirty?`<button class="sec" onclick="lvSel=null;render()">取消變更</button>`:""}<span>我登記的：${ds}${dirty?`　<b style="color:var(--dn)">尚未儲存</b>`:""}</span></div>`}}
-  else tip=(swPick?`已選你的 ${M}/${swPick.d}（${esc(swPick.code||"空白")}），請點要交換的同事格子。 <button class="sec" style="padding:4px 10px" onclick="swPick=null;render()">重選</button>`:"先點你自己的格子，再點要交換的同事格子；對方同意後換班就成立。橘框「換」是已成立的換班（表上已顯示換過的班別），黃框「待」是等待對方同意。也可以直接用滑鼠把你的格子拖到同事的格子上。")
+  else tip=swMulti.length?`已選 <b>${swMulti.length}</b> 格：${swMulti.map(x=>`${M}/${x.d}（${esc(x.code||"空白")}）`).join("、")}。請點要換班／給班的同事那一列（任一格），每一天都會跟對方同一天交換。按住 Ctrl 再點自己的格子可以加選或取消。 <button class="sec" style="padding:4px 10px" onclick="swMulti=[];swPick=null;render()">重選</button>`:(swPick?`已選你的 ${M}/${swPick.d}（${esc(swPick.code||"空白")}），請點要交換的同事格子。 <button class="sec" style="padding:4px 10px" onclick="swPick=null;render()">重選</button>`:"先點你自己的格子，再點要交換的同事格子；按住 Ctrl（Mac 按 ⌘）可以一次選多格，再點同事那一列。對方同意後換班就成立。橘框「換」是已成立的換班（表上已顯示換過的班別），黃框「待」是等待對方同意。也可以直接用滑鼠把你的格子拖到同事的格子上。")
       ;
   const todo=pubMe===null?[]:lvSw.filter(x=>x.to===user.code&&x.st==="pend").sort((a,b)=>a.at-b.at);
   const gtodo=pubMe===null?[]:lvMonths().flatMap(k=>{gvLoad(k);return (lvGv[k]||[]).filter(g=>g.to===user.code&&g.st==="pend")});
   const pendH=(gtodo.length?`<div style="margin-top:6px">${gtodo.map(gvTodoHtml).join("")}</div>`:"")+(todo.length?`<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff4e5;border:1px solid #f5c27a"><div class="row" style="align-items:flex-start;gap:10px"><b style="color:var(--dn);white-space:nowrap">有 ${todo.length} 筆換班等你回覆</b><div style="flex:1;display:flex;flex-direction:column;gap:6px">${todo.map(x=>`<div class="row" style="align-items:center;gap:6px">${swLine(x)}${x.note?`<span class="mut">（${esc(x.note)}）</span>`:""}<button style="padding:4px 12px" onclick="swAns('${x._id}',true)">同意</button><button class="del" style="padding:4px 12px" onclick="swAns('${x._id}',false)">拒絕</button></div>`).join("")}</div></div></div>`:"");
   return `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="align-items:center;gap:6px"><b>在表上操作：</b>${b("view","📋 預假表")}${b("pre","🗓️ 預假")}${b("sw",`🔁 換班${pend?` (${pend})`:""}`)}${gvBarHtml(ym)}</div><div class="mut" style="margin-top:6px">${tip}</div>${lvOverHtml(ym)}${pendH}${pubMode==="sw"?pubSwExtra():""}${msg?`<div class="msg" style="margin-top:6px">${esc(msg)}</div>`:""}</div>`}
-function pubSetMode(k){pubMode=k;swPick=null;if(k==="pre"){lvYm=pubYm;lvSel=null}if(k==="sw")swLoad();render()}
-async function pubCell(td){if(!pubOn()||!pubMe)return;const n=td.dataset.n,d=+td.dataset.d,ym=pubYm,M=+ym.slice(5);if(d<1||d>lvDim(ym))return;const code=cellCode(td);
+function pubSetMode(k){pubMode=k;swPick=null;swMulti=[];if(k==="pre"){lvYm=pubYm;lvSel=null}if(k==="sw")swLoad();render()}
+async function pubCell(td,multi){if(!pubOn()||!pubMe)return;const n=td.dataset.n,d=+td.dataset.d,ym=pubYm,M=+ym.slice(5);if(d<1||d>lvDim(ym))return;const code=cellCode(td);
+  if(multi&&n===pubMe&&pubMode!=="pre"){if(pubMode!=="sw"){pubMode="sw";swLoad()}if(swPick&&!swMulti.some(x=>x.d===swPick.d))swMulti.push(swPick);swPick=null;
+    const i=swMulti.findIndex(x=>x.d===d);if(i>=0)swMulti.splice(i,1);else swMulti.push({d,code});swMulti.sort((a,b)=>a.d-b.d);return render()}
   if(pubMode==="view"){const c=cfg.lv[ym];if(n!==pubMe||!c)return;const mine=(lvReq[ym]||[]).find(r=>r.code===user.code),on=!!mine&&mine.days.includes(d);if(!on&&code)return;
     const st=lvStage(ym);if(st!=="open")return notice(st==="wait"?`預假登記從 ${dtTxt(c.start)} 開始。`:"預假登記已截止。");
     if(!on&&!lvQ(ym,d)&&!pcOf(ym))return notice(`${M}/${d} 不開放預假。`);return pubPop(td,d,on)}
   if(pubMode==="pre"){const c=cfg.lv[ym];if(!c)return notice(`${lvYmTxt(ym)} 還沒有開放線上預假。`);if(n!==pubMe)return notice("預假只能點自己那一列（紫框）。");
     const st=lvStage(ym);if(st!=="open")return notice(st==="wait"?`預假登記從 ${dtTxt(c.start)} 開始。`:"預假登記已截止。");
     if(code&&!code.includes("預"))return notice(`${M}/${d} 你已排「${code}」，不能預假。`);if(!lvQ(ym,d)&&!pcOf(ym))return notice(`${M}/${d} 不開放預假。`);lvYm=ym;return lvTog(d)}
+  if(swMulti.length){if(n===pubMe){swMulti=[];swPick={d,code};return render()}return pubSwMulti(td)}
   if(!swPick){if(n!==pubMe)return notice("請先點你自己的格子（紫框那一列），再點要交換的同事格子。");swPick={d,code};return render()}
   if(n===pubMe){swPick=swPick.d===d?null:{d,code};return render()}
   return pubSwTo(td)}
@@ -913,6 +917,19 @@ async function lvQuick(d,on){const ym=pubYm,mine=(lvReq[ym]||[]).find(r=>r.code=
 function pubCoin(d){const doc=pubDoc();if(!doc||!pubMe)return;const td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`);if(!td)return;const w=doc.defaultView,r=td.getBoundingClientRect();
   ["🪙","+1"].forEach((t,i)=>{const c=doc.createElement("span");c.className="o-coin"+(i?" o-plus":"");c.textContent=t;c.style.left=(r.left+w.scrollX+r.width/2+(i?14:0))+"px";c.style.top=(r.top+w.scrollY-(i?4:6))+"px";doc.body.appendChild(c);setTimeout(()=>c.remove(),1000)});
   td.classList.add("o-bump");setTimeout(()=>td.classList.remove("o-bump"),300)}
+/* Ctrl 多選後點同事那一列：每一天都跟同事「同一天」交換（同事那天空白就是給班） */
+async function pubSwMulti(td){const n=td.dataset.n,ym=pubYm,M=+ym.slice(5),to=pubMap[n],doc=pubDoc();if(!doc)return;
+  if(!to)return notice("找不到這位同事的帳號（姓名和帳號管理不一致），無法線上換班。");if(to===TEST||!lvOk(to))return notice("這位同事不能線上換班。");
+  const ds=x=>`${ym}-${pad(x)}`,items=[],bad=[];
+  swMulti.forEach(p=>{const o=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(n)}"][data-d="${p.d}"]`),sB=o?cellCode(o):"",x={from:user.code,to,dA:ds(p.d),sA:p.code,dB:ds(p.d),sB};
+    if(x.dA<todayS())bad.push(`${M}/${p.d} 已經過了`);else if(p.code&&p.code===sB)bad.push(`${M}/${p.d} 兩邊都是「${sB}」`);else if(!p.code&&!sB)bad.push(`${M}/${p.d} 兩邊都沒有排班`);else items.push(x)});
+  if(!items.length)return notice("選的日子都不能換：\n"+bad.join("\n"));
+  const T=esc(STAFF[to]||to),chip=(t,emp)=>`<span style="display:inline-block;padding:2px 8px;border-radius:6px;font-weight:800;${emp?"background:#f1f3f4;color:#888":"background:#fbd000;color:#6b3400;box-shadow:0 0 0 1.5px #7a3e00"}">${esc(t||"空白")}</span>`,allGive=items.every(swGive);
+  const rows=items.map(x=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #e3dcf7"><span style="min-width:72px;color:#555">${swSd(x.dA)}</span>${chip(x.sA,!x.sA)}<span style="font-size:20px;color:#6d4bd1">${swGive(x)?"➜":"⇄"}</span>${swGive(x)?`<span>給 ${T}</span>`:chip(x.sB,!x.sB)}</div>`).join("");
+  const h=`<div style="padding:8px 12px;border-radius:10px;background:#faf8ff;border:1px solid #e3dcf7;margin-bottom:12px"><div style="text-align:center;margin-bottom:4px"><b>我</b> <span style="color:#6d4bd1">${allGive?"➜":"⇄"}</span> <b>${T}</b></div>${rows}</div><div style="font-size:17px;font-weight:800;text-align:center">${allGive?`這 ${items.length} 天要給 ${T} 嗎？`:`要跟 ${T} 換這 ${items.length} 天嗎？`}</div><div class="mut" style="font-size:12px;text-align:center;margin-top:4px">每一天分開送出，對方逐筆同意後成立${bad.length?`<br>不能換、會跳過：${esc(bad.join("、"))}`:""}</div>`;
+  if(!await ask(h,true))return;swMulti=[];swPick=null;render();let ok=0;
+  for(let i=0;i<items.length;i++){const x=items[i];try{await cdSet("sw_"+Date.now().toString(36)+i+Math.random().toString(36).slice(2,6),{sw:1,from:x.from,to,dA:x.dA,sA:x.sA,dB:x.dB,sB:x.sB,note:"",st:"pend",at:Date.now(),at2:0});ok++}catch(e){}}
+  if(!store||!store.db)render();notice(ok===items.length?`已送出 ${ok} 筆，等待 ${STAFF[to]} 同意。`:`送出 ${ok}／${items.length} 筆，有些失敗了，請稍後再試。`)}
 async function pubSwTo(td){const n=td.dataset.n,d=+td.dataset.d,ym=pubYm,code=cellCode(td);if(!swPick||!pubMe||d<1||d>lvDim(ym)){swPick=null;return render()}if(n===pubMe){swPick=null;return render()}
   const to=pubMap[n];if(!to)return notice("找不到這位同事的帳號（姓名和帳號管理不一致），無法線上換班。");if(to===TEST||!lvOk(to))return notice("這位同事不能線上換班。");
   const ds=x=>`${ym}-${pad(x)}`;swForm={dA:ds(swPick.d),sA:swPick.code,to,dB:ds(d),sB:code,note:""};swPick=null;render();await swSubmit();swForm={dA:"",sA:"",to:"",dB:"",sB:"",note:""}}
