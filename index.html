@@ -90,7 +90,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .chip button.ed{color:var(--ac2);font-size:14px}
 .pick.nn{}
 .card.ph{border-style:dashed;opacity:.85}
-.wrap.wide{max-width:900px}.wrap.wpub{max-width:min(1500px,98vw)}
+.wrap.wide{max-width:900px}.wrap.wpub{max-width:min(1500px,98vw)}.wrap.wpub.wfull{max-width:none;padding:10px 14px}
 /* 大夜排班：電腦上加寬並壓縮表格，一次看到整個月 */
 @media(min-width:1000px){.wrap.wnight{max-width:1400px}.wrap.wnight .ns .ntbl{width:100%;table-layout:fixed;font-size:12px}.wrap.wnight .ns .ntbl th,.wrap.wnight .ns .ntbl td{padding:3px 1px}.wrap.wnight .ns .ntbl td.nc{min-width:0}.wrap.wnight .ns .ntbl tr>th:first-child{width:76px;white-space:normal}.wrap.wnight .ns .ntbl tr>*:last-child{width:46px;white-space:normal}.wrap.wnight .ns .ntbl .mut{font-size:11px}}
 .mg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
@@ -735,7 +735,7 @@ function pubView(){if(pubSec===3)pubSec=0;const L=pubAllMonths();if(L.length&&!L
   const P=cfg.pubSched[pubYm];
   if(!P){if(pubSec===0&&lvCan()&&cfg.lv[pubYm]){lvYm=pubYm;return head+sec+tabs+`<div class="msg" style="margin:0 0 8px">${pubYmTxt(pubYm)} 的排班公告還沒上傳，先用下面的日曆登記預假；公告上傳後就能直接在預假表上預假、換班。</div>`+lvPreHtml(true)+pubSwExtra(true)}
     return head+sec+tabs+`<div class="card mut">${pubYmTxt(pubYm)} 還沒有公告的排班。</div>`}
-  return head+sec+tabs+`<div class="mut" style="margin:0 0 6px">更新時間：${esc(pubAtTxt(P&&P.at))}</div>${pubSec===0&&lvCan()?`<div id="pubBar">${pubBarHtml()}</div>`:""}<div id="pubMsg" class="mut">載入中…</div><iframe id="pubf" sandbox="${pubSec===0?"allow-same-origin":""}" data-k="${esc(pubKey())}" title="排班公告" style="width:100%;height:calc(100vh - 210px);min-height:560px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff;display:none"></iframe>`}
+  return head+sec+tabs+`<div class="row" style="justify-content:space-between;align-items:center;margin:0 0 6px"><span class="mut">更新時間：${esc(pubAtTxt(P&&P.at))}</span>${pubSec===0?`<label class="opt" style="margin:0;gap:6px;cursor:pointer"><input type="checkbox" ${pubX?"checked":""} onchange="pubXSet(this.checked)">顯示跨月日期</label>`:""}</div>${pubSec===0&&lvCan()?`<div id="pubBar">${pubBarHtml()}</div>`:""}<div id="pubMsg" class="mut">載入中…</div><iframe id="pubf" sandbox="${pubSec===0?"allow-same-origin":""}" data-k="${esc(pubKey())}" title="排班公告" style="width:100%;height:calc(100vh - 210px);min-height:560px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff;display:none"></iframe>`}
 /* 換班的其他功能（我的換班紀錄、用表單提出換班）：收在預假表上方，不另開分頁 */
 let swRecOpen=false,swFormOpen=false;
 function pubSwExtra(todo){if(!lvCan())return "";swLoad();const me=user.code,mine=lvSw.filter(x=>(x.from===me||x.to===me)&&!(x.to===me&&x.st==="pend")),pend=mine.filter(x=>x.from===me&&x.st==="pend").length;
@@ -760,7 +760,15 @@ function pubPick(h,i){try{const d=new DOMParser().parseFromString(h,"text/html")
     dt.style.margin="0 0 10px"}
   return "<!DOCTYPE html>"+d.documentElement.outerHTML}catch(e){return h}}
 /* ---- 在預假表上直接預假、換班（iframe 只開 allow-same-origin、不執行任何程式；由主頁面加上點擊與標示） ---- */
-let pubMode="view",swPick=null,pubMe=null,pubMap={};
+let pubMode="view",swPick=null,pubMe=null,pubMap={},pubX=(()=>{try{return localStorage.getItem("pubX")==="1"}catch(e){return false}})();
+/* 跨月：前後月份同一週的日期欄（data-d<1 或 >當月天數），預設不顯示；姓名欄後面全是跨月日期時也一起藏 */
+function pubXMark(doc,dim){if(doc.body.dataset.xm)return;doc.body.dataset.xm=1;const out=c=>{if(c.classList.contains("adj"))return true;const d=+c.dataset.d;return c.dataset.d!=null&&(d<1||d>dim)},isD=c=>c.dataset.d!=null||c.classList.contains("adj");
+  const hr=[...doc.querySelectorAll("#grid thead tr")].find(r=>r.querySelector("th[data-d]"));if(!hr)return;const H=[...hr.children],hide=new Set();
+  H.forEach((c,i)=>{if(out(c))hide.add(i);else if(i>0&&!isD(c)){let j=i+1,any=false,all=true;for(;j<H.length&&isD(H[j]);j++){any=true;if(!out(H[j]))all=false}if(any&&all)hide.add(i)}});
+  doc.querySelectorAll("#grid tr").forEach(r=>{const C=[...r.children];if(C.length===H.length)C.forEach((c,i)=>{if(hide.has(i))c.classList.add("o-xc")});else C.forEach(c=>{if(out(c))c.classList.add("o-xc")})})}
+/* 電腦上把預假表放大到滿版（只放大不縮小） */
+function pubFit(doc){const g=doc&&doc.getElementById("grid");if(!g)return;g.style.zoom=1;const box=g.closest(".pubwrap")||doc.body,W=box.clientWidth,gw=g.scrollWidth;if(!W||!gw)return;let z=(W-6)/gw;if(z<.88)z=1;g.style.zoom=Math.min(1.8,z).toFixed(3)}   /* 差一點點放不下就稍微縮小到剛好滿版；差太多（手機）就維持原大小左右捲動 */
+function pubXSet(v){pubX=v;try{localStorage.setItem("pubX",v?"1":"0")}catch(e){}pubDeco()}
 const pubKey=()=>pubYm+"|"+pubSec+"|"+((cfg.pubSched[pubYm]||{}).at||"");
 const pubOn=()=>pubSec===0&&lvCan()&&!!cfg.pubSched[pubYm];
 const nmNorm=x=>String(x||"").replace(/\s/g,"");
@@ -777,7 +785,7 @@ function pubHook(){const doc=pubDoc();if(!doc)return;pubMap=pubNames(doc);pubMe=
 #grid td.o-drop{box-shadow:inset 0 0 0 4px #e8710a!important;background-image:linear-gradient(rgba(232,113,10,.2),rgba(232,113,10,.2))}#grid tr.o-row td[draggable=true]{cursor:grab}
 #grid td.o-pick{box-shadow:inset 0 0 0 4px #1a73e8!important;background-image:linear-gradient(rgba(26,115,232,.18),rgba(26,115,232,.18))}
 #grid tr.o-row td.name{outline:3px solid #6d4bd1;outline-offset:-3px}#grid th .o-q{display:block;font-size:9.5px;font-weight:700;color:#6d4bd1;line-height:1.1}#grid th .o-q.full{color:#d93025}
-body.m-pre #grid tbody tr:not(.o-row):not(.o-qrow),body.m-pre #grid tfoot{display:none}
+body.m-pre #grid tbody tr:not(.o-row):not(.o-qrow),body.m-pre #grid tfoot{display:none}body.no-x #grid .o-xc{display:none}#grid tbody td{height:34px}#grid tbody td[data-d]{font-size:13px}
 #grid tr.o-qrow td{vertical-align:top;padding:2px!important;background:#faf8ff!important;cursor:pointer}#grid tr.o-qrow td.o-qn{font-weight:700;color:#6d4bd1;vertical-align:middle;cursor:default;white-space:nowrap}
 #grid .o-bx{display:block;min-width:30px;min-height:16px;margin:2px auto;border:1px dashed #b9a8ee;border-radius:4px;font-size:10.5px;line-height:15px;color:#333;background:#fff;white-space:nowrap}
 #grid .o-bx.on{border-style:solid;border-color:#6d4bd1;background:#efeafd}#grid .o-bx.mine{background:#6d4bd1;color:#fff;font-weight:700}#grid .o-bx.ov{border-color:#d93025;background:#fde7e6;color:#d93025}#grid .o-qx{font-size:10px;color:#999}
@@ -797,7 +805,7 @@ body.m-pre #grid tbody tr:not(.o-row):not(.o-qrow),body.m-pre #grid tfoot{displa
 .o-pop .o-pk.off{background:#fff;color:#c4161c;box-shadow:0 0 0 2px #c4161c}
 body.m-view #grid tr.o-row td[data-d]:empty{cursor:pointer}body.m-view #grid tr.o-row td[data-d]:empty:hover{background-image:linear-gradient(rgba(251,208,0,.35),rgba(251,208,0,.35))}
 body.m-pre #grid tr.o-row td[data-d],body.m-sw #grid tbody td[data-d]{cursor:pointer}body.m-pre #grid tr.o-row td[data-d]:hover,body.m-sw #grid tbody td[data-d]:hover{outline:2px solid #1a73e8;outline-offset:-2px}`;
-  doc.head.appendChild(st);
+  doc.head.appendChild(st);doc.defaultView.addEventListener("resize",()=>pubFit(doc));
   const tdAt=ev=>ev.target.closest&&ev.target.closest("#grid tbody td[data-n][data-d]");let dragD=null;
   doc.addEventListener("dragstart",ev=>{const td=tdAt(ev);if(!td||td.dataset.n!==pubMe||!pubOn()){ev.preventDefault();return}dragD=+td.dataset.d;ev.dataTransfer.effectAllowed="move";try{ev.dataTransfer.setData("text/plain","sw")}catch(e){}});
   doc.addEventListener("dragover",ev=>{const td=tdAt(ev);if(dragD&&td&&td.dataset.n!==pubMe){ev.preventDefault();doc.querySelectorAll(".o-drop").forEach(e=>e.classList.remove("o-drop"));td.classList.add("o-drop")}});
@@ -821,8 +829,9 @@ function pubQRow(doc,tr,ym,days,res){const pc=pcOf(ym),dim=lvDim(ym),{who,fx}=lv
     for(let i=0;i<n;i++){const x=L[i];h+=x?`<span class="o-bx on${x.mine?" mine":""}${i>=cap?" ov":""}" title="${esc(x.nm)}${i>=cap?"（超過名額）":""}">${esc(x.nm)}</span>`:`<span class="o-bx"></span>`}
     td.title=`${+ym.slice(5)}/${d} 名額 ${cap} 人，已預 ${L.length} 人`;td.innerHTML=h});
   tr.after(q)}
-function pubDeco(){const doc=pubDoc();if(!doc)return;const ym=pubYm,dim=lvDim(ym),c=cfg.lv[ym];
-  doc.body.classList.toggle("m-pre",pubMode==="pre");doc.body.classList.toggle("m-view",pubMode==="view");doc.body.classList.toggle("m-sw",pubMode==="sw");
+function pubDeco(){pubDeco0();const doc=pubDoc();if(doc)pubFit(doc)}
+function pubDeco0(){const doc=pubDoc();if(!doc)return;const ym=pubYm,dim=lvDim(ym),c=cfg.lv[ym];
+  pubXMark(doc,dim);doc.body.classList.toggle("no-x",!pubX);doc.body.classList.toggle("m-pre",pubMode==="pre");doc.body.classList.toggle("m-view",pubMode==="view");doc.body.classList.toggle("m-sw",pubMode==="sw");
   doc.querySelectorAll(".o-me,.o-win,.o-lose,.o-sw,.o-swp,.o-pick,.o-row").forEach(e=>e.classList.remove("o-me","o-win","o-lose","o-sw","o-swp","o-pick","o-row"));doc.querySelectorAll(".o-q,.o-qrow").forEach(e=>e.remove());
   const cell=(n,d)=>doc.querySelector(`#grid tbody td[data-n="${CSS.escape(n)}"][data-d="${d}"]`);pubSwApply(doc,cell);
   if(!pubMe)return;
@@ -1107,7 +1116,7 @@ function otBack(){view=otFrom;render();window.scrollTo(0,0)}
 function otView(){return `<iframe id="otf" src="overtime.html${otGo?"?go="+otGo:""}" style="width:100%;height:calc(100vh - 110px);min-height:560px;border:0;border-radius:12px;background:#fff"></iframe>`}
 window.OTHOST={user:()=>user,staff:()=>{const o={};realStaff().forEach(c=>o[c]=STAFF[c]);if(user&&isTest(user.code)&&STAFF[TEST])o[TEST]=STAFF[TEST];return o},db:()=>store&&store.db,call:()=>user?callName(user):"",back:otBack,logout:()=>{logout();window.scrollTo(0,0)}};
 function render(){if(view==="admin"&&!(user&&user.admin))view=user?"form":"login"; /* 非管理者（含 test）不能進後台 */
-  if(view==="ot"&&document.getElementById("otf"))return;if(view==="pub"&&pubSec===0&&$("pubf")&&$("pubf").dataset.ok&&$("pubf").dataset.k===pubKey()){const b=$("pubBar");if(b)b.innerHTML=pubBarHtml();const t=$("pubLvTab");if(t)t.innerHTML=lvTabTxt();pubDeco();return}if(view==="pt"&&document.getElementById("ptf"))return;render0();$("app").classList.toggle("wide",view==="ot"||view==="pt");$("app").classList.toggle("wpub",view==="pub");if(view==="pub")pubFill();$("app").classList.toggle("wnight",view==="night"||(view==="admin"&&adminTab==="night"));if(view==="form"){applyFill();updSlot()}}
+  if(view==="ot"&&document.getElementById("otf"))return;if(view==="pub"&&pubSec===0&&$("pubf")&&$("pubf").dataset.ok&&$("pubf").dataset.k===pubKey()){const b=$("pubBar");if(b)b.innerHTML=pubBarHtml();const t=$("pubLvTab");if(t)t.innerHTML=lvTabTxt();pubDeco();return}if(view==="pt"&&document.getElementById("ptf"))return;render0();$("app").classList.toggle("wide",view==="ot"||view==="pt");$("app").classList.toggle("wpub",view==="pub");$("app").classList.toggle("wfull",view==="pub"&&pubSec===0);if(view==="pub")pubFill();$("app").classList.toggle("wnight",view==="night"||(view==="admin"&&adminTab==="night"));if(view==="form"){applyFill();updSlot()}}
 async function addBlock(){const v=$("bd").value;if(!v)return;if(!v.startsWith(YEAR+"-"))return flash("日期必須在 "+YEAR+" 年內");const b=cfg.blocked||[];if(b.includes(v))return flash("已設定過");const c={...cfg,blocked:[...b,v].sort()};try{await store.saveCfg(c);cfg=c;render()}catch(e){flash("儲存失敗")}}
 async function rmBlock(d){const c={...cfg,blocked:(cfg.blocked||[]).filter(x=>x!==d)};try{await store.saveCfg(c);cfg=c;render()}catch(e){flash("儲存失敗")}}
 function render0(){
