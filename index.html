@@ -631,6 +631,13 @@ async function lvSave(){const ym=lvYm;if(lvStage(ym)!=="open")return notice("目
 const swPend=()=>{if(!user)return 0;swLoad();return lvSw.filter(x=>x.to===user.code&&x.st==="pend").length};
 const SWST={pend:["等待對方同意","#b26a00"],ok:["已成立","#007440"],rej:["對方拒絕","var(--dn)"],cancel:["已取消","var(--mut)"]};
 /* 對方那天沒有排班（空白）＝把班別、假別「給」對方 */
+/* 換班確認視窗：用箭頭圖示顯示「誰的什麼班／假 → 給誰」 */
+const swSd=v=>{const t=new Date(v+"T00:00");return `${t.getMonth()+1}/${t.getDate()}（${"日一二三四五六"[t.getDay()]}）`};
+function swVis(x,title,sub){const nm=c=>c===(user&&user.code)?"我":esc(STAFF[c]||c),who=c=>`<span style="display:inline-block;padding:6px 12px;border-radius:999px;background:${c===(user&&user.code)?"#ede7fb;color:#4b2fa6":"#eef2f7;color:#333"};font-weight:800;white-space:nowrap">${nm(c)}</span>`,
+  chip=(t,emp)=>`<span style="display:inline-block;padding:3px 10px;border-radius:6px;font-weight:800;${emp?"background:#f1f3f4;color:#888":"background:#fbd000;color:#6b3400;box-shadow:0 0 0 2px #7a3e00"}">${esc(t||"空白")}</span>`;
+  let v;if(swGive(x))v=`<div style="text-align:center;color:#666;font-size:13px;margin-bottom:6px">📅 ${swSd(x.dA)}</div><div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap">${who(x.from)}<span style="display:flex;flex-direction:column;align-items:center;gap:2px">${chip(x.sA)}<span style="font-size:26px;line-height:1;color:#6d4bd1">➜</span></span>${who(x.to)}</div>`;
+  else{const side=(c,dd,ss)=>`<div style="display:flex;flex-direction:column;align-items:center;gap:4px">${who(c)}<span style="font-size:12px;color:#666">${swSd(dd)}</span>${chip(ss,!ss)}</div>`;v=`<div style="display:flex;align-items:center;justify-content:center;gap:10px">${side(x.from,x.dA,x.sA)}<span style="font-size:28px;color:#6d4bd1">⇄</span>${side(x.to,x.dB,x.sB)}</div>`}
+  return `<div style="padding:12px 8px;border-radius:10px;background:#faf8ff;border:1px solid #e3dcf7;margin-bottom:12px">${v}</div><div style="font-size:17px;font-weight:800;text-align:center">${title}</div>${sub?`<div class="mut" style="font-size:12px;text-align:center;margin-top:4px">${sub}</div>`:""}`}
 const swGive=x=>!!(x.sA&&!x.sB&&x.dA===x.dB);
 const swLine=x=>swGive(x)?(()=>{const me=user&&user.code,w=x.st==="pend"?"要把":"把",it=`${esc(dstr(x.dA))}的「${esc(x.sA)}」`,A=`<b>${esc(STAFF[x.from]||x.from)}</b>`,B=`<b>${esc(STAFF[x.to]||x.to)}</b>`;
   return x.to===me?`${A} ${w} ${it} 給你`:x.from===me?`我${w} ${it} 給 ${B}`:`${A} ${w} ${it} 給 ${B}`})():`<b>${esc(STAFF[x.from]||x.from)}</b> ${esc(dstr(x.dA))}${x.sA?`（${esc(x.sA)}）`:""} ⇄ <b>${esc(STAFF[x.to]||x.to)}</b> ${esc(dstr(x.dB))}${x.sB?`（${esc(x.sB)}）`:""}`;
@@ -648,11 +655,11 @@ function swHtml(part){swLoad();const me=user.code,f=swForm,mates=realStaff().fil
   <div class="card"><h2>我的換班紀錄</h2>${recH}</div>`}
 async function swSubmit(){const f=swForm;if(!f.dA||!f.dB||!f.to)return notice("請填寫我的日期、換班對象和對方的日期。");if(f.dA<todayS()||f.dB<todayS())return notice("日期已經過了，請重新選擇。");
   if(!lvOk(f.to))return notice("對方不在可以換班的名單中。");
-  {const a=f.sA.trim(),b=f.sB.trim();if(f.dA===f.dB&&a&&a===b)return notice(`同一天兩邊都是「${a}」，不能換一樣的班別、假別。`);if(f.dA===f.dB&&!a&&!b)return notice("同一天兩邊都沒有排班，不需要換班。")}if(!await ask(swGive({sA:f.sA.trim(),sB:f.sB.trim(),dA:f.dA,dB:f.dB})?`確定把 ${dstr(f.dA)} 的「${f.sA.trim()}」給 ${STAFF[f.to]}？\n（對方那天沒有排班，對方同意後就成立）`:`確定向 ${STAFF[f.to]} 提出換班？\n我的 ${dstr(f.dA)}${f.sA.trim()?`（${f.sA.trim()}）`:""} ⇄ 對方的 ${dstr(f.dB)}${f.sB.trim()?`（${f.sB.trim()}）`:""}`))return;
+  {const a=f.sA.trim(),b=f.sB.trim();if(f.dA===f.dB&&a&&a===b)return notice(`同一天兩邊都是「${a}」，不能換一樣的班別、假別。`);if(f.dA===f.dB&&!a&&!b)return notice("同一天兩邊都沒有排班，不需要換班。")}{const x={from:user.code,to:f.to,dA:f.dA,sA:f.sA.trim(),dB:f.dB,sB:f.sB.trim()},T=esc(STAFF[f.to]||f.to);if(!await ask(swGive(x)?swVis(x,`「${esc(x.sA)}」要給 ${T} 嗎？`,"對方同意後就成立"):swVis(x,`要跟 ${T} 換班嗎？`,"對方同意後就成立"),true))return}
   const id="sw_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   try{await cdSet(id,{sw:1,from:user.code,to:f.to,dA:f.dA,sA:f.sA.trim(),dB:f.dB,sB:f.sB.trim(),note:f.note.trim(),st:"pend",at:Date.now(),at2:0});swForm={dA:"",sA:"",to:"",dB:"",sB:"",note:""};if(!store||!store.db)render();notice("已送出，等待 "+STAFF[f.to]+" 同意。")}catch(e){flash("送出失敗，請稍後再試")}}
 async function swAns(id,ok){const x=lvSw.find(y=>y._id===id);if(!x||x.to!==user.code||x.st!=="pend")return;
-  if(!await ask(swGive(x)?(ok?`確定接下 ${STAFF[x.from]||x.from} ${dstr(x.dA)} 的「${x.sA}」？同意後就成立。`:`確定不接 ${STAFF[x.from]||x.from} 的「${x.sA}」？`):(ok?"確定同意這筆換班？同意後換班就成立。":"確定拒絕這筆換班？")))return;const o={...x};delete o._id;o.st=ok?"ok":"rej";o.at2=Date.now();
+  {const F=esc(STAFF[x.from]||x.from);if(!await ask(swGive(x)?swVis(x,ok?`要接下${F}的「${esc(x.sA)}」嗎？`:`不接${F}的「${esc(x.sA)}」嗎？`,ok?"按確定就成立":""):swVis(x,ok?`同意跟 ${F} 換班嗎？`:`拒絕跟 ${F} 換班嗎？`,ok?"按確定就成立":""),true))return}const o={...x};delete o._id;o.st=ok?"ok":"rej";o.at2=Date.now();
   try{await cdSet(id,o);if(!store||!store.db)render();notice(ok?"已同意，換班成立。":"已拒絕。")}catch(e){flash("失敗，請稍後再試")}}
 async function swCancel(id){const x=lvSw.find(y=>y._id===id);if(!x||x.from!==user.code||x.st!=="pend")return;if(!await ask("取消這筆換班申請？"))return;
   const o={...x};delete o._id;o.st="cancel";o.at2=Date.now();try{await cdSet(id,o);if(!store||!store.db)render()}catch(e){flash("失敗，請稍後再試")}}
@@ -1040,9 +1047,9 @@ function notice(m){return new Promise(r=>{const d=document.createElement("div");
   d.innerHTML='<div class="card" style="max-width:360px;margin:0"><h2>提醒</h2><p style="margin-top:0"></p><div class="row" style="justify-content:flex-end"><button id="ay">確定</button></div></div>';
   d.querySelector("p").textContent=m;document.body.appendChild(d);
   d.querySelector("#ay").onclick=()=>{d.remove();r()}})}
-function ask(m){return new Promise(r=>{const d=document.createElement("div");d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px";
+function ask(m,h){return new Promise(r=>{const d=document.createElement("div");d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px";
   d.innerHTML='<div class="card" style="max-width:360px;margin:0"><p style="margin-top:0"></p><div class="row" style="justify-content:flex-end"><button class="sec" id="an">取消</button><button id="ay">確定</button></div></div>';
-  d.querySelector("p").textContent=m;document.body.appendChild(d);
+  if(h){const q=d.querySelector("p"),v=document.createElement("div");v.style.margin="0 0 14px";v.innerHTML=m;q.replaceWith(v)}else d.querySelector("p").textContent=m;document.body.appendChild(d);
   d.querySelector("#an").onclick=()=>{d.remove();r(false)};d.querySelector("#ay").onclick=()=>{d.remove();r(true)}})}
 function staffStatHtml(){
   const v=realStaff().map(c=>CAT[c]||defCat(c)),n=k=>v.filter(x=>x===k).length;
