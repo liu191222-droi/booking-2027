@@ -549,9 +549,7 @@ function lvCount(ym){const n={},who={},fx={};(lvReq[ym]||[]).forEach(r=>{if(r.co
   return{n,who,fx}}
 const lvCan=()=>!!user&&(lvOk(user.code)||!!user.admin||user.code===TEST);
 function lvPrep(){const L=lvMonths(),nx=ovNext;if(!L.includes(lvYm))lvYm=L.includes(nx)?nx:(L[L.length-1]||"");lvSel=null}
-function lvView(){lvPrep();pubSec=3;view="pub";return pubView()}
-function lvBody(){const tabs=`<div class="tabs" style="margin-bottom:10px"><button class="${lvTab==="pre"?"on":""}" onclick="lvTab='pre';lvSel=null;render()">預假登記${gvPend()?` <b style="color:${lvTab==="pre"?"#fff":"var(--dn)"}">(${gvPend()})</b>`:""}</button><button class="${lvTab==="sw"?"on":""}" onclick="lvTab='sw';render()">換班${swPend()?` <b style="color:var(--dn)">(${swPend()})</b>`:""}</button></div>`;
-  return tabs+(lvTab==="pre"?lvPreHtml():swHtml())}
+function lvView(){pubSec=0;view="pub";const L=pubAllMonths();if(!L.includes(pubYm))pubYm=pubMonths()[0]||L[0]||"";return pubView()}
 /* ---- 預假管控：名額來自排班系統「📤 匯出給申請系統」檔案裡的 pharm-pc 資料（每人可預天數、國定假日值班＋1、每天可休人數、已排的預假） ---- */
 let pcCache={},lvGv={},gvTo="";
 function pcParse(h){try{const m=String(h||"").match(/<script type="application\/json" id="pharm-pc">([\s\S]*?)<\/script>/);if(!m)return null;const o=JSON.parse(m[1]);return o&&Array.isArray(o.people)&&o.days?o:null}catch(e){return null}}
@@ -607,7 +605,7 @@ async function gvAns(id,ok){const g=gvFind(id);if(!g||g.to!==user.code||g.st!=="
   try{await cdSet(id,o);if(!store||!store.db)render();notice(ok?"已接受，你的可預天數多 "+(g.n||1)+" 天。":"已拒絕。")}catch(e){flash("失敗，請稍後再試")}}
 async function gvCancel(id){const g=gvFind(id);if(!g||g.from!==user.code||g.st!=="pend")return;if(!await ask("取消這次讓名額？"))return;const o={...g};delete o._id;o.st="cancel";o.at2=Date.now();
   try{await cdSet(id,o);if(!store||!store.db)render()}catch(e){flash("失敗，請稍後再試")}}
-function lvPreHtml(){const L=lvMonths();if(!L.length)return `<div class="card"><div class="mut">目前沒有開放預假的月份。</div></div>`;
+function lvPreHtml(noTabs){const L=lvMonths();if(!L.length)return `<div class="card"><div class="mut">目前沒有開放預假的月份。</div></div>`;
   const ym=lvYm||L[L.length-1];lvLoad(ym);const c=cfg.lv[ym],st=lvStage(ym),mine=(lvReq[ym]||[]).find(r=>r.code===user.code),days=lvSel||(mine?mine.days.slice():[]),{n}=lvCount(ym),res=lvRes[ym],dim=lvDim(ym),[Y,M]=ym.split("-").map(Number),first=new Date(Y,M-1,1).getDay();
   let cal=["日","一","二","三","四","五","六"].map(w=>`<div class="lvh">${w}</div>`).join("")+"<div></div>".repeat(first);
   const pc=pcOf(ym),me=pc?lvMe(ym,user.code,days):null;
@@ -617,7 +615,7 @@ function lvPreHtml(){const L=lvMonths();if(!L.length)return `<div class="card"><
   const dirty=lvSel&&JSON.stringify(lvSel.slice().sort((a,b)=>a-b))!==JSON.stringify((mine?mine.days:[]).slice().sort((a,b)=>a-b));
   const monTabs=L.length>1?`<div class="tabs" style="margin-bottom:8px">${L.map(k=>`<button class="${k===ym?"on":""}" onclick="lvYm='${k}';lvSel=null;render()">${lvYmTxt(k)}</button>`).join("")}</div>`:"";
   const wins=res?days.filter(d=>(res.res[d]||[]).includes(user.code)):[];
-  return monTabs+`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${lvYmTxt(ym)} 預假登記</h2><b style="color:${LVST[st][1]}">${lvStT(ym,st)}</b></div>
+  return (noTabs?"":monTabs)+`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${lvYmTxt(ym)} 預假登記</h2><b style="color:${LVST[st][1]}">${lvStT(ym,st)}</b></div>
   <div class="mut" style="margin:4px 0 8px">登記期間：${esc(dtTxt(c.start))} ～ ${esc(dtTxt(c.end))}・${pc?"名額依排班系統「預假管控」：每人可預天數、每天可休人數；額滿的日子就不能再登記。":`每日名額 ${c.quota} 人${c.max?`・每人最多 ${c.max} 天`:""}。超過名額的日子，截止後由系統抽籤。`}</div>
   ${gvHtml(ym)}
   ${res?`<div class="msg" style="margin:0 0 8px">抽籤結果：你登記 ${days.length} 天，中籤 <b>${wins.length}</b> 天${wins.length?`（${wins.map(d=>M+"/"+d).join("、")}）`:""}。</div>`:""}
@@ -635,17 +633,18 @@ const SWST={pend:["等待對方同意","#b26a00"],ok:["已成立","#007440"],rej
 const swGive=x=>!!(x.sA&&!x.sB&&x.dA===x.dB);
 const swLine=x=>swGive(x)?(()=>{const me=user&&user.code,w=x.st==="pend"?"要把":"把",it=`${esc(dstr(x.dA))}的「${esc(x.sA)}」`,A=`<b>${esc(STAFF[x.from]||x.from)}</b>`,B=`<b>${esc(STAFF[x.to]||x.to)}</b>`;
   return x.to===me?`${A} ${w} ${it} 給你`:x.from===me?`我${w} ${it} 給 ${B}`:`${A} ${w} ${it} 給 ${B}`})():`<b>${esc(STAFF[x.from]||x.from)}</b> ${esc(dstr(x.dA))}${x.sA?`（${esc(x.sA)}）`:""} ⇄ <b>${esc(STAFF[x.to]||x.to)}</b> ${esc(dstr(x.dB))}${x.sB?`（${esc(x.sB)}）`:""}`;
-function swHtml(){swLoad();const me=user.code,f=swForm,mates=realStaff().filter(c=>c!==me&&lvOk(c));
+function swHtml(part){swLoad();const me=user.code,f=swForm,mates=realStaff().filter(c=>c!==me&&lvOk(c));
   const todo=lvSw.filter(x=>x.to===me&&x.st==="pend").sort((a,b)=>b.at-a.at),mine=lvSw.filter(x=>x.from===me||x.to===me).filter(x=>!(x.to===me&&x.st==="pend")).sort((a,b)=>b.at-a.at);
   const card=(x,acts)=>`<div class="bk"><div>${swLine(x)}${x.note?`<div class="mut">備註：${esc(x.note)}</div>`:""}<div class="mut" style="font-size:12px">${new Date(x.at).toLocaleString("zh-TW",{hour12:false})} 提出・<b style="color:${SWST[x.st][1]}">${SWST[x.st][0]}</b>${x.at2?`（${new Date(x.at2).toLocaleString("zh-TW",{hour12:false})}）`:""}</div></div><div class="row">${acts}</div></div>`;
-  return `<div class="card"><h2>提出換班</h2>
-  <div class="row" style="align-items:flex-end"><div class="f" style="flex:1;min-width:140px"><div class="lb">我的日期</div><input type="date" id="sw_dA" value="${esc(f.dA)}" onchange="swForm.dA=this.value;if(!swForm.dB){swForm.dB=this.value;render()}"></div><div class="f" style="flex:1;min-width:120px"><div class="lb">我原本的班（選填）</div><input type="text" id="sw_sA" value="${esc(f.sA)}" oninput="swForm.sA=this.value" placeholder="例如：值班、OFF"></div></div>
+  const formH=`  <div class="row" style="align-items:flex-end"><div class="f" style="flex:1;min-width:140px"><div class="lb">我的日期</div><input type="date" id="sw_dA" value="${esc(f.dA)}" onchange="swForm.dA=this.value;if(!swForm.dB){swForm.dB=this.value;render()}"></div><div class="f" style="flex:1;min-width:120px"><div class="lb">我原本的班（選填）</div><input type="text" id="sw_sA" value="${esc(f.sA)}" oninput="swForm.sA=this.value" placeholder="例如：值班、OFF"></div></div>
   <div class="row" style="align-items:flex-end"><div class="f" style="flex:1;min-width:140px"><div class="lb">換班對象</div><select onchange="swForm.to=this.value"><option value="">請選擇</option>${mates.map(c=>`<option value="${esc(c)}" ${f.to===c?"selected":""}>${esc(STAFF[c])}</option>`).join("")}</select></div>
   <div class="f" style="flex:1;min-width:140px"><div class="lb">對方的日期</div><input type="date" id="sw_dB" value="${esc(f.dB)}" onchange="swForm.dB=this.value"></div><div class="f" style="flex:1;min-width:120px"><div class="lb">對方原本的班（選填）</div><input type="text" id="sw_sB" value="${esc(f.sB)}" oninput="swForm.sB=this.value"></div></div>
   <div class="f"><div class="lb">備註（選填）</div><input type="text" id="sw_note" value="${esc(f.note)}" oninput="swForm.note=this.value"></div>
-  <button onclick="swSubmit()">送出換班申請</button><div class="mut" style="font-size:12px;margin-top:6px">對方在系統上按「同意」後，換班就成立；班表請排班人員依紀錄更新。同一天互換班別時，兩個日期填同一天即可。</div></div>
+  <button onclick="swSubmit()">送出換班申請</button><div class="mut" style="font-size:12px;margin-top:6px">對方在系統上按「同意」後，換班就成立；班表請排班人員依紀錄更新。同一天互換班別時，兩個日期填同一天即可。</div>`,recH=`${mine.map(x=>card(x,x.from===me&&x.st==="pend"?`<button class="sec" style="padding:6px 12px" onclick="swCancel('${x._id}')">取消申請</button>`:"")).join("")||`<div class="mut">還沒有換班紀錄。</div>`}`;
+  if(part==="form")return formH;if(part==="rec")return recH;
+  return `<div class="card"><h2>提出換班</h2>${formH}</div>
   <div class="card"><h2>待我回覆（${todo.length}）</h2>${todo.map(x=>card(x,`<button style="padding:6px 12px" onclick="swAns('${x._id}',true)">同意</button><button class="del" style="padding:6px 12px" onclick="swAns('${x._id}',false)">拒絕</button>`)).join("")||`<div class="mut">沒有等待你回覆的換班。</div>`}</div>
-  <div class="card"><h2>我的換班紀錄</h2>${mine.map(x=>card(x,x.from===me&&x.st==="pend"?`<button class="sec" style="padding:6px 12px" onclick="swCancel('${x._id}')">取消申請</button>`:"")).join("")||`<div class="mut">還沒有換班紀錄。</div>`}</div>`}
+  <div class="card"><h2>我的換班紀錄</h2>${recH}</div>`}
 async function swSubmit(){const f=swForm;if(!f.dA||!f.dB||!f.to)return notice("請填寫我的日期、換班對象和對方的日期。");if(f.dA<todayS()||f.dB<todayS())return notice("日期已經過了，請重新選擇。");
   if(!lvOk(f.to))return notice("對方不在可以換班的名單中。");
   {const a=f.sA.trim(),b=f.sB.trim();if(f.dA===f.dB&&a&&a===b)return notice(`同一天兩邊都是「${a}」，不能換一樣的班別、假別。`);if(f.dA===f.dB&&!a&&!b)return notice("同一天兩邊都沒有排班，不需要換班。")}if(!await ask(swGive({sA:f.sA.trim(),sB:f.sB.trim(),dA:f.dA,dB:f.dB})?`確定把 ${dstr(f.dA)} 的「${f.sA.trim()}」給 ${STAFF[f.to]}？\n（對方那天沒有排班，對方同意後就成立）`:`確定向 ${STAFF[f.to]} 提出換班？\n我的 ${dstr(f.dA)}${f.sA.trim()?`（${f.sA.trim()}）`:""} ⇄ 對方的 ${dstr(f.dB)}${f.sB.trim()?`（${f.sB.trim()}）`:""}`))return;
@@ -715,20 +714,27 @@ let pubYm="",pubHtml={},pubBack="form",pubSec=0;
 const PUB_SECS=["預假表","值班序列表","輪值序列表（推估）"]; /* 用來比對匯出檔的區塊標題 */
 const PUB_LBL=["預假表","值班序列表","輪值序列表（Ai推估）"]; /* 畫面上顯示的名稱 */
 const pubMonths=()=>Object.keys(cfg.pubSched||{}).sort().reverse();
+const pubAllMonths=()=>[...new Set([...pubMonths(),...(lvCan()?lvMonths():[])])].sort().reverse(); /* 有公告的月份＋開放預假的月份 */
 const pubYmTxt=k=>{const[y,m]=k.split("-");return `${y}年${+m}月`};
 const pubAtTxt=t=>{if(!t)return "";const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
-function openPub(back){pubBack=back||"form";const L=pubMonths();if(!L.includes(pubYm))pubYm=L[0]||"";view="pub";render();window.scrollTo(0,0)}
-const lvTabTxt=()=>`🗓️ 預假與換班${lvPendN()?` <b style="color:${pubSec===3?"#fff":"var(--dn)"}">(${lvPendN()})</b>`:""}`;
-function pubView(){const L=pubMonths();
-  const head=`<div class="top"><div><b>📅 排班公告</b><div class="mut">${pubSec===3?"線上預假登記與換班":pubOn()?"可以在預假表上直接預假、換班":"藥劑課值班序列表、輪值序列表（Ai推估）、預假表，只能檢視"}</div></div><button class="sec" onclick="go('${pubBack==="admin"?"admin":"form"}')">${pubBack==="admin"?"返回後台管理":"返回預約畫面"}</button></div>`;
-  const lvt=lvCan()?`<button id="pubLvTab" class="${pubSec===3?"on":""}" onclick="if(pubSec!==3){lvPrep();pubSec=3;render()}">${lvTabTxt()}</button>`:"";
-  if(pubSec===3&&!lvt)pubSec=0;
-  const sec=`<div class="tabs" style="margin-bottom:10px">${PUB_SECS.map((t,i)=>`<button class="${i===pubSec?"on":""}" onclick="pubSec=${i};render()">${PUB_LBL[i]}</button>`).join("")}${lvt}</div>`;
-  if(pubSec===3)return head+sec+lvBody();
+function openPub(back){pubBack=back||"form";const L=pubAllMonths();if(!L.includes(pubYm))pubYm=pubMonths()[0]||L[0]||"";view="pub";render();window.scrollTo(0,0)}
+const lvTabTxt=()=>`${PUB_LBL[0]}${lvCan()&&lvPendN()?` <b style="color:${pubSec===0?"#fff":"var(--dn)"}">(${lvPendN()})</b>`:""}`;
+function pubView(){if(pubSec===3)pubSec=0;const L=pubAllMonths();if(L.length&&!L.includes(pubYm))pubYm=L[0];
+  const head=`<div class="top"><div><b>📅 排班公告</b><div class="mut">${lvCan()&&pubSec===0?"預假、換班都在預假表上操作":"藥劑課值班序列表、輪值序列表（Ai推估）、預假表，只能檢視"}</div></div><button class="sec" onclick="go('${pubBack==="admin"?"admin":"form"}')">${pubBack==="admin"?"返回後台管理":"返回預約畫面"}</button></div>`;
+  const sec=`<div class="tabs" style="margin-bottom:10px">${PUB_SECS.map((t,i)=>`<button ${i===0?'id="pubLvTab"':""} class="${i===pubSec?"on":""}" onclick="pubSec=${i};render()">${i===0?lvTabTxt():PUB_LBL[i]}</button>`).join("")}</div>`;
   if(!L.length)return head+sec+`<div class="card">目前還沒有公告的排班。</div>`;
-  const tabs=`<div class="tabs" style="margin-bottom:10px">${L.map(k=>`<button class="${k===pubYm?"on":""}" onclick="pubYm='${k}';render()">${pubYmTxt(k)}</button>`).join("")}</div>`;
+  const tabs=`<div class="tabs" style="margin-bottom:10px">${L.map(k=>`<button class="${k===pubYm?"on":""}" onclick="pubYm='${k}';lvYm='${k}';lvSel=null;swPick=null;render()">${pubYmTxt(k)}</button>`).join("")}</div>`;
   const P=cfg.pubSched[pubYm];
+  if(!P){if(pubSec===0&&lvCan()&&cfg.lv[pubYm]){lvYm=pubYm;return head+sec+tabs+`<div class="msg" style="margin:0 0 8px">${pubYmTxt(pubYm)} 的排班公告還沒上傳，先用下面的日曆登記預假；公告上傳後就能直接在預假表上預假、換班。</div>`+lvPreHtml(true)+pubSwExtra(true)}
+    return head+sec+tabs+`<div class="card mut">${pubYmTxt(pubYm)} 還沒有公告的排班。</div>`}
   return head+sec+tabs+`<div class="mut" style="margin:0 0 6px">更新時間：${esc(pubAtTxt(P&&P.at))}</div>${pubSec===0&&lvCan()?`<div id="pubBar">${pubBarHtml()}</div>`:""}<div id="pubMsg" class="mut">載入中…</div><iframe id="pubf" sandbox="${pubSec===0?"allow-same-origin":""}" data-k="${esc(pubKey())}" title="排班公告" style="width:100%;height:calc(100vh - 210px);min-height:560px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff;display:none"></iframe>`}
+/* 換班的其他功能（我的換班紀錄、用表單提出換班）：收在預假表上方，不另開分頁 */
+let swRecOpen=false,swFormOpen=false;
+function pubSwExtra(todo){if(!lvCan())return "";swLoad();const me=user.code,mine=lvSw.filter(x=>(x.from===me||x.to===me)&&!(x.to===me&&x.st==="pend")),pend=mine.filter(x=>x.from===me&&x.st==="pend").length;
+  const sm="cursor:pointer;font-weight:700;padding:2px 0";
+  const T=todo?lvSw.filter(x=>x.to===me&&x.st==="pend"):[];
+  return `<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">${T.map(x=>`<div class="row" style="align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:#fff4e5;border:1px solid #f5c27a">${swLine(x)}${x.note?`<span class="mut">（${esc(x.note)}）</span>`:""}<button style="padding:4px 12px" onclick="swAns('${x._id}',true)">同意</button><button class="del" style="padding:4px 12px" onclick="swAns('${x._id}',false)">拒絕</button></div>`).join("")}<details ${swRecOpen?"open":""} ontoggle="swRecOpen=this.open" style="border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 10px;background:#fff"><summary style="${sm}">📄 我的換班紀錄（${mine.length}${pend?`，${pend} 筆等對方同意`:""}）</summary><div style="margin-top:6px">${swHtml("rec")}</div></details>
+  <details ${swFormOpen?"open":""} ontoggle="swFormOpen=this.open" style="border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 10px;background:#fff"><summary style="${sm}">✏️ 用表單提出換班（表上找不到的月份、要寫備註時）</summary><div style="margin-top:6px">${swHtml("form")}</div></details></div>`}
 async function pubLoad(k){const P=cfg.pubSched[k];if(!P)return null;const ck=k+"@"+P.at;if(pubHtml[ck])return pubHtml[ck];
   if(!store||!store.db)return null;const parts=[];
   for(let i=0;i<P.parts;i++){const s=await store.db.doc(`config/pubsched_${k}_${i}`).get();if(!s.exists)return null;parts.push(String(s.data().d||""))}
@@ -831,7 +837,7 @@ function pubBarHtml(){if(!pubOn())return "";const ym=pubYm,c=cfg.lv[ym],M=+ym.sl
   const todo=pubMe===null?[]:lvSw.filter(x=>x.to===user.code&&x.st==="pend").sort((a,b)=>a.at-b.at);
   const gtodo=pubMe===null?[]:lvMonths().flatMap(k=>{gvLoad(k);return (lvGv[k]||[]).filter(g=>g.to===user.code&&g.st==="pend")});
   const pendH=(gtodo.length?`<div style="margin-top:6px">${gtodo.map(gvTodoHtml).join("")}</div>`:"")+(todo.length?`<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff4e5;border:1px solid #f5c27a"><div class="row" style="align-items:flex-start;gap:10px"><b style="color:var(--dn);white-space:nowrap">有 ${todo.length} 筆換班等你回覆</b><div style="flex:1;display:flex;flex-direction:column;gap:6px">${todo.map(x=>`<div class="row" style="align-items:center;gap:6px">${swLine(x)}${x.note?`<span class="mut">（${esc(x.note)}）</span>`:""}<button style="padding:4px 12px" onclick="swAns('${x._id}',true)">同意</button><button class="del" style="padding:4px 12px" onclick="swAns('${x._id}',false)">拒絕</button></div>`).join("")}</div></div></div>`:"");
-  return `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="align-items:center;gap:6px"><b>在表上操作：</b>${b("view","👀 只看")}${b("pre","🗓️ 預假")}${b("sw",`🔁 換班${pend?` (${pend})`:""}`)}${gvBarHtml(ym)}</div><div class="mut" style="margin-top:6px">${tip}</div>${pendH}${msg?`<div class="msg" style="margin-top:6px">${esc(msg)}</div>`:""}</div>`}
+  return `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="align-items:center;gap:6px"><b>在表上操作：</b>${b("view","👀 只看")}${b("pre","🗓️ 預假")}${b("sw",`🔁 換班${pend?` (${pend})`:""}`)}${gvBarHtml(ym)}</div><div class="mut" style="margin-top:6px">${tip}</div>${pendH}${pubMode==="sw"?pubSwExtra():""}${msg?`<div class="msg" style="margin-top:6px">${esc(msg)}</div>`:""}</div>`}
 function pubSetMode(k){pubMode=k;swPick=null;if(k==="pre"){lvYm=pubYm;lvSel=null}if(k==="sw")swLoad();render()}
 async function pubCell(td){if(!pubOn()||pubMode==="view"||!pubMe)return;const n=td.dataset.n,d=+td.dataset.d,ym=pubYm,M=+ym.slice(5);if(d<1||d>lvDim(ym))return;const code=cellCode(td);
   if(pubMode==="pre"){const c=cfg.lv[ym];if(!c)return notice(`${lvYmTxt(ym)} 還沒有開放線上預假。`);if(n!==pubMe)return notice("預假只能點自己那一列（紫框）。");
