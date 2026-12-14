@@ -773,6 +773,21 @@ body.m-pre #grid tbody tr:not(.o-row):not(.o-qrow),body.m-pre #grid tfoot{displa
 #grid tr.o-qrow td{vertical-align:top;padding:2px!important;background:#faf8ff!important;cursor:pointer}#grid tr.o-qrow td.o-qn{font-weight:700;color:#6d4bd1;vertical-align:middle;cursor:default;white-space:nowrap}
 #grid .o-bx{display:block;min-width:30px;min-height:16px;margin:2px auto;border:1px dashed #b9a8ee;border-radius:4px;font-size:10.5px;line-height:15px;color:#333;background:#fff;white-space:nowrap}
 #grid .o-bx.on{border-style:solid;border-color:#6d4bd1;background:#efeafd}#grid .o-bx.mine{background:#6d4bd1;color:#fff;font-weight:700}#grid .o-bx.ov{border-color:#d93025;background:#fde7e6;color:#d93025}#grid .o-qx{font-size:10px;color:#999}
+#grid td.o-me{background:#fbd000!important;box-shadow:inset 2px 2px 0 #fff3a8,inset -2px -2px 0 #c47a00,inset 0 0 0 3px #7a3e00!important}
+#grid td.o-me::after{content:"OFF預";left:0;right:0;top:50%;transform:translateY(-50%);background:none;color:#7a3e00;font-size:10px;font-weight:900;padding:0;text-align:center}
+#grid td.o-bump{animation:oBump .3s ease-out}@keyframes oBump{40%{transform:translateY(-5px)}}
+#grid .o-bx{border:none;border-radius:2px;min-height:18px;line-height:18px;color:#fff;background-color:#c4632a;background-image:linear-gradient(#6b2e0c 1px,transparent 1px),linear-gradient(90deg,transparent 47%,#6b2e0c 47%,#6b2e0c 53%,transparent 53%);background-size:100% 9px,50% 9px;box-shadow:inset 0 0 0 1px #6b2e0c}
+#grid .o-bx.on{border:none;background:#fbd000;color:#6b3400;font-weight:800;box-shadow:inset 1px 1px 0 #fff3a8,inset -1px -1px 0 #c47a00,0 0 0 1px #7a3e00}
+#grid .o-bx.mine{background:#ffe24a;color:#c4161c;animation:oBob .8s ease-in-out infinite alternate}@keyframes oBob{to{transform:translateY(-2px)}}
+#grid .o-bx.ov{background:#e52521;color:#fff;box-shadow:0 0 0 1px #7a0000}
+.o-coin{position:absolute;z-index:30;font-size:20px;pointer-events:none;transform:translate(-50%,0);animation:oCoin .9s ease-out forwards}.o-plus{font-size:13px;font-weight:900;color:#e52521}
+@keyframes oCoin{0%{transform:translate(-50%,0) scale(.6);opacity:1}55%{transform:translate(-50%,-40px) scale(1.15);opacity:1}100%{transform:translate(-50%,-52px) scale(1);opacity:0}}
+.o-pop{position:absolute;z-index:40;background:#fff;border:3px solid #222;border-radius:4px;box-shadow:4px 4px 0 #222;padding:18px 12px 12px;min-width:112px;text-align:center}
+.o-pop .o-px{position:absolute;right:3px;top:1px;border:none;background:none;font-size:15px;line-height:1;cursor:pointer;color:#777;padding:2px 4px}.o-pop .o-px:hover{color:#e52521}
+.o-pop .o-pt{font-size:12px;color:#555;margin-bottom:8px}
+.o-pop .o-pk{cursor:pointer;font-weight:900;font-size:15px;padding:8px 16px;border:none;border-radius:3px;background:#fbd000;color:#7a3e00;box-shadow:inset 2px 2px 0 #fff3a8,inset -2px -2px 0 #c47a00,0 0 0 2px #7a3e00;transition:transform .1s}.o-pop .o-pk:hover{transform:translateY(-2px)}
+.o-pop .o-pk.off{background:#fff;color:#c4161c;box-shadow:0 0 0 2px #c4161c}
+body.m-view #grid tr.o-row td[data-d]:empty{cursor:pointer}body.m-view #grid tr.o-row td[data-d]:empty:hover{background-image:linear-gradient(rgba(251,208,0,.35),rgba(251,208,0,.35))}
 body.m-pre #grid tr.o-row td[data-d],body.m-sw #grid tbody td[data-d]{cursor:pointer}body.m-pre #grid tr.o-row td[data-d]:hover,body.m-sw #grid tbody td[data-d]:hover{outline:2px solid #1a73e8;outline-offset:-2px}`;
   doc.head.appendChild(st);
   const tdAt=ev=>ev.target.closest&&ev.target.closest("#grid tbody td[data-n][data-d]");let dragD=null;
@@ -780,12 +795,13 @@ body.m-pre #grid tr.o-row td[data-d],body.m-sw #grid tbody td[data-d]{cursor:poi
   doc.addEventListener("dragover",ev=>{const td=tdAt(ev);if(dragD&&td&&td.dataset.n!==pubMe){ev.preventDefault();doc.querySelectorAll(".o-drop").forEach(e=>e.classList.remove("o-drop"));td.classList.add("o-drop")}});
   doc.addEventListener("dragend",()=>{dragD=null;doc.querySelectorAll(".o-drop").forEach(e=>e.classList.remove("o-drop"))});
   doc.addEventListener("drop",ev=>{const td=tdAt(ev);ev.preventDefault();doc.querySelectorAll(".o-drop").forEach(e=>e.classList.remove("o-drop"));if(!dragD||!td)return;const d=dragD;dragD=null;const me=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`);if(!me)return;swPick={d,code:cellCode(me)};pubSwTo(td)});
-  doc.addEventListener("click",ev=>{if(!ev.target.closest)return;let td=ev.target.closest("#grid tbody td[data-n][data-d]");const qd=ev.target.closest("#grid tr.o-qrow td[data-qd]");if(!td&&qd&&pubMe)td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${qd.dataset.qd}"]`);if(td)pubCell(td)})}
+  doc.addEventListener("click",ev=>{if(!ev.target.closest)return;const pb=ev.target.closest(".o-pop [data-pop]");if(pb){const P=pb.closest(".o-pop");P.remove();if(pb.dataset.pop==="ok")lvQuick(+P.dataset.d,!!P.dataset.on);return}
+    if(ev.target.closest(".o-pop"))return;doc.querySelectorAll(".o-pop").forEach(e=>e.remove());let td=ev.target.closest("#grid tbody td[data-n][data-d]");const qd=ev.target.closest("#grid tr.o-qrow td[data-qd]");if(!td&&qd&&pubMe)td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${qd.dataset.qd}"]`);if(td)pubCell(td)})}
 /* 預假模式：只顯示自己那一列，下面加一列「預假名額」：每天依名額畫格子，已預假的人填進格子 */
 function pubQRow(doc,tr,ym,days,res){const pc=pcOf(ym),dim=lvDim(ym),{who,fx}=lvCount(ym),sn=f=>{f=String(f||"").trim();return f.length>=3?f.slice(1):f},meP=pc?pcPerson(pc,user.code):null;
   const q=tr.cloneNode(true);q.className="o-qrow";q.removeAttribute("style");
   [...q.children].forEach(td=>{td.removeAttribute("style");td.removeAttribute("title");td.draggable=false;const d=+td.dataset.d;
-    if(!td.dataset.d){td.className="o-qn";td.textContent="預假名額";return}
+    if(!td.dataset.d){td.className="o-qn";td.textContent="🪙 預假名額";return}
     td.className="";delete td.dataset.n;td.dataset.qd=d;
     if(d<1||d>dim){td.innerHTML="";return}
     const cap=lvQ(ym,d);if(pc&&!(d in pc.days)||!cap&&!(who[d]||[]).length&&!(fx[d]||[]).length){td.innerHTML=`<span class="o-qx">${pc&&!(d in pc.days)?"":"—"}</span>`;return}
@@ -798,7 +814,7 @@ function pubQRow(doc,tr,ym,days,res){const pc=pcOf(ym),dim=lvDim(ym),{who,fx}=lv
     td.title=`${+ym.slice(5)}/${d} 名額 ${cap} 人，已預 ${L.length} 人`;td.innerHTML=h});
   tr.after(q)}
 function pubDeco(){const doc=pubDoc();if(!doc)return;const ym=pubYm,dim=lvDim(ym),c=cfg.lv[ym];
-  doc.body.classList.toggle("m-pre",pubMode==="pre");doc.body.classList.toggle("m-sw",pubMode==="sw");
+  doc.body.classList.toggle("m-pre",pubMode==="pre");doc.body.classList.toggle("m-view",pubMode==="view");doc.body.classList.toggle("m-sw",pubMode==="sw");
   doc.querySelectorAll(".o-me,.o-win,.o-lose,.o-sw,.o-swp,.o-pick,.o-row").forEach(e=>e.classList.remove("o-me","o-win","o-lose","o-sw","o-swp","o-pick","o-row"));doc.querySelectorAll(".o-q,.o-qrow").forEach(e=>e.remove());
   const cell=(n,d)=>doc.querySelector(`#grid tbody td[data-n="${CSS.escape(n)}"][data-d="${d}"]`);pubSwApply(doc,cell);
   if(!pubMe)return;
@@ -827,7 +843,7 @@ function pubBarHtml(){if(!pubOn())return "";const ym=pubYm,c=cfg.lv[ym],M=+ym.sl
   let tip="";
   if(pubMe==="")tip=`<span style="color:var(--dn)">預假表裡找不到你的名字（${esc(STAFF[user.code]||user.code)}），無法在表上操作，請洽管理者確認姓名是否和帳號管理一致。</span>`;
   else if(pubMe===null)tip="預假表載入中…";
-  else if(pubMode==="view")tip="選「🗓️ 預假」或「🔁 換班」後，就可以直接點表上的格子；也可以直接用滑鼠把你的格子拖到同事的格子上換班。紫框是你自己那一列。";
+  else if(pubMode==="view")tip=(c&&lvStage(ym)==="open"?"點你那一列（紫框）的空白格子，按「OFF預」就完成預假；":"")+"選「🗓️ 預假」或「🔁 換班」後，就可以直接點表上的格子；也可以直接用滑鼠把你的格子拖到同事的格子上換班。紫框是你自己那一列。";
   else if(pubMode==="pre"){if(!c)tip=`${lvYmTxt(ym)} 還沒有開放線上預假。`;else{const st=lvStage(ym),mine=(lvReq[ym]||[]).find(r=>r.code===user.code),days=(lvSel||(mine?mine.days:[])).slice().sort((a,b)=>a-b),dirty=lvSel&&JSON.stringify(days)!==JSON.stringify((mine?mine.days:[]).slice().sort((a,b)=>a-b));
     const ds=days.length?days.map(d=>M+"/"+d).join("、"):"無";
     tip=st==="wait"?`預假登記從 ${esc(dtTxt(c.start))} 開始。`:st==="closed"?`預假登記已截止，等待抽籤。我登記的：${ds}`:st==="drawn"?`已抽籤：綠框「中籤」、灰框「未中」。`
@@ -837,15 +853,29 @@ function pubBarHtml(){if(!pubOn())return "";const ym=pubYm,c=cfg.lv[ym],M=+ym.sl
   const todo=pubMe===null?[]:lvSw.filter(x=>x.to===user.code&&x.st==="pend").sort((a,b)=>a.at-b.at);
   const gtodo=pubMe===null?[]:lvMonths().flatMap(k=>{gvLoad(k);return (lvGv[k]||[]).filter(g=>g.to===user.code&&g.st==="pend")});
   const pendH=(gtodo.length?`<div style="margin-top:6px">${gtodo.map(gvTodoHtml).join("")}</div>`:"")+(todo.length?`<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff4e5;border:1px solid #f5c27a"><div class="row" style="align-items:flex-start;gap:10px"><b style="color:var(--dn);white-space:nowrap">有 ${todo.length} 筆換班等你回覆</b><div style="flex:1;display:flex;flex-direction:column;gap:6px">${todo.map(x=>`<div class="row" style="align-items:center;gap:6px">${swLine(x)}${x.note?`<span class="mut">（${esc(x.note)}）</span>`:""}<button style="padding:4px 12px" onclick="swAns('${x._id}',true)">同意</button><button class="del" style="padding:4px 12px" onclick="swAns('${x._id}',false)">拒絕</button></div>`).join("")}</div></div></div>`:"");
-  return `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="align-items:center;gap:6px"><b>在表上操作：</b>${b("view","👀 只看")}${b("pre","🗓️ 預假")}${b("sw",`🔁 換班${pend?` (${pend})`:""}`)}${gvBarHtml(ym)}</div><div class="mut" style="margin-top:6px">${tip}</div>${pendH}${pubMode==="sw"?pubSwExtra():""}${msg?`<div class="msg" style="margin-top:6px">${esc(msg)}</div>`:""}</div>`}
+  return `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="align-items:center;gap:6px"><b>在表上操作：</b>${b("view","📋 預假表")}${b("pre","🗓️ 預假")}${b("sw",`🔁 換班${pend?` (${pend})`:""}`)}${gvBarHtml(ym)}</div><div class="mut" style="margin-top:6px">${tip}</div>${pendH}${pubMode==="sw"?pubSwExtra():""}${msg?`<div class="msg" style="margin-top:6px">${esc(msg)}</div>`:""}</div>`}
 function pubSetMode(k){pubMode=k;swPick=null;if(k==="pre"){lvYm=pubYm;lvSel=null}if(k==="sw")swLoad();render()}
-async function pubCell(td){if(!pubOn()||pubMode==="view"||!pubMe)return;const n=td.dataset.n,d=+td.dataset.d,ym=pubYm,M=+ym.slice(5);if(d<1||d>lvDim(ym))return;const code=cellCode(td);
+async function pubCell(td){if(!pubOn()||!pubMe)return;const n=td.dataset.n,d=+td.dataset.d,ym=pubYm,M=+ym.slice(5);if(d<1||d>lvDim(ym))return;const code=cellCode(td);
+  if(pubMode==="view"){const c=cfg.lv[ym];if(n!==pubMe||!c)return;const mine=(lvReq[ym]||[]).find(r=>r.code===user.code),on=!!mine&&mine.days.includes(d);if(!on&&code)return;
+    const st=lvStage(ym);if(st!=="open")return notice(st==="wait"?`預假登記從 ${dtTxt(c.start)} 開始。`:"預假登記已截止。");
+    if(!on&&!lvQ(ym,d)&&!pcOf(ym))return notice(`${M}/${d} 不開放預假。`);return pubPop(td,d,on)}
   if(pubMode==="pre"){const c=cfg.lv[ym];if(!c)return notice(`${lvYmTxt(ym)} 還沒有開放線上預假。`);if(n!==pubMe)return notice("預假只能點自己那一列（紫框）。");
     const st=lvStage(ym);if(st!=="open")return notice(st==="wait"?`預假登記從 ${dtTxt(c.start)} 開始。`:"預假登記已截止。");
     if(code&&!code.includes("預"))return notice(`${M}/${d} 你已排「${code}」，不能預假。`);if(!lvQ(ym,d)&&!pcOf(ym))return notice(`${M}/${d} 不開放預假。`);lvYm=ym;return lvTog(d)}
   if(!swPick){if(n!==pubMe)return notice("請先點你自己的格子（紫框那一列），再點要交換的同事格子。");swPick={d,code};return render()}
   if(n===pubMe){swPick=swPick.d===d?null:{d,code};return render()}
   return pubSwTo(td)}
+/* 預假表上直接預假：點自己的空白格子 → 小視窗「OFF預」（右上角 ✕ 取消） */
+function pubPop(td,d,on){const doc=pubDoc();if(!doc)return;doc.querySelectorAll(".o-pop").forEach(e=>e.remove());const w=doc.defaultView,r=td.getBoundingClientRect(),P=doc.createElement("div");
+  P.className="o-pop";P.dataset.d=d;P.dataset.on=on?"1":"";P.innerHTML=`<button class="o-px" data-pop="x" title="取消">✕</button><div class="o-pt">${+pubYm.slice(5)}/${d}（${"日一二三四五六"[new Date(pubYm+"-"+pad(d)+"T00:00").getDay()]}）</div><button class="o-pk${on?" off":""}" data-pop="ok">${on?"取消 OFF預":"OFF預"}</button>`;
+  doc.body.appendChild(P);const pw=P.offsetWidth,ph=P.offsetHeight;let x=r.left+w.scrollX+r.width/2-pw/2,y=r.bottom+w.scrollY+6;
+  x=Math.max(w.scrollX+4,Math.min(x,w.scrollX+w.innerWidth-pw-4));if(r.bottom+ph+10>w.innerHeight)y=r.top+w.scrollY-ph-6;P.style.left=x+"px";P.style.top=y+"px"}
+async function lvQuick(d,on){const ym=pubYm,mine=(lvReq[ym]||[]).find(r=>r.code===user.code),days=mine?mine.days.slice():[];
+  if(on)days.splice(days.indexOf(d),1);else{if(days.includes(d))return;const e=lvAddErr(ym,d,days);if(e)return notice(e);days.push(d)}
+  lvYm=ym;lvSel=days;await lvSave();if(!on)pubCoin(d)}
+function pubCoin(d){const doc=pubDoc();if(!doc||!pubMe)return;const td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`);if(!td)return;const w=doc.defaultView,r=td.getBoundingClientRect();
+  ["🪙","+1"].forEach((t,i)=>{const c=doc.createElement("span");c.className="o-coin"+(i?" o-plus":"");c.textContent=t;c.style.left=(r.left+w.scrollX+r.width/2+(i?14:0))+"px";c.style.top=(r.top+w.scrollY-(i?4:6))+"px";doc.body.appendChild(c);setTimeout(()=>c.remove(),1000)});
+  td.classList.add("o-bump");setTimeout(()=>td.classList.remove("o-bump"),300)}
 async function pubSwTo(td){const n=td.dataset.n,d=+td.dataset.d,ym=pubYm,code=cellCode(td);if(!swPick||!pubMe||d<1||d>lvDim(ym)){swPick=null;return render()}if(n===pubMe){swPick=null;return render()}
   const to=pubMap[n];if(!to)return notice("找不到這位同事的帳號（姓名和帳號管理不一致），無法線上換班。");if(to===TEST||!lvOk(to))return notice("這位同事不能線上換班。");
   const ds=x=>`${ym}-${pad(x)}`;swForm={dA:ds(swPick.d),sA:swPick.code,to,dB:ds(d),sB:code,note:""};swPick=null;render();await swSubmit();swForm={dA:"",sA:"",to:"",dB:"",sB:"",note:""}}
