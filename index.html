@@ -564,7 +564,7 @@ function gvLoad(ym){if(ym&&user)cdQuery("gv"+ym,"gvym",ym,a=>lvGv[ym]=a)}
 const gvPend=()=>user?lvMonths().reduce((a,ym)=>{gvLoad(ym);return a+(lvGv[ym]||[]).filter(g=>g.to===user.code&&g.st==="pend").length},0):0;
 const lvPendN=()=>swPend()+gvPend();
 /* 某人在這個月的名額：一般＋國定假日值班＋1＋線上受讓－線上讓出（等待中的讓出先扣），已預＝排班系統已排 ∪ 線上登記 */
-function lvMe(ym,code,days){const pc=pcOf(ym);if(!pc)return null;gvLoad(ym);const p=pcPerson(pc,code),G=lvGv[ym]||[],sum=fn=>G.filter(fn).reduce((a,g)=>a+(+g.n||1),0);
+function lvMe(ym,code,days){const pc=pcOf(ym);if(!pc)return null;gvLoad(ym);const p=pcPerson(pc,code),G=(lvGv[ym]||[]).filter(g=>!(pc.gvImp||[]).includes(g._id)),sum=fn=>G.filter(fn).reduce((a,g)=>a+(+g.n||1),0);
   const got=sum(g=>g.to===code&&g.st==="ok"),gave=sum(g=>g.from===code&&(g.st==="ok"||g.st==="pend")),base=p&&!p.excl?(+p.allow||0):0,hol=p&&!p.excl&&p.hol?1:0,fixed=p?(p.ds||[]).slice():[];
   if(!days){const mine=(lvReq[ym]||[]).find(r=>r.code===code);days=mine?mine.days:[]}
   const used=new Set([...fixed,...days]).size,limit=base+hol+got-gave;return {p,base,hol,got,gave,limit,fixed,days,used,left:limit-used}}
@@ -670,7 +670,7 @@ function lvAdmPc(){const L=[...new Set([...lvMonths(),...pubMonths()])].sort();i
     const lim=me?me.limit:(p.excl?0:(+p.allow||0)+(p.hol?1:0)),used=me?me.used:(p.ds||[]).length,left=lim-used;
     const stx=p.excl?`<span class="mut">不在週間預假名單</span>`:!code?`<span style="color:var(--dn)">對不到帳號</span>`:left<0?`<b style="color:var(--dn)">超過 ${-left} 天</b>`:!used?(lim?`<span class="mut">還沒預</span>`:`<span class="mut">沒有名額</span>`):left>0?`<span style="color:#b06000">還可預 ${left} 天</span>`:`<span style="color:#007440">✓ 已預滿</span>`;
     return `<tr><td style="white-space:nowrap">${esc(p.full)}</td><td>${p.excl?"—":+p.allow||0}</td><td>${p.hol?"＋1":""}</td><td>${me&&(me.got||me.gave)?`${me.got?`<span style="color:#007440">受讓 ${me.got}</span> `:""}${me.gave?`<span style="color:var(--dn)">讓出 ${me.gave}</span>`:""}`:""}</td><td><b>${p.excl?"—":lim}</b></td><td style="text-align:left">${(p.ds||[]).map(d=>M+"/"+d).join("、")}</td><td style="text-align:left">${on.map(d=>M+"/"+d).join("、")}</td><td><b>${p.excl?"—":left}</b></td><td>${stx}</td></tr>`}).join("");
-  const gl=G.map(g=>`<div class="bk"><div><b>${esc(STAFF[g.from]||g.from)}</b> 讓 ${g.n||1} 天名額給 <b>${esc(STAFF[g.to]||g.to)}</b><div class="mut" style="font-size:12px">${new Date(g.at).toLocaleString("zh-TW",{hour12:false})} 提出・<b style="color:${st[g.st][1]}">${g.st==="ok"?"已接受":g.st==="pend"?"等待對方同意":g.st==="rej"?"對方拒絕":"已取消"}</b></div></div></div>`).join("");
+  const gl=G.map(g=>`<div class="bk"><div><b>${esc(STAFF[g.from]||g.from)}</b> 讓 ${g.n||1} 天名額給 <b>${esc(STAFF[g.to]||g.to)}</b><div class="mut" style="font-size:12px">${new Date(g.at).toLocaleString("zh-TW",{hour12:false})} 提出・<b style="color:${st[g.st][1]}">${g.st==="ok"?"已接受":g.st==="pend"?"等待對方同意":g.st==="rej"?"對方拒絕":"已取消"}</b>${(pc.gvImp||[]).includes(g._id)?"・已匯入排班系統":""}</div></div></div>`).join("");
   return `<div class="card"><h2>📋 預假管控</h2>${pick}<div class="mut" style="margin-bottom:8px">資料來自排班系統的「預假管控」（${esc(lvYmTxt(ym))} 排班公告，更新 ${esc(pubAtTxt(cfg.pubSched[ym].at))}）。可預合計＝一般＋國定假日值班＋1＋線上受讓－線上讓出；已預＝排班系統已排＋線上登記。</div>
   <div class="scroll"><table><tr><th>姓名</th><th>一般可預</th><th>國定假日值班</th><th>線上讓名額</th><th>可預合計</th><th>排班系統已排</th><th>線上登記</th><th>剩餘</th><th>狀態</th></tr>${rows}</table></div>
   <div class="row" style="margin-top:10px"><button onclick="lvExport('${ym}')">📤 匯出線上預假（給排班系統）</button></div>
