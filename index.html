@@ -656,6 +656,9 @@ async function pubFill(){const f=$("pubf");if(!f||!pubYm)return;const k=pubYm;le
 function pubPick(h,i){try{const d=new DOMParser().parseFromString(h,"text/html"),secs=[...d.querySelectorAll("details.pubsec")];if(!secs.length)return h;
   const want=PUB_SECS[i].replace(/[（）()]/g,""),hit=secs.find(x=>{const sm=x.querySelector(":scope>summary");return sm&&sm.textContent.replace(/[（）()\s]/g,"").includes(want)})||secs[i];if(!hit)return h;
   secs.forEach(x=>{if(x!==hit)x.remove()});hit.open=true;const sm=hit.querySelector(":scope>summary");if(sm)sm.style.display="none";
+  const h1=d.body.querySelector(":scope>h1");if(h1){const dt=d.createElement("details"),su=d.createElement("summary");dt.className="pubhead";su.innerHTML=h1.innerHTML;su.setAttribute("style",(h1.getAttribute("style")||"")+";font-weight:800;cursor:pointer");dt.appendChild(su);
+    const hint=h1.nextElementSibling&&h1.nextElementSibling.matches(".hint")?h1.nextElementSibling:null;h1.replaceWith(dt);if(hint)dt.appendChild(hint);hit.querySelectorAll(":scope>.pubnote").forEach(n=>dt.appendChild(n));
+    dt.style.margin="0 0 10px"}
   return "<!DOCTYPE html>"+d.documentElement.outerHTML}catch(e){return h}}
 const PUB_CHUNK=200000; /* 每段 20 萬字（Firestore 每份文件上限 1MB） */
 async function upPub(inp){const f=inp.files&&inp.files[0];inp.value="";if(!f)return;
