@@ -572,7 +572,10 @@ async function lvSave(){const ym=lvYm;if(lvStage(ym)!=="open")return notice("目
 /* ---- 換班 ---- */
 const swPend=()=>{if(!user)return 0;swLoad();return lvSw.filter(x=>x.to===user.code&&x.st==="pend").length};
 const SWST={pend:["等待對方同意","#b26a00"],ok:["已成立","#007440"],rej:["對方拒絕","var(--dn)"],cancel:["已取消","var(--mut)"]};
-const swLine=x=>`<b>${esc(STAFF[x.from]||x.from)}</b> ${esc(dstr(x.dA))}${x.sA?`（${esc(x.sA)}）`:""} ⇄ <b>${esc(STAFF[x.to]||x.to)}</b> ${esc(dstr(x.dB))}${x.sB?`（${esc(x.sB)}）`:""}`;
+/* 對方那天沒有排班（空白）＝把班別、假別「給」對方 */
+const swGive=x=>!!(x.sA&&!x.sB&&x.dA===x.dB);
+const swLine=x=>swGive(x)?(()=>{const me=user&&user.code,w=x.st==="pend"?"要把":"把",it=`${esc(dstr(x.dA))}的「${esc(x.sA)}」`,A=`<b>${esc(STAFF[x.from]||x.from)}</b>`,B=`<b>${esc(STAFF[x.to]||x.to)}</b>`;
+  return x.to===me?`${A} ${w} ${it} 給你`:x.from===me?`我${w} ${it} 給 ${B}`:`${A} ${w} ${it} 給 ${B}`})():`<b>${esc(STAFF[x.from]||x.from)}</b> ${esc(dstr(x.dA))}${x.sA?`（${esc(x.sA)}）`:""} ⇄ <b>${esc(STAFF[x.to]||x.to)}</b> ${esc(dstr(x.dB))}${x.sB?`（${esc(x.sB)}）`:""}`;
 function swHtml(){swLoad();const me=user.code,f=swForm,mates=realStaff().filter(c=>c!==me&&lvOk(c));
   const todo=lvSw.filter(x=>x.to===me&&x.st==="pend").sort((a,b)=>b.at-a.at),mine=lvSw.filter(x=>x.from===me||x.to===me).filter(x=>!(x.to===me&&x.st==="pend")).sort((a,b)=>b.at-a.at);
   const card=(x,acts)=>`<div class="bk"><div>${swLine(x)}${x.note?`<div class="mut">備註：${esc(x.note)}</div>`:""}<div class="mut" style="font-size:12px">${new Date(x.at).toLocaleString("zh-TW",{hour12:false})} 提出・<b style="color:${SWST[x.st][1]}">${SWST[x.st][0]}</b>${x.at2?`（${new Date(x.at2).toLocaleString("zh-TW",{hour12:false})}）`:""}</div></div><div class="row">${acts}</div></div>`;
@@ -585,11 +588,11 @@ function swHtml(){swLoad();const me=user.code,f=swForm,mates=realStaff().filter(
   <div class="card"><h2>待我回覆（${todo.length}）</h2>${todo.map(x=>card(x,`<button style="padding:6px 12px" onclick="swAns('${x._id}',true)">同意</button><button class="del" style="padding:6px 12px" onclick="swAns('${x._id}',false)">拒絕</button>`)).join("")||`<div class="mut">沒有等待你回覆的換班。</div>`}</div>
   <div class="card"><h2>我的換班紀錄</h2>${mine.map(x=>card(x,x.from===me&&x.st==="pend"?`<button class="sec" style="padding:6px 12px" onclick="swCancel('${x._id}')">取消申請</button>`:"")).join("")||`<div class="mut">還沒有換班紀錄。</div>`}</div>`}
 async function swSubmit(){const f=swForm;if(!f.dA||!f.dB||!f.to)return notice("請填寫我的日期、換班對象和對方的日期。");if(f.dA<todayS()||f.dB<todayS())return notice("日期已經過了，請重新選擇。");
-  if(!lvOk(f.to))return notice("對方不在可以換班的名單中。");if(!await ask(`確定向 ${STAFF[f.to]} 提出換班？\n我的 ${dstr(f.dA)} ⇄ 對方的 ${dstr(f.dB)}`))return;
+  if(!lvOk(f.to))return notice("對方不在可以換班的名單中。");if(!await ask(swGive({sA:f.sA.trim(),sB:f.sB.trim(),dA:f.dA,dB:f.dB})?`確定把 ${dstr(f.dA)} 的「${f.sA.trim()}」給 ${STAFF[f.to]}？\n（對方那天沒有排班，對方同意後就成立）`:`確定向 ${STAFF[f.to]} 提出換班？\n我的 ${dstr(f.dA)}${f.sA.trim()?`（${f.sA.trim()}）`:""} ⇄ 對方的 ${dstr(f.dB)}${f.sB.trim()?`（${f.sB.trim()}）`:""}`))return;
   const id="sw_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   try{await cdSet(id,{sw:1,from:user.code,to:f.to,dA:f.dA,sA:f.sA.trim(),dB:f.dB,sB:f.sB.trim(),note:f.note.trim(),st:"pend",at:Date.now(),at2:0});swForm={dA:"",sA:"",to:"",dB:"",sB:"",note:""};if(!store||!store.db)render();notice("已送出，等待 "+STAFF[f.to]+" 同意。")}catch(e){flash("送出失敗，請稍後再試")}}
 async function swAns(id,ok){const x=lvSw.find(y=>y._id===id);if(!x||x.to!==user.code||x.st!=="pend")return;
-  if(!await ask(ok?"確定同意這筆換班？同意後換班就成立。":"確定拒絕這筆換班？"))return;const o={...x};delete o._id;o.st=ok?"ok":"rej";o.at2=Date.now();
+  if(!await ask(swGive(x)?(ok?`確定接下 ${STAFF[x.from]||x.from} ${dstr(x.dA)} 的「${x.sA}」？同意後就成立。`:`確定不接 ${STAFF[x.from]||x.from} 的「${x.sA}」？`):(ok?"確定同意這筆換班？同意後換班就成立。":"確定拒絕這筆換班？")))return;const o={...x};delete o._id;o.st=ok?"ok":"rej";o.at2=Date.now();
   try{await cdSet(id,o);if(!store||!store.db)render();notice(ok?"已同意，換班成立。":"已拒絕。")}catch(e){flash("失敗，請稍後再試")}}
 async function swCancel(id){const x=lvSw.find(y=>y._id===id);if(!x||x.from!==user.code||x.st!=="pend")return;if(!await ask("取消這筆換班申請？"))return;
   const o={...x};delete o._id;o.st="cancel";o.at2=Date.now();try{await cdSet(id,o);if(!store||!store.db)render()}catch(e){flash("失敗，請稍後再試")}}
