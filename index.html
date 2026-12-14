@@ -573,7 +573,14 @@ function lvAddErr(ym,d,a){const c=cfg.lv[ym],pc=pcOf(ym),M=+ym.slice(5);
   if(!me.p)return "預假管控資料裡找不到你的名字，請洽排班人員。";
   if(me.used>=me.limit)return me.limit>0?`你本月可預 ${me.limit} 天，已經用完了。`:"你本月沒有週間預假名額。";
   const cap=lvQ(ym,d),{n}=lvCount(ym),mine=(lvReq[ym]||[]).find(r=>r.code===user.code),k=(n[d]||0)-(mine&&mine.days.includes(d)?1:0);
-  return k>=cap?`${M}/${d} 已額滿（可休 ${Math.max(0,cap)} 人）。`:""}
+  return ""}
+/* 當天名額已滿：還是可以預假，但要提醒會抽籤 */
+function lvFullMsg(ym,d){const cap=lvQ(ym,d),M=+ym.slice(5);if(cap==null)return "";const {n}=lvCount(ym),mine=(lvReq[ym]||[]).find(r=>r.code===user.code),k=(n[d]||0)-(mine&&mine.days.includes(d)?1:0);
+  return k>=Math.max(0,cap)?`${M}/${d} 當天休假名額已滿（可休 ${Math.max(0,cap)} 人，已有 ${k} 人預假），還是可以預假，但將會進行抽籤。`:""}
+/* 我預的日子裡，預假人數超過名額的（會抽籤） */
+function lvOverHtml(ym){if(!user||!cfg.lv[ym]||lvRes[ym])return "";const mine=(lvReq[ym]||[]).find(r=>r.code===user.code),pc=pcOf(ym),me=pc?lvMe(ym,user.code):null,D=[...new Set([...(mine?mine.days||[]:[]),...(me&&me.p?me.fixed:[])])];if(!D.length)return "";const {n}=lvCount(ym),M=+ym.slice(5);
+  const L=D.filter(d=>(n[d]||0)>Math.max(0,lvQ(ym,d))).sort((a,b)=>a-b);if(!L.length)return "";
+  return `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fde7e6;border:1px solid #f4b4ae;color:#a50e0e">⚠️ 你預的 ${L.map(d=>`<b>${M}/${d}</b>（可休 ${Math.max(0,lvQ(ym,d))} 人，已預 ${n[d]} 人）`).join("、")} 休假名額已滿，將會進行抽籤。</div>`}
 const lvStT=(ym,st)=>st==="closed"&&pcOf(ym)?"登記已截止":LVST[st][0];
 function gvHtml(ym){const pc=pcOf(ym);if(!pc||!user)return "";const me=lvMe(ym,user.code,lvSel||undefined),M=+ym.slice(5),G=lvGv[ym]||[],st=lvStage(ym);
   if(!me.p)return `<div class="msg" style="margin:0 0 8px">預假管控資料裡找不到你的名字（${esc(STAFF[user.code]||user.code)}），請洽排班人員。</div>`;
@@ -617,14 +624,14 @@ function lvPreHtml(noTabs){const L=lvMonths();if(!L.length)return `<div class="c
   const monTabs=L.length>1?`<div class="tabs" style="margin-bottom:8px">${L.map(k=>`<button class="${k===ym?"on":""}" onclick="lvYm='${k}';lvSel=null;render()">${lvYmTxt(k)}</button>`).join("")}</div>`:"";
   const wins=res?days.filter(d=>(res.res[d]||[]).includes(user.code)):[];
   return (noTabs?"":monTabs)+`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${lvYmTxt(ym)} 預假登記</h2><b style="color:${LVST[st][1]}">${lvStT(ym,st)}</b></div>
-  <div class="mut" style="margin:4px 0 8px">登記期間：${esc(dtTxt(c.start))} ～ ${esc(dtTxt(c.end))}・${pc?"名額依排班系統「預假管控」：每人可預天數、每天可休人數；額滿的日子就不能再登記。":`每日名額 ${c.quota} 人${c.max?`・每人最多 ${c.max} 天`:""}。超過名額的日子，截止後由系統抽籤。`}</div>
-  ${gvHtml(ym)}
+  <div class="mut" style="margin:4px 0 8px">登記期間：${esc(dtTxt(c.start))} ～ ${esc(dtTxt(c.end))}・${pc?"名額依排班系統「預假管控」：每人可預天數、每天可休人數；額滿的日子還是可以登記，但會進行抽籤。":`每日名額 ${c.quota} 人${c.max?`・每人最多 ${c.max} 天`:""}。超過名額的日子，截止後由系統抽籤。`}</div>
+  ${gvHtml(ym)}${lvOverHtml(ym)}
   ${res?`<div class="msg" style="margin:0 0 8px">抽籤結果：你登記 ${days.length} 天，中籤 <b>${wins.length}</b> 天${wins.length?`（${wins.map(d=>M+"/"+d).join("、")}）`:""}。</div>`:""}
   <div class="lvc">${cal}</div>
   <div class="row" style="margin-top:10px;align-items:center">${st==="open"?`<button onclick="lvSave()" ${dirty?"":"disabled"}>儲存預假</button>${dirty?`<button class="sec" onclick="lvSel=null;render()">取消變更</button>`:""}`:""}<span class="mut">我登記的：${days.length?days.slice().sort((a,b)=>a-b).map(d=>M+"/"+d).join("、"):"無"}${dirty?`　<b style="color:var(--dn)">尚未儲存</b>`:""}</span></div>
   <div class="mut" style="font-size:12px;margin-top:6px">格子裡的「2/3」表示已登記 2 人／名額 3 人${pc?"（含排班系統已排的預假）；「已排」是排班系統已經幫你排好的預假":""}。截止前可以隨時修改。</div></div>`}
 function lvTog(d){const ym=lvYm,c=cfg.lv[ym],mine=(lvReq[ym]||[]).find(r=>r.code===user.code);if(lvStage(ym)!=="open")return;
-  const a=lvSel||(mine?mine.days.slice():[]),i=a.indexOf(d);if(i>=0)a.splice(i,1);else{const e=lvAddErr(ym,d,a);if(e)return notice(e);a.push(d)}lvSel=a;render()}
+  const a=lvSel||(mine?mine.days.slice():[]),i=a.indexOf(d);let w="";if(i>=0)a.splice(i,1);else{const e=lvAddErr(ym,d,a);if(e)return notice(e);w=lvFullMsg(ym,d);a.push(d)}lvSel=a;render();if(w)notice(w)}
 async function lvSave(){const ym=lvYm;if(lvStage(ym)!=="open")return notice("目前不在登記期間。");const days=(lvSel||[]).slice().sort((a,b)=>a-b);
   try{await cdSet(`lv_${ym}_${user.code}`,{lvym:ym,code:user.code,name:STAFF[user.code]||"",days,at:Date.now()});lvSel=null;if(!store||!store.db)render();flash("已儲存預假："+(days.length?days.length+" 天":"無"))}catch(e){flash("儲存失敗，請稍後再試")}}
 /* ---- 換班 ---- */
@@ -674,7 +681,7 @@ function lvAdmPre(){const L=lvMonths();if(!lvAdmYm)lvAdmYm=L.includes(ovNext)?ov
     return `<tr><td style="white-space:nowrap;color:${w===0||w===6||holOff(ds)?"var(--dn)":"inherit"}">${M}/${d}（${"日一二三四五六"[w]}）</td><td>${pc?(d in pc.days?q:"—"):`<input type="number" min="0" value="${q}" style="width:60px" onchange="lvSetDq('${ym}',${d},this.value)" ${res?"disabled":""}>`}</td><td style="color:${k>q?"var(--dn)":"inherit"};font-weight:${k>q?700:400}">${k}${k>q?" ⚠":""}</td><td style="text-align:left">${(who[d]||[]).map(x=>{const ok=win&&win.includes(x);return `<span class="chip" style="${win?(ok?"background:#e6f4ea":"opacity:.55;text-decoration:line-through"):""}">${esc(STAFF[x]||x)}</span>`}).join("")}</td></tr>`}).join("");
   return `<div class="card"><h2>預假設定</h2>${pick}
   <div class="row" style="align-items:flex-end"><div class="f" style="flex:1;min-width:180px"><div class="lb">登記開始</div><input type="datetime-local" value="${esc(c.start)}" onchange="lvSet('${ym}','start',this.value)"></div><div class="f" style="flex:1;min-width:180px"><div class="lb">登記截止</div><input type="datetime-local" value="${esc(c.end)}" onchange="lvSet('${ym}','end',this.value)"></div></div>
-  ${pc?`<div class="msg" style="margin:0 0 8px">這個月有排班系統的預假管控資料：每人可預天數、每天名額（可休人數）都以排班系統為準，額滿就不能再登記，不需要抽籤。詳細請看「📋 預假管控」。</div>`:`<div class="row" style="align-items:flex-end"><div class="f" style="width:140px"><div class="lb">每日名額（人）</div><input type="number" min="0" value="${c.quota}" onchange="lvSet('${ym}','quota',this.value)"></div><div class="f" style="width:160px"><div class="lb">每人最多天數（0＝不限）</div><input type="number" min="0" value="${c.max}" onchange="lvSet('${ym}','max',this.value)"></div></div>`}
+  ${pc?`<div class="msg" style="margin:0 0 8px">這個月有排班系統的預假管控資料：每人可預天數、每天名額（可休人數）都以排班系統為準，額滿的日子還是可以登記，超過名額的日子要在排班系統抽籤（匯入線上預假後，排班系統「預假管控」會列出要抽籤的日子）。詳細請看「📋 預假管控」。</div>`:`<div class="row" style="align-items:flex-end"><div class="f" style="width:140px"><div class="lb">每日名額（人）</div><input type="number" min="0" value="${c.quota}" onchange="lvSet('${ym}','quota',this.value)"></div><div class="f" style="width:160px"><div class="lb">每人最多天數（0＝不限）</div><input type="number" min="0" value="${c.max}" onchange="lvSet('${ym}','max',this.value)"></div></div>`}
   <div class="mut">狀態：<b style="color:${LVST[st][1]}">${lvStT(ym,st)}</b>・線上已登記 ${regs.length} 人。${pc?"":"個別日期的名額可在下表修改（0＝當天不開放預假）。"}</div>
   <div class="row" style="margin-top:10px">${pc?"":res?`<button class="sec" onclick="lvCopy('${ym}')">📋 複製抽籤結果</button><button class="del" onclick="lvUndraw('${ym}')">清除抽籤結果</button>`:`<button onclick="lvDraw('${ym}')">🎲 抽籤</button>`}<button class="del" onclick="lvRm('${ym}')">刪除這個月的預假</button></div>
   ${res?`<div class="mut" style="margin-top:6px">抽籤時間：${new Date(res.at).toLocaleString("zh-TW",{hour12:false})}；綠底＝中籤，劃線＝未中籤。</div>`:""}</div>
@@ -707,7 +714,7 @@ async function lvSet(ym,k,v){const x={...cfg.lv[ym]};x[k]=k==="quota"||k==="max"
 async function lvSetDq(ym,d,v){const x={...cfg.lv[ym],dq:{...cfg.lv[ym].dq}},n=Math.max(0,Math.floor(+v)||0);if(n===x.quota)delete x.dq[d];else x.dq[d]=n;await cfgSave({lv:{...cfg.lv,[ym]:x}})}
 async function lvRm(ym){if(!await ask(`刪除 ${lvYmTxt(ym)} 的預假？大家的登記與抽籤結果都會刪除，無法復原。`))return;
   try{for(const r of (lvReq[ym]||[]))await cdDel(r._id);await cdDel("lvres_"+ym)}catch(e){}const l={...cfg.lv};delete l[ym];if(await cfgSave({lv:l})){delete lvReq[ym];delete lvRes[ym];flash("已刪除")}}
-async function lvDraw(ym){if(pcOf(ym))return notice("這個月使用排班系統的預假管控，不需要抽籤。");const st=lvStage(ym);if(!await ask((st==="open"||st==="wait"?"登記還沒截止，現在抽籤後大家就不能再修改。\n":"")+`確定進行 ${lvYmTxt(ym)} 預假抽籤？`))return;
+async function lvDraw(ym){if(pcOf(ym))return notice("這個月使用排班系統的預假管控：請先「📤 匯出線上預假」，到排班系統匯入後，在排班系統「📋 預假管控」抽籤。");const st=lvStage(ym);if(!await ask((st==="open"||st==="wait"?"登記還沒截止，現在抽籤後大家就不能再修改。\n":"")+`確定進行 ${lvYmTxt(ym)} 預假抽籤？`))return;
   const {who}=lvCount(ym),res={},rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
   for(let d=1;d<=lvDim(ym);d++){const a=(who[d]||[]).slice(),q=lvQ(ym,d);for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}if(a.length)res[d]=a.slice(0,q)}
   try{await cdSet("lvres_"+ym,{lvres:ym,res,at:Date.now()});if(!store||!store.db)render();notice("抽籤完成，結果已公布給大家。")}catch(e){flash("抽籤失敗，請稍後再試")}}
@@ -879,7 +886,7 @@ function pubBarHtml(){if(!pubOn())return "";const ym=pubYm,c=cfg.lv[ym],M=+ym.sl
   const todo=pubMe===null?[]:lvSw.filter(x=>x.to===user.code&&x.st==="pend").sort((a,b)=>a.at-b.at);
   const gtodo=pubMe===null?[]:lvMonths().flatMap(k=>{gvLoad(k);return (lvGv[k]||[]).filter(g=>g.to===user.code&&g.st==="pend")});
   const pendH=(gtodo.length?`<div style="margin-top:6px">${gtodo.map(gvTodoHtml).join("")}</div>`:"")+(todo.length?`<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff4e5;border:1px solid #f5c27a"><div class="row" style="align-items:flex-start;gap:10px"><b style="color:var(--dn);white-space:nowrap">有 ${todo.length} 筆換班等你回覆</b><div style="flex:1;display:flex;flex-direction:column;gap:6px">${todo.map(x=>`<div class="row" style="align-items:center;gap:6px">${swLine(x)}${x.note?`<span class="mut">（${esc(x.note)}）</span>`:""}<button style="padding:4px 12px" onclick="swAns('${x._id}',true)">同意</button><button class="del" style="padding:4px 12px" onclick="swAns('${x._id}',false)">拒絕</button></div>`).join("")}</div></div></div>`:"");
-  return `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="align-items:center;gap:6px"><b>在表上操作：</b>${b("view","📋 預假表")}${b("pre","🗓️ 預假")}${b("sw",`🔁 換班${pend?` (${pend})`:""}`)}${gvBarHtml(ym)}</div><div class="mut" style="margin-top:6px">${tip}</div>${pendH}${pubMode==="sw"?pubSwExtra():""}${msg?`<div class="msg" style="margin-top:6px">${esc(msg)}</div>`:""}</div>`}
+  return `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="align-items:center;gap:6px"><b>在表上操作：</b>${b("view","📋 預假表")}${b("pre","🗓️ 預假")}${b("sw",`🔁 換班${pend?` (${pend})`:""}`)}${gvBarHtml(ym)}</div><div class="mut" style="margin-top:6px">${tip}</div>${lvOverHtml(ym)}${pendH}${pubMode==="sw"?pubSwExtra():""}${msg?`<div class="msg" style="margin-top:6px">${esc(msg)}</div>`:""}</div>`}
 function pubSetMode(k){pubMode=k;swPick=null;if(k==="pre"){lvYm=pubYm;lvSel=null}if(k==="sw")swLoad();render()}
 async function pubCell(td){if(!pubOn()||!pubMe)return;const n=td.dataset.n,d=+td.dataset.d,ym=pubYm,M=+ym.slice(5);if(d<1||d>lvDim(ym))return;const code=cellCode(td);
   if(pubMode==="view"){const c=cfg.lv[ym];if(n!==pubMe||!c)return;const mine=(lvReq[ym]||[]).find(r=>r.code===user.code),on=!!mine&&mine.days.includes(d);if(!on&&code)return;
@@ -897,8 +904,8 @@ function pubPop(td,d,on){const doc=pubDoc();if(!doc)return;doc.querySelectorAll(
   doc.body.appendChild(P);const pw=P.offsetWidth,ph=P.offsetHeight;let x=r.left+w.scrollX+r.width/2-pw/2,y=r.bottom+w.scrollY+6;
   x=Math.max(w.scrollX+4,Math.min(x,w.scrollX+w.innerWidth-pw-4));if(r.bottom+ph+10>w.innerHeight)y=r.top+w.scrollY-ph-6;P.style.left=x+"px";P.style.top=y+"px"}
 async function lvQuick(d,on){const ym=pubYm,mine=(lvReq[ym]||[]).find(r=>r.code===user.code),days=mine?mine.days.slice():[];
-  if(on)days.splice(days.indexOf(d),1);else{if(days.includes(d))return;const e=lvAddErr(ym,d,days);if(e)return notice(e);days.push(d)}
-  lvYm=ym;lvSel=days;await lvSave();if(!on)pubCoin(d)}
+  let w="";if(on)days.splice(days.indexOf(d),1);else{if(days.includes(d))return;const e=lvAddErr(ym,d,days);if(e)return notice(e);w=lvFullMsg(ym,d);days.push(d)}
+  lvYm=ym;lvSel=days;await lvSave();if(!on)pubCoin(d);if(w)notice(w)}
 function pubCoin(d){const doc=pubDoc();if(!doc||!pubMe)return;const td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`);if(!td)return;const w=doc.defaultView,r=td.getBoundingClientRect();
   ["🪙","+1"].forEach((t,i)=>{const c=doc.createElement("span");c.className="o-coin"+(i?" o-plus":"");c.textContent=t;c.style.left=(r.left+w.scrollX+r.width/2+(i?14:0))+"px";c.style.top=(r.top+w.scrollY-(i?4:6))+"px";doc.body.appendChild(c);setTimeout(()=>c.remove(),1000)});
   td.classList.add("o-bump");setTimeout(()=>td.classList.remove("o-bump"),300)}
