@@ -786,7 +786,7 @@ function pubHook(){const doc=pubDoc();if(!doc)return;pubMap=pubNames(doc);pubMe=
 #grid td.o-pick{box-shadow:inset 0 0 0 4px #1a73e8!important;background-image:linear-gradient(rgba(26,115,232,.18),rgba(26,115,232,.18))}
 #grid tr.o-row td.name{outline:3px solid #6d4bd1;outline-offset:-3px}#grid th .o-q{display:block;font-size:9.5px;font-weight:700;color:#6d4bd1;line-height:1.1}#grid th .o-q.full{color:#d93025}
 body.m-pre #grid tbody tr:not(.o-row):not(.o-qrow),body.m-pre #grid tfoot{display:none}body.no-x #grid .o-xc{display:none}#grid tbody td{height:34px}#grid tbody td[data-d]{font-size:13px}
-#grid tr.o-qrow td{vertical-align:top;padding:2px!important;background:#faf8ff!important;cursor:pointer}#grid tr.o-qrow td.o-qn{font-weight:700;color:#6d4bd1;vertical-align:middle;cursor:default;white-space:nowrap}
+#grid tr.o-qrow td{vertical-align:top;padding:2px!important;background:#faf8ff!important;cursor:pointer}#grid tr.o-qrow td.o-qn{font-weight:700;color:#6d4bd1;vertical-align:top;padding-top:6px!important;cursor:default;white-space:nowrap}
 #grid .o-bx{display:block;min-width:30px;min-height:16px;margin:2px auto;border:1px dashed #b9a8ee;border-radius:4px;font-size:10.5px;line-height:15px;color:#333;background:#fff;white-space:nowrap}
 #grid .o-bx.on{border-style:solid;border-color:#6d4bd1;background:#efeafd}#grid .o-bx.mine{background:#6d4bd1;color:#fff;font-weight:700}#grid .o-bx.ov{border-color:#d93025;background:#fde7e6;color:#d93025}#grid .o-qx{font-size:10px;color:#999}
 #grid td.o-me{background:#fbd000!important;box-shadow:inset 2px 2px 0 #fff3a8,inset -2px -2px 0 #c47a00,inset 0 0 0 3px #7a3e00!important}
@@ -816,9 +816,9 @@ body.m-pre #grid tr.o-row td[data-d],body.m-sw #grid tbody td[data-d]{cursor:poi
 /* 預假模式：只顯示自己那一列，下面加一列「預假名額」：每天依名額畫格子，已預假的人填進格子 */
 function pubQRow(doc,tr,ym,days,res){const pc=pcOf(ym),dim=lvDim(ym),{who,fx}=lvCount(ym),sn=f=>{f=String(f||"").trim();return f.length>=3?f.slice(1):f},meP=pc?pcPerson(pc,user.code):null;
   const q=tr.cloneNode(true);q.className="o-qrow";q.removeAttribute("style");
-  [...q.children].forEach(td=>{td.removeAttribute("style");td.removeAttribute("title");td.draggable=false;const d=+td.dataset.d;
-    if(!td.dataset.d){td.className="o-qn";td.textContent="🪙 預假名額";return}
-    td.className="";delete td.dataset.n;td.dataset.qd=d;
+  [...q.children].forEach(td=>{td.removeAttribute("style");td.removeAttribute("title");td.draggable=false;const d=+td.dataset.d,xc=td.classList.contains("o-xc")?" o-xc":"";   /* 跨月隱藏的欄位要保留標記，才會跟上面對齊 */
+    if(!td.dataset.d){td.className="o-qn"+xc;td.textContent="🪙 預假名額";return}
+    td.className=xc.trim();delete td.dataset.n;td.dataset.qd=d;
     if(d<1||d>dim){td.innerHTML="";return}
     const cap=lvQ(ym,d);if(pc&&!(d in pc.days)||!cap&&!(who[d]||[]).length&&!(fx[d]||[]).length){td.innerHTML=`<span class="o-qx">${pc&&!(d in pc.days)?"":"—"}</span>`;return}
     const L=[],seen=new Set(),add=(k,nm,mine)=>{if(seen.has(k))return;seen.add(k);L.push({nm,mine})},myK=meP?"p:"+meP.full:"c:"+user.code;
