@@ -796,7 +796,7 @@ function pubStAdj(doc,ym){const R=[...doc.querySelectorAll("#grid tr.st-calc")];
 function pubFullMark(doc,ym){const pc=pcOf(ym),c=cfg.lv[ym];if(!pc&&!c||pubRaw)return;if(c)lvLoad(ym);const {n}=lvCount(ym),dim=lvDim(ym);
   doc.querySelectorAll("#grid thead th[data-d]").forEach(th=>{const d=+th.dataset.d;if(d<1||d>dim||(pc&&!(d in pc.days)))return;const cap=Math.max(0,lvQ(ym,d)),k=n[d]||0;if(!k||k<cap)return;
     const sp=doc.createElement("span");sp.className="o-full"+(k>cap?" hot":"");sp.textContent=k>cap?"🔥滿":"滿";sp.title=k>cap?`預假 ${k} 人，超過名額 ${cap} 人，將會抽籤`:`預假 ${k} 人，名額 ${cap} 人已滿`;th.insertBefore(sp,th.firstChild)})}
-function pubRawSet(v){pubRaw=v;swPick=null;swMulti=[];swMExp=null;if(v){pubMode="view";lvSel=null}doc0Pop();render()}
+function pubRawSet(v){pubRaw=v;swPick=null;doc0Pop();render()}   /* 只是切換顯示，不改目前的模式（取消勾選就回到原本的預假／換班模式） */
 function doc0Pop(){const d=pubDoc();if(d)d.querySelectorAll(".o-pop").forEach(e=>e.remove())}
 function pubXSet(v){pubX=v;try{localStorage.setItem("pubX",v?"1":"0")}catch(e){}pubDeco()}
 const pubKey=()=>pubYm+"|"+pubSec+"|"+((cfg.pubSched[pubYm]||{}).at||"");
@@ -896,7 +896,7 @@ function pubDeco(){pubDeco0();const doc=pubDoc();if(doc)pubFit(doc);
   const m=$("pubM"),f=$("pubf");if(!m||!f)return;const mob=doc&&pubMe&&!pubRaw&&pubMobile()&&(pubMode==="pre"&&cfg.lv[pubYm]||pubMode==="sw");
   if(mob){if(pubMode==="sw")m.innerHTML=pubMSw(doc,pubYm);else{const mine=(lvReq[pubYm]||[]).find(r=>r.code===user.code);m.innerHTML=pubMList(doc,pubYm,(lvSel||(mine?mine.days:[])).slice())}f.style.display="none"}else{if(m.innerHTML)m.innerHTML="";if(f.dataset.ok)f.style.display="block"}}
 function pubDeco0(){const doc=pubDoc();if(!doc)return;const ym=pubYm,dim=lvDim(ym),c=cfg.lv[ym];
-  pubXMark(doc,dim);pubStAdj(doc,ym);doc.body.classList.toggle("no-x",!pubX);doc.body.classList.toggle("m-pre",pubMode==="pre");doc.body.classList.toggle("m-view",pubMode==="view");doc.body.classList.toggle("m-sw",pubMode==="sw");
+  pubXMark(doc,dim);pubStAdj(doc,ym);doc.body.classList.toggle("no-x",!pubX);doc.body.classList.toggle("m-pre",!pubRaw&&pubMode==="pre");doc.body.classList.toggle("m-view",!pubRaw&&pubMode==="view");doc.body.classList.toggle("m-sw",!pubRaw&&pubMode==="sw");
   doc.querySelectorAll(".o-me,.o-win,.o-lose,.o-sw,.o-swp,.o-pick,.o-row,.o-oth").forEach(e=>e.classList.remove("o-me","o-win","o-lose","o-sw","o-swp","o-pick","o-row","o-oth"));doc.querySelectorAll(".o-q,.o-qrow,.o-full").forEach(e=>e.remove());pubFullMark(doc,ym);
   const cell=(n,d)=>doc.querySelector(`#grid tbody td[data-n="${CSS.escape(n)}"][data-d="${d}"]`);pubSwApply(doc,cell);
   if(c&&!pubRaw){lvLoad(ym);const rv=pubRev(),rs=lvRes[ym];(lvReq[ym]||[]).forEach(r=>{if(r.code===user.code||r.code===TEST||!lvOk(r.code))return;const nn=rv[r.code];if(!nn)return;   /* 同事線上預假成功的日子，也標在預假表上 */
