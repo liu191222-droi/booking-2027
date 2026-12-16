@@ -376,7 +376,7 @@ async function submitB0(){
   if(t==="生日體檢"&&birthdayTaken(date)){const p=date.split("-");return notice(callName(user)+"平安，"+(+p[1])+"月"+(+p[2])+"日已有人預約了，請再重新預約其他日期。")}
   const old=editId?bookings.find(x=>x.id===editId):null;
   const b={id:editId||(t==="生日體檢"?"bd_"+user.code:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)), /* 生日體檢固定代號：同一人只會有一筆 */code:user.code,name:user.name,type:t,date,slot:sl,note,created:(old&&old.created)||new Date().toISOString(),updated:new Date().toISOString()};
-  try{await store.addB(b);okB={type:t,date,slot:sl,upd:!!old};resetForm();render();window.scrollTo(0,0)}catch(e){flash("送出失敗，請稍後再試")}
+  try{await store.addB(b);okB={type:t,date,slot:sl,upd:!!old};resetForm();render();window.scrollTo(0,0);if(t==="CPR"&&!old)notice("預約成功，請記得去教育網報名")} /* CPR 另需到院內教育網報名 */catch(e){flash("送出失敗，請稍後再試")}
 }
 function pwView(){return `<div class="card head"><h1>修改密碼</h1></div><div class="card">
 <div class="f"><div>新密碼</div><input type="password" id="np1" inputmode="numeric" maxlength="12" placeholder="只能輸入數字" oninput="this.value=this.value.replace(/\D/g,'')"></div><div class="f"><div>再輸入一次</div><input type="password" id="np2" inputmode="numeric" maxlength="12" placeholder="只能輸入數字" oninput="this.value=this.value.replace(/\D/g,'')"></div>
