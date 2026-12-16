@@ -306,6 +306,13 @@ function dayOff(d){if(monthLocked(d))return "locked";if(d<todayS())return "past"
   if(sType==="生日體檢"){if(holOff(d))return "hol";const w=new Date(d+"T00:00:00").getDay();if(w===0||w===6)return "wkend"}if(sType==="生日體檢"&&birthdayTaken(d))return "taken";if(sType&&!slotKind(sType)&&isFull(sType,d,"",editId))return "full";return ""}
 function slotCount(d,s){return bookings.filter(x=>x.date===d&&x.slot===s&&x.id!==editId).length}
 /* 日期＋時段的項目（新人教育訓練、CPR、退修會等）：後台尚未設定可預約的場次、也不允許自訂時間時，不能點進去 */
+/* 每個項目顯示「最近一個還能預約的月份」的截止時間：例外開放 > 手動開啟（無截止）> 提前截止 > 該月 1 日 00:00 */
+function itemDue(t){const it=cfg.slotItems.find(x=>x.n===t),td=todayS();
+  for(let i=1;i<=12;i++){const m=YEAR+"-"+pad(i);if(m+"-31"<td)continue;if(it&&!it.c&&!it.ss.some(x=>x.d.startsWith(m)&&x.d>=td))continue;if(monthLocked(m+"-01",t))continue;
+    const io=itemOpenAt(t,m);if(io&&nowS()<io)return{m,at:io};if((cfg.monthMode||{})[m]==="open")return{m,at:""};const c=(cfg.cutoff||{})[m];return{m,at:c&&c.on&&c.at?c.at:m+"-01T00:00"}}return null}
+const dueAt=at=>{if(at.endsWith("T00:00")){const x=new Date(at.slice(0,10)+"T12:00:00");x.setDate(x.getDate()-1);return (x.getMonth()+1)+"/"+x.getDate()}return cutTxt(at)}; /* 00:00 截止顯示成前一天 */
+function dueTxt(t){const d=itemDue(t);if(!d)return `<small class="mut" style="display:block">目前沒有可預約的月份</small>`;
+  return `<small style="display:block;color:var(--dn)">${+d.m.slice(5)}月${d.at?"：預約至 "+esc(dueAt(d.at)):"：開放中"}</small>`}
 /* 預約項目開關：後台關閉的項目（cfg.closed）人員不能點選，顯示「尚未開放報名」 */
 const isClosed=t=>(cfg.closed||[]).includes(t)&&!(editId&&sType===t);
 const notOpen=t=>{const it=cfg.slotItems.find(x=>x.n===t);return !!it&&!it.c&&!it.ss.some(x=>x.d>=todayS())&&!(editId&&sType===t)};
@@ -319,7 +326,7 @@ function jumpFirst(){const t=todayS();for(let m=0;m<12;m++){const n=new Date(YEA
 function formView(){
   const mine=bookings.filter(b=>b.code===user.code).sort((a,b)=>a.date.localeCompare(b.date)||slotRank(a.slot).localeCompare(slotRank(b.slot)));
   /* 社區衛教併入「其他」，不另外顯示按鈕 */
-  const types=cfg.options.filter(o=>o!==EDU).map(o=>`<button class="pick ${sType===o?"on":""}" data-v="${esc(o)}" onclick="pickType(this.dataset.v)">${o==="生日體檢"?"🎂 ":""}${esc(o)}${limitOf(o)?`<small class="mut" style="display:block">每天限定 ${limitOf(o)} 人</small>`:""}${isClosed(o)?`<small class="mut" style="display:block">尚未開放報名</small>`:notOpen(o)?`<small class="mut" style="display:block">尚未開放報名</small>`:""}</button>`).join("")
+  const types=cfg.options.filter(o=>o!==EDU).map(o=>`<button class="pick ${sType===o?"on":""}" data-v="${esc(o)}" onclick="pickType(this.dataset.v)">${o==="生日體檢"?"🎂 ":""}${esc(o)}${limitOf(o)?`<small class="mut" style="display:block">每天限定 ${limitOf(o)} 人</small>`:""}${isClosed(o)?`<small class="mut" style="display:block">尚未開放報名</small>`:notOpen(o)?`<small class="mut" style="display:block">尚未開放報名</small>`:dueTxt(o)}</button>`).join("")
     +`<button class="pick ${sType==="__other"?"on":""}" onclick="pickType('__other')">其他<small class="mut" style="display:block">如：社區衛教、換照</small></button>`;
   const other=sType==="__other"?`<input type="text" id="other" value="${esc(sOther)}" oninput="sOther=this.value" placeholder="請輸入預約項目，例如：社區衛教、換照" style="margin-top:12px">`:"";
   const first=new Date(YEAR,calM,1).getDay(),days=new Date(YEAR,calM+1,0).getDate();
