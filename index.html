@@ -593,13 +593,16 @@ function lvAddErr(ym,d,a){const c=cfg.lv[ym],pc=pcOf(ym),M=+ym.slice(5);
   if(me.used>=me.limit)return me.limit>0?`你本月可預 ${me.limit} 天，已經用完了。`:"你本月沒有週間預假名額。";
   const cap=lvQ(ym,d),{n}=lvCount(ym),mine=(lvReq[ym]||[]).find(r=>r.code===user.code),k=(n[d]||0)-(mine&&mine.days.includes(d)?1:0);
   return ""}
+/* 超過當日可休人數要抽籤的說明：「1/13（三）登記 5 人，當日可休 4 人，需抽出 1 人不能休」 */
+const lvDrawTxt=(ym,d,reg,cap)=>`${+ym.slice(5)}/${d}（${"日一二三四五六"[new Date(ym+"-"+pad(d)+"T00:00").getDay()]}）登記 ${reg} 人，當日可休 ${cap} 人，需抽出 ${reg-cap} 人不能休`;
+const LV_DRAW_NOTE="被抽出的人這天的預假取消，由主管另外排假。";
 /* 當天名額已滿：還是可以預假，但要提醒會抽籤 */
 function lvFullMsg(ym,d){const cap=lvQ(ym,d),M=+ym.slice(5);if(cap==null)return "";const {n}=lvCount(ym),mine=(lvReq[ym]||[]).find(r=>r.code===user.code),k=(n[d]||0)-(mine&&mine.days.includes(d)?1:0);
-  return k>=Math.max(0,cap)?`${M}/${d} 當天休假名額已滿（可休 ${Math.max(0,cap)} 人，已有 ${k} 人預假），還是可以預假，但將會進行抽籤。`:""}
+  return k>=Math.max(0,cap)?`當天休假名額已滿，還是可以預假，但將會進行抽籤：\n${lvDrawTxt(ym,d,k+1,Math.max(0,cap))}\n${LV_DRAW_NOTE}`:""}
 /* 我預的日子裡，預假人數超過名額的（會抽籤） */
 function lvOverHtml(ym){if(!user||!cfg.lv[ym]||lvRes[ym])return "";const mine=(lvReq[ym]||[]).find(r=>r.code===user.code),pc=pcOf(ym),me=pc?lvMe(ym,user.code):null,D=[...new Set([...(mine?mine.days||[]:[]),...(me&&me.p?me.fixed:[])])];if(!D.length)return "";const {n}=lvCount(ym),M=+ym.slice(5);
   const L=D.filter(d=>(n[d]||0)>Math.max(0,lvQ(ym,d))).sort((a,b)=>a-b);if(!L.length)return "";
-  return `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fde7e6;border:1px solid #f4b4ae;color:#a50e0e">⚠️ 你預的 ${L.map(d=>`<b>${M}/${d}</b>（可休 ${Math.max(0,lvQ(ym,d))} 人，已預 ${n[d]} 人）`).join("、")} 休假名額已滿，將會進行抽籤。</div>`}
+  return `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fde7e6;border:1px solid #f4b4ae;color:#a50e0e">⚠️ 你預的日子有超過當日可休人數，將會進行抽籤：${L.map(d=>`<div style="margin-top:4px"><b>${lvDrawTxt(ym,d,n[d],Math.max(0,lvQ(ym,d)))}</b></div>`).join("")}<div style="margin-top:4px">${LV_DRAW_NOTE}</div></div>`}
 const lvStT=(ym,st)=>st==="closed"&&pcOf(ym)?"登記已截止":LVST[st][0];
 function gvHtml(ym){const pc=pcOf(ym);if(!pc||!user)return "";const me=lvMe(ym,user.code,lvSel||undefined),M=+ym.slice(5),G=lvGv[ym]||[],st=lvStage(ym);
   if(!me.p)return `<div class="msg" style="margin:0 0 8px">預假管控資料裡找不到你的名字（${esc(STAFF[user.code]||user.code)}），請洽排班人員。</div>`;
@@ -1171,7 +1174,7 @@ function overviewHtml(emb){
 const NICK={"1513095":"主任"};
 function callName(u){if(NICK[u.code])return NICK[u.code];if(u.code==="admin")return u.name;const a=[...u.name];return a.length>2?a.slice(1).join(""):u.name}
 function notice(m){return new Promise(r=>{const d=document.createElement("div");d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px";
-  d.innerHTML='<div class="card" style="max-width:360px;margin:0"><h2>提醒</h2><p style="margin-top:0"></p><div class="row" style="justify-content:flex-end"><button id="ay">確定</button></div></div>';
+  d.innerHTML='<div class="card" style="max-width:360px;margin:0"><h2>提醒</h2><p style="margin-top:0;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button id="ay">確定</button></div></div>';
   d.querySelector("p").textContent=m;document.body.appendChild(d);
   d.querySelector("#ay").onclick=()=>{d.remove();r()}})}
 function ask(m,h){return new Promise(r=>{const d=document.createElement("div");d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px";
