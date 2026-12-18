@@ -620,7 +620,7 @@ function viewPlan(){
   for(let d=1;d<=n;d++){const w=dow(S.ym,d),ho=isHolOff(d)?holOf(d):null;h+=`<th class="dcol ${w===0?'sun':w===6?'sat':''} ${ho?'hol':''}" ${ho?`title="${esc(ho.n)}（醫院公休）"`:''}><span class="num">${d}</span><br><small>${WD[w]}</small></th>`}
   h+=`<th class="tot">時數</th><th class="tot">金額</th></tr></thead><tbody>`;
   list.forEach(st=>{const t=totals(st);
-    h+=`<tr><td class="nm"><b>${esc(st.name)}</b><div class="sub">${statusPill(S.sched[st.id])}</div>${S.sched[st.id]&&S.sched[st.id].note?`<div class="nnote" title="${esc(S.sched[st.id].note)}">備註：${esc(S.sched[st.id].note)}</div>`:''}${t.hours||Object.keys(S.sched[st.id]||{}).some(k=>/^d\d+$/.test(k)&&S.sched[st.id][k])?`<button class="linkbtn" data-act="mclearRow" data-s="${st.id}" data-label="清除此人本月排班">清除此人本月排班</button>`:''}</td>`;
+    h+=`<tr><td class="nm"><b>${esc(st.name)}</b><div class="sub">${statusPill(S.sched[st.id])}</div><label class="small muted" style="display:flex;gap:4px;align-items:center;white-space:nowrap;cursor:pointer" title="勾選後，這個人本月排的班（班別名稱）與 OFF 會自動顯示在預約系統的預假表空白格"><input type="checkbox" data-act="pubPre" data-s="${esc(st.code||st.id)}" ${((cfg().pubPre||{})[S.ym]||[]).includes(String(st.code||st.id))?'checked':''}>帶入預假表</label>${S.sched[st.id]&&S.sched[st.id].note?`<div class="nnote" title="${esc(S.sched[st.id].note)}">備註：${esc(S.sched[st.id].note)}</div>`:''}${t.hours||Object.keys(S.sched[st.id]||{}).some(k=>/^d\d+$/.test(k)&&S.sched[st.id][k])?`<button class="linkbtn" data-act="mclearRow" data-s="${st.id}" data-label="清除此人本月排班">清除此人本月排班</button>`:''}</td>`;
     for(let d=1;d<=n;d++){const w=dow(S.ym,d),e=entry(st.id,d);
       let c='';if(e){c=e.t==='w'?`<span class="w"><span class="pn">${esc(shiftName(e,st.id))}</span><small>${fmtH(e.h)}h</small></span>`:`<span class="${e.t}">${e.t}</span>`}
       h+=`<td class="${w===0?'sun':w===6?'sat':''} ${isHolOff(d)?'hol':''}"><button class="cellbtn ${e?(e.by==='m'?'bym':e.auto?'':'bys'):''} ${S.anchor&&S.anchor.sid===st.id&&S.anchor.d===d?'anchor':''}" data-act="cell" data-s="${st.id}" data-d="${d}" aria-label="${esc(st.name)} ${d}日">${c}</button>${e?`<button class="cx" data-act="mclear" data-s="${st.id}" data-d="${d}" aria-label="清除${esc(st.name)} ${d}日">✕</button>`:''}</td>`}
@@ -878,6 +878,8 @@ document.addEventListener('click',async e=>{
     const p={};days.forEach(k=>p['d'+k]=val);const stp=S.staff.find(s=>s.id===sid);if(overCap(stp,p))return;withAutoOff(stp,p);if(await saveDays(sid,p)&&days.length>1)toast(`已設定 ${days.length} 天`);return}
   if(a==='fill'){await fillEmpty();return}
   if(a==='copyMain'){await copyMain();return}
+  if(a==='pubPre'){const c=String(b.dataset.s),P=Object.assign({},cfg().pubPre||{}),L=new Set(P[S.ym]||[]);b.checked?L.add(c):L.delete(c);if(L.size)P[S.ym]=[...L];else delete P[S.ym];
+    if(await saveConfig({pubPre:P}))toast(b.checked?'已設定：本月的班會帶入預約系統的預假表':'已取消帶入預假表');else render();return}
   if(a==='mainSel'){const t=document.getElementById('mainTxt');if(t){t.focus();t.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}toast(ok?'已複製，到排班系統貼上':'請按 Ctrl+C 複製')}return}
   if(a==='mclear'){const stp=S.staff.find(s=>s.id===b.dataset.s);if(!(await okOwn(b.dataset.s,[Number(b.dataset.d)],'清除')))return;if(await saveDays(b.dataset.s,withAutoOff(stp,{['d'+b.dataset.d]:null})))toast('已清除');return}
   if(a==='mclearRow'){if(!arm(b,'確認清除？'))return;{const sid=b.dataset.s;if(!(await okOwn(sid,Array.from({length:dim(S.ym)},(_,i)=>i+1),'清除')))return}if(await saveDays(b.dataset.s,emptyPatch()))toast('已清除此人本月排班');return}

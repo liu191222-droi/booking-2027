@@ -915,7 +915,7 @@ body.m-pre #grid tbody tr:not(.o-row):not(.o-qrow),body.m-pre #grid tfoot{displa
 #grid .o-bx{display:block;min-width:30px;min-height:16px;margin:2px auto;border:1px dashed #b9a8ee;border-radius:4px;font-size:10.5px;line-height:15px;color:#333;background:#fff;white-space:nowrap}
 #grid .o-bx.on{border-style:solid;border-color:#6d4bd1;background:#efeafd}#grid .o-bx.mine{background:#6d4bd1;color:#fff;font-weight:700}#grid .o-bx.ov{border-color:#d93025;background:#fde7e6;color:#d93025}#grid .o-qx{font-size:10px;color:#999}
 #grid td.o-me{background:#fbd000!important;box-shadow:inset 2px 2px 0 #fff3a8,inset -2px -2px 0 #c47a00,inset 0 0 0 3px #7a3e00!important}
-#grid td.o-nf{color:#000;font-weight:800}#grid td.o-no{color:#d93025;font-weight:600}#grid td.o-oth{background:#fff3b0!important;box-shadow:inset 0 0 0 2px #e0a800!important}#grid td.o-oth::after{content:"OFF預";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);color:#8a5a00;font-size:10px;font-weight:800;text-align:center}#grid td.o-oth:not(:empty)::after{display:none}
+#grid td.o-nf{color:#000;font-weight:800}#grid td.o-no{color:#d93025;font-weight:600}#grid td.o-pt{color:#000;font-weight:700}#grid td.o-oth{background:#fff3b0!important;box-shadow:inset 0 0 0 2px #e0a800!important}#grid td.o-oth::after{content:"OFF預";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);color:#8a5a00;font-size:10px;font-weight:800;text-align:center}#grid td.o-oth:not(:empty)::after{display:none}
 #grid td.o-me::after{content:"OFF預";left:0;right:0;top:50%;transform:translateY(-50%);background:none;color:#7a3e00;font-size:10px;font-weight:900;padding:0;text-align:center}
 #grid td.o-bump{animation:oBump .3s ease-out}@keyframes oBump{40%{transform:translateY(-5px)}}
 #grid .o-bx{border:none;border-radius:2px;min-height:18px;line-height:18px;color:#fff;background-color:#c4632a;background-image:linear-gradient(#6b2e0c 1px,transparent 1px),linear-gradient(90deg,transparent 47%,#6b2e0c 47%,#6b2e0c 53%,transparent 53%);background-size:100% 9px,50% 9px;box-shadow:inset 0 0 0 1px #6b2e0c}
@@ -992,15 +992,24 @@ function pubDeco(){pubDeco0();const doc=pubDoc();if(doc)pubFit(doc);
   const m=$("pubM"),f=$("pubf");if(!m||!f)return;const mob=doc&&pubMe&&!pubRaw&&pubMobile()&&(pubMode==="pre"&&cfg.lv[pubYm]||pubMode==="sw");
   if(mob){if(pubMode==="sw")m.innerHTML=pubMSw(doc,pubYm);else{const mine=(lvReq[pubYm]||[]).find(r=>r.code===user.code);m.innerHTML=pubMList(doc,pubYm,(lvSel||(mine?mine.days:[])).slice())}f.style.display="none"}else{if(m.innerHTML)m.innerHTML="";if(f.dataset.ok)f.style.display="block"}}
 /* 大夜藥師自己填的上班日（或後台已存的大夜班表）自動帶入預假表空白格：上班＝F、沒選＝OFF */
+/* 兼職藥師排班已排的班（兼職系統的班別名稱）／OFF 帶入預假表空白格；只帶兼職系統「主管排班」勾選「帶入預假表」的人（ptconfig/main 的 pubPre：{年-月:[員編]}） */
+let ptPubSub=false,ptPubCfg={},ptPubSched={};
+function ptPubSubscribe(){const db=store&&store.db;if(!db||ptPubSub)return;ptPubSub=true;const re=()=>{if(view==="pub"&&$("pubf")&&$("pubf").dataset.ok)pubDeco()};
+  db.collection("ptconfig").doc("main").onSnapshot(d=>{ptPubCfg=(d.exists&&d.data().pubPre)||{};re()},()=>{});
+  db.collection("ptsched").onSnapshot(snap=>{const o={};snap.docs.forEach(x=>{const v=x.data();if(v&&v.month)(o[v.month]=o[v.month]||{})[String(v.staffId||x.id.split("__")[1]||"")]=v});ptPubSched=o;re()},()=>{})}
+function pubPt(doc,ym,dim,cell){if(!store||!store.db)return;ptPubSubscribe();const L=ptPubCfg[ym]||[],S0=ptPubSched[ym]||{},rv=pubRev();
+  L.forEach(c=>{c=String(c);const nn=rv[c],v=S0[c];if(!nn||!v)return;
+    for(let d=1;d<=dim;d++){const e=v["d"+d];if(!e)continue;const td=cell(nn,d);if(!td||cellCode(td))continue;
+      const w=e.t==="w",t=w?(e.nm||e.code||"班"):e.t==="F"?"F":"OFF";td.textContent=t;td.dataset.nf=1;td.classList.add(w?"o-pt":"o-no");td.title="兼職藥師排班："+(w?t+" "+(e.st||"")+"–"+(e.en||""):t)}})}
 function pubNight(doc,ym,dim,cell){if(!store||!store.db)return;if(!nSub)nSubscribe();const rv=pubRev(),sc=nSchedAll[ym];
   nList().forEach(c=>{const nn=rv[c];if(!nn||!(sc||(nAllAvail[ym]&&nAllAvail[ym][c])))return;const w=nWorkOf(ym,c);
     for(let d=1;d<=dim;d++){const td=cell(nn,d);if(!td||cellCode(td))continue;const f=w.has(d);td.textContent=f?"F":"OFF";td.dataset.nf=1;td.classList.add(f?"o-nf":"o-no");td.title="大夜藥師自填："+(f?"上班":"OFF")}})}
 function pubDeco0(){const doc=pubDoc();if(!doc)return;const ym=pubYm,dim=lvDim(ym),c=cfg.lv[ym];
   pubXMark(doc,dim);pubStAdj(doc,ym);doc.body.classList.toggle("no-x",!pubX);doc.body.classList.toggle("m-pre",!pubRaw&&pubMode==="pre");doc.body.classList.toggle("m-view",!pubRaw&&pubMode==="view");doc.body.classList.toggle("m-sw",!pubRaw&&pubMode==="sw");
   doc.querySelectorAll(".o-me,.o-win,.o-lose,.o-sw,.o-swp,.o-pick,.o-row,.o-oth").forEach(e=>e.classList.remove("o-me","o-win","o-lose","o-sw","o-swp","o-pick","o-row","o-oth"));doc.querySelectorAll(".o-q,.o-qrow,.o-full").forEach(e=>e.remove());pubFullMark(doc,ym);
-  doc.querySelectorAll("#grid td[data-nf]").forEach(t=>{t.textContent="";t.classList.remove("o-nf","o-no");delete t.dataset.nf});
+  doc.querySelectorAll("#grid td[data-nf]").forEach(t=>{t.textContent="";t.classList.remove("o-nf","o-no","o-pt");delete t.dataset.nf});
   const cell=(n,d)=>doc.querySelector(`#grid tbody td[data-n="${CSS.escape(n)}"][data-d="${d}"]`);pubSwApply(doc,cell);
-  if(!pubRaw)pubNight(doc,ym,dim,cell);
+  if(!pubRaw){pubNight(doc,ym,dim,cell);pubPt(doc,ym,dim,cell)}
   if(c&&!pubRaw){lvLoad(ym);const rv=pubRev(),rs=lvRes[ym];(lvReq[ym]||[]).forEach(r=>{if(r.code===user.code||r.code===TEST||!lvOk(r.code))return;const nn=rv[r.code];if(!nn)return;   /* 同事線上預假成功的日子，也標在預假表上 */
     (r.days||[]).forEach(d=>{if(rs&&!(rs.res[d]||[]).includes(r.code))return;const td=cell(nn,d);if(td&&!cellCode(td))td.classList.add("o-oth")})})}
   if(!pubMe)return;
