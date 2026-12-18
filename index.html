@@ -335,7 +335,7 @@ function dueTxt(t){const d=itemDue(t);if(!d)return `<small class="mut" style="di
 /* 預約項目開關：後台關閉的項目（cfg.closed）人員不能點選，顯示「尚未開放報名」 */
 const isClosed=t=>(cfg.closed||[]).includes(t)&&!(editId&&sType===t);
 const notOpen=t=>{const it=cfg.slotItems.find(x=>x.n===t);return !!it&&!it.c&&!it.ss.some(x=>x.d>=todayS())&&!(editId&&sType===t)};
-/* 春節值班：週曆式選班（日期為欄、班別為列），可單格多選，也可按「整排」一次選同一個班的每一天 */
+/* 春節值班：週曆式選班（日期為欄、班別為列），可單格多選，也可按「限整週」一次選同一個班的每一天 */
 const isCnyT=o=>/春節|過年|新年|農曆/.test(o||"");
 const CNY_DAY={"2027-02-04":"小年夜","2027-02-05":"除夕","2027-02-06":"初一","2027-02-07":"初二","2027-02-08":"初三","2027-02-09":"初四","2027-02-10":"初五"};
 const cnyOk=(n,x)=>!dayOff(x.d)&&!isFull(n,x.d,x.t)&&!bookings.some(b=>b.code===user.code&&b.type===n&&b.date===x.d&&b.slot===x.t);
@@ -347,22 +347,22 @@ function cnyInfo(sit){const ss=sessSort(sit.ss).filter(x=>x.d>=todayS()),ds=[...
 function cnyGrid(sit){const I=cnyInfo(sit),{ss,ds,ts}=I;if(!ss.length)return "";const k=(d,t)=>d+"|"+t;
   const head=ds.map(d=>{const w="日一二三四五六"[new Date(d+"T00:00").getDay()];return `<th>${+d.slice(5,7)}/${+d.slice(8)}<small>週${w}</small>${CNY_DAY[d]?`<small>${CNY_DAY[d]}</small>`:""}</th>`}).join("");
   const rows=ts.map((t,ri)=>{const row=ss.filter(x=>x.t===t),F=I.full(t),sel=F&&row.every(x=>sPick.includes(k(x.d,x.t))),can=F&&I.rowOk(t)&&!I.myRow&&!I.myAnyOne;
-    return `<tr class="${F?"cg-full":"cg-one"}"><th class="cg-t"><span>${esc(t)}</span>${F?`<button class="cg-set${sel?" on":""}" ${can||sel?"":"disabled"} onclick="cnyRow(${ri})">${sel?"✓ 整排":"整排"}</button>`:`<small class="cg-hint">每天限選 1</small>`}</th>${ds.map(d=>{const x=row.find(y=>y.d===d);if(!x)return `<td class="cg-no">—</td>`;
+    return `<tr class="${F?"cg-full":"cg-one"}"><th class="cg-t"><span>${esc(t)}</span>${F?`<button class="cg-set${sel?" on":""}" ${can||sel?"":"disabled"} onclick="cnyRow(${ri})">${sel?"✓ 限整週":"限整週"}</button>`:`<small class="cg-hint">每天限選 1</small>`}</th>${ds.map(d=>{const x=row.find(y=>y.d===d);if(!x)return `<td class="cg-no">—</td>`;
       const mine=I.mine.some(b=>b.date===d&&b.slot===t),n=sessCount(sit.n,d,t),L=x.m||0,fu=isFull(sit.n,d,t),off=dayOff(d),on=sPick.includes(k(d,t));
       const dis=mine||(F?!(can||sel):(fu||off||!!I.myOne(d)||!!I.myRow));
       return `<td><button class="cg-c${on?" on":""}${mine?" me":""}" ${dis?"disabled":""} ${F?`onclick="cnyRow(${ri})"`:`data-k="${esc(k(d,t))}" onclick="cnyOne(this.dataset.k)"`}>${mine?"✓ 已約":fu?"額滿":on?"✓ 已選":"選"}<small>${n}${L?" / "+L:""} 人</small></button></td>`}).join("")}</tr>`}).join("");
-  return `<div class="mut" style="margin-bottom:8px">・<b>每天都有的班</b>：只能整排選（${ds.length} 天一起），每人限選 1 個班。<br>・<b>管藥、UD 等只有部分日子的班</b>：每天限選 1 個。<br>・整排的班與管藥、UD <b>只能二選一</b>，不能同時選。<br>點好後按最下面「送出預約」。${I.myRow?`<br><b style="color:#a3121a">你已經選了整排「${esc(I.myRow)}」。</b>`:I.myAnyOne?`<br><b style="color:#a3121a">你已經選了管藥／UD，不能再選整排的班。</b>`:""}</div><div class="scroll"><table class="cgrid"><tr><th>班別</th>${head}</tr>${rows}</table></div>${sPick.length?`<div style="margin-top:8px"><b>已選 ${sPick.length} 班：</b>${sPick.map(x=>{const[d,t]=x.split("|");return esc(`${+d.slice(5,7)}/${+d.slice(8)} ${t}`)}).join("、")} <button class="sec" style="padding:4px 10px" onclick="sPick=[];render()">清除</button></div>`:""}`}
+  return `<div class="mut" style="margin-bottom:8px">・<b>每天都有的班</b>：限整週選（${ds.length} 天一起），每人限選 1 個班。<br>・<b>管藥、UD 等只有部分日子的班</b>：每天限選 1 個。<br>・限整週的班與管藥、UD <b>只能二選一</b>，不能同時選。<br>點好後按最下面「送出預約」。${I.myRow?`<br><b style="color:#a3121a">你已經選了限整週的班「${esc(I.myRow)}」。</b>`:I.myAnyOne?`<br><b style="color:#a3121a">你已經選了管藥／UD，不能再選限整週的班。</b>`:""}</div><div class="scroll"><table class="cgrid"><tr><th>班別</th>${head}</tr>${rows}</table></div>${sPick.length?`<div style="margin-top:8px"><b>已選 ${sPick.length} 班：</b>${sPick.map(x=>{const[d,t]=x.split("|");return esc(`${+d.slice(5,7)}/${+d.slice(8)} ${t}`)}).join("、")} <button class="sec" style="padding:4px 10px" onclick="sPick=[];render()">清除</button></div>`:""}`}
 function cnyOne(key){const sit=cfg.slotItems.find(x=>x.n===sType);if(!sit)return;const I=cnyInfo(sit),d=key.split("|")[0];
-  if(sPick.includes(key)){sPick=sPick.filter(x=>x!==key)}else{if(I.myRow)return notice("你已經選了整排「"+I.myRow+"」，不能再選管藥、UD。");sPick=sPick.filter(x=>{const[d2,t2]=x.split("|");return !I.full(t2)&&d2!==d});sPick.push(key)}render()} /* 同一天只留一個 */
+  if(sPick.includes(key)){sPick=sPick.filter(x=>x!==key)}else{if(I.myRow)return notice("你已經選了限整週的班「"+I.myRow+"」，不能再選管藥、UD。");sPick=sPick.filter(x=>{const[d2,t2]=x.split("|");return !I.full(t2)&&d2!==d});sPick.push(key)}render()} /* 同一天只留一個 */
 function cnyRow(ri){const sit=cfg.slotItems.find(x=>x.n===sType);if(!sit)return;const I=cnyInfo(sit),t=I.ts[ri];if(!t||!I.full(t))return;
   const ks=I.ss.filter(x=>x.t===t).map(x=>x.d+"|"+x.t),sel=ks.every(x=>sPick.includes(x));
   sPick=sel?sPick.filter(x=>!I.full(x.split("|")[1])):[]; /* 整排只能選一個，且不能與管藥、UD 同時選：選整排時取代其他選擇 */
-  if(!sel){if(I.myRow)return notice("你已經選了整排「"+I.myRow+"」，每人只能選一個整排的班。");if(I.myAnyOne)return notice("你已經選了管藥／UD，不能再選整排的班。");if(!I.rowOk(t))return notice("「"+t+"」有日子已額滿，不能整排選。");sPick.push(...ks)}render()}
+  if(!sel){if(I.myRow)return notice("你已經選了限整週的班「"+I.myRow+"」，每人只能選一個限整週的班。");if(I.myAnyOne)return notice("你已經選了管藥／UD，不能再選限整週的班。");if(!I.rowOk(t))return notice("「"+t+"」有日子已額滿，不能選限整週。");sPick.push(...ks)}render()}
 async function cnySubmit(){const t=sType,note=sNote.trim();if(!sPick.length)return flash("請先點選要預約的班別");
   {const sit=cfg.slotItems.find(x=>x.n===t),I=cnyInfo(sit),rows=[...new Set(sPick.map(x=>x.split("|")[1]).filter(I.full))];
-   if(rows.length>1||(rows.length&&I.myRow))return notice("每人只能選一個整排的班。");
-   if((rows.length||I.myRow)&&(I.myAnyOne||sPick.some(x=>!I.full(x.split("|")[1]))))return notice("整排的班與管藥、UD 只能二選一，不能同時選。");
-   if(rows.length){const r=rows[0];if(!I.ss.filter(x=>x.t===r).every(x=>sPick.includes(x.d+"|"+x.t)))return notice("「"+r+"」要整排選。");if(!I.rowOk(r))return notice("「"+r+"」有日子已額滿，不能整排選，請重新選擇。")}
+   if(rows.length>1||(rows.length&&I.myRow))return notice("每人只能選一個限整週的班。");
+   if((rows.length||I.myRow)&&(I.myAnyOne||sPick.some(x=>!I.full(x.split("|")[1]))))return notice("限整週的班與管藥、UD 只能二選一，不能同時選。");
+   if(rows.length){const r=rows[0];if(!I.ss.filter(x=>x.t===r).every(x=>sPick.includes(x.d+"|"+x.t)))return notice("「"+r+"」要限整週一起選。");if(!I.rowOk(r))return notice("「"+r+"」有日子已額滿，不能選限整週，請重新選擇。")}
    const od={};for(const x of sPick){const[d,sl]=x.split("|");if(I.full(sl))continue;if(od[d]||I.myOne(d))return notice(`${+d.slice(5,7)}/${+d.slice(8)} 的管藥、UD 等班每天只能選一個。`);od[d]=1}}
   const keys=sPick.slice().sort(),bad=[],add=[];
   for(const key of keys){const[d,sl]=key.split("|"),x={d,t:sl};const tag=`${+d.slice(5,7)}/${+d.slice(8)} ${sl}`;
