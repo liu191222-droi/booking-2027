@@ -57,6 +57,11 @@ body{font-size:16px}
 .pick.cny::before{left:5px}.pick.cny::after{right:5px;animation-delay:-1.2s}
 .pick.cny .fu{display:inline-block;width:20px;height:20px;line-height:20px;margin-right:4px;font-size:12px;color:#a3121a;background:#ffd36b;transform:rotate(45deg);border-radius:2px;vertical-align:2px}
 .pick.cny .fu i{display:inline-block;transform:rotate(-45deg) rotate(180deg);font-style:normal}
+.cgrid{border-collapse:separate;border-spacing:3px;width:100%;font-size:14px}.cgrid th{background:#a3121a;color:#ffe9a8;padding:6px 4px;border-radius:6px;font-weight:600;white-space:nowrap;text-align:center}.cgrid th small{display:block;font-weight:400;color:#ffd36b}
+.cgrid th.cg-t{background:#fdf3e1;color:var(--tx);text-align:left;white-space:nowrap}.cg-t span{display:block;font-weight:700}.cg-set{margin-top:3px;padding:2px 8px;font-size:12px;border:1px solid #e9b949;background:#fff8e6;color:#a3121a;border-radius:10px}.cg-set.on{background:#d7261e;color:#ffe9a8;border-color:#d7261e}
+.cgrid td{padding:0;text-align:center}.cg-no{color:var(--mut);background:color-mix(in srgb,var(--bd) 30%,transparent);border-radius:6px}.cg-c{width:100%;min-width:62px;padding:6px 2px;border:1px solid var(--bd);background:transparent;color:var(--tx);border-radius:6px;font-size:13px;line-height:1.2}.cg-c small{display:block;font-size:11px;opacity:.75}
+.cg-c.on{background:#d7261e;border-color:#a3121a;color:#ffe9a8;font-weight:700}.cg-c.me{background:#fff3c4;border-color:#e9b949;color:#8a5a00;opacity:1}.cg-c:disabled:not(.me){opacity:.45}
+@media (max-width:600px){.cgrid{font-size:12px;border-spacing:2px;table-layout:fixed;min-width:0}.cgrid th{padding:4px 1px;white-space:normal}.cgrid th small{font-size:10px}.cgrid tr:first-child th:first-child{width:84px}.cgrid th.cg-t{white-space:normal;padding:4px 3px}.cg-t span{font-size:12px;white-space:nowrap;letter-spacing:-.3px}.cg-set{font-size:11px;padding:1px 6px;white-space:nowrap}.cg-c{min-width:0;padding:5px 0;font-size:12px}.cg-c small{font-size:10px}}
 .cards{grid-auto-rows:1fr}.cards>.pick.cny{grid-column:1}@media (max-width:700px){.cards>.pick.cny{grid-column:-2/-1}}.pick.cny:hover{filter:brightness(1.08)}.pick.cny.on{border-color:#ffd36b;animation:cnyShine 3s ease-in-out infinite}.pick.cny.on{box-shadow:inset 0 0 0 3px rgba(255,211,107,.8),0 0 10px rgba(255,200,80,.5)}
 @keyframes cnyShine{0%,40%{background-position:150% 0,0 0,0 0,0 0}100%{background-position:-60% 0,0 0,0 0,0 0}}
 @keyframes cnyGlow{0%,100%{box-shadow:inset 0 0 0 2px rgba(255,220,140,.4),0 0 6px 1px rgba(255,200,70,.45);border-color:#e9b949}50%{box-shadow:inset 0 0 0 2px rgba(255,235,170,.8),0 0 20px 5px rgba(255,205,70,.9);border-color:#ffe28a}}
@@ -267,7 +272,7 @@ async function login(){
   if(!ok)return loginFail("密碼錯誤");
   finishLogin(a);
 }
-function logout(){user=null;editId=null;fill=null;myOpen=false;myF=3;if(pvUnsubMine)pvUnsubMine();pvUnsubMine=null;pvSub="";pvMine={};pEdit=null;pRes="";Object.values(lvSubs).forEach(u=>{try{u()}catch(e){}});lvSubs={};lvSw=[];lvReq={};lvRes={};lvSel=null;lvGv={};gvTo="";pubMode="view";swPick=null;pubMe=null;view="login";render()}
+function logout(){user=null;resetForm();okB=null;editId=null;fill=null;myOpen=false;myF=3;if(pvUnsubMine)pvUnsubMine();pvUnsubMine=null;pvSub="";pvMine={};pEdit=null;pRes="";Object.values(lvSubs).forEach(u=>{try{u()}catch(e){}});lvSubs={};lvSw=[];lvReq={};lvRes={};lvSel=null;lvGv={};gvTo="";pubMode="view";swPick=null;pubMe=null;view="login";render()}
 
 /* 我的加班費申請：讀取加班頁存在 ot 集合的資料（ot-form-v1:員編@民國年-月） */
 const OT_T={A:"平日加班",B:"緊急來院加班",C:"休息日出勤"};
@@ -292,7 +297,7 @@ async function delOT(i){const o=otShown[i];if(!o||!store||!store.db)return;
   try{await store.db.collection("ot").doc(did).set({k:o.k,v:JSON.stringify(d)});flash("已刪除")}catch(e){flash("刪除失敗，請稍後再試")}}
 
 /* employee */
-let sType="",sOther="",sDate="",sSlot="",sNote="",sT1="",sT2="",sSess="",calM=0,okB=null;
+let sPick=[],sType="",sOther="",sDate="",sSlot="",sNote="",sT1="",sT2="",sSess="",calM=0,okB=null;
 const WD=["日","一","二","三","四","五","六"];
 const dstr=d=>{const p=d.split("-");return p[0]+"年"+(+p[1])+"月"+(+p[2])+"日（週"+WD[new Date(d+"T00:00:00").getDay()]+"）"};
 /* 標準時間：日期與截止判斷不採用使用者裝置的時鐘（可被自行調整），改用網站伺服器回應標頭的 Date，並一律換算為台灣時間（UTC+8） */
@@ -302,7 +307,7 @@ async function syncTime(){try{const r=await fetch(location.href.split("#")[0]+(l
 syncTime();setInterval(syncTime,10*60*1000);
 const twNow=()=>new Date(Date.now()+srvOff+8*3600*1000); /* 用 getUTC* 讀取即為台灣時間 */
 const todayS=()=>{const t=twNow();return t.getUTCFullYear()+"-"+pad(t.getUTCMonth()+1)+"-"+pad(t.getUTCDate())};
-function resetForm(){editId=null;sType="";sOther="";sDate="";sSlot="";sNote="";sT1="";sT2="";sSess="";reset=true}
+function resetForm(){sPick=[];editId=null;sType="";sOther="";sDate="";sSlot="";sNote="";sT1="";sT2="";sSess="";reset=true}
 function bdWho(d){const b=bookings.find(x=>x.type==="生日體檢"&&x.date===d&&x.id!==editId);return b?(STAFF[b.code]||b.name||b.code):""} /* 生日體檢已約者姓名 */
 function bdGiven(d){const b=bookings.find(x=>x.type==="生日體檢"&&x.date===d&&x.id!==editId);if(!b)return "";const n=STAFF[b.code]||b.name||b.code,a=[...n];return a.length>2?a.slice(1).join(""):n} /* 視窗只顯示名字：三個字以上去掉姓，兩個字用全名 */
 function birthdayTaken(d){return bookings.some(x=>x.type==="生日體檢"&&x.date===d&&x.id!==editId)}
@@ -330,7 +335,29 @@ function dueTxt(t){const d=itemDue(t);if(!d)return `<small class="mut" style="di
 /* 預約項目開關：後台關閉的項目（cfg.closed）人員不能點選，顯示「尚未開放報名」 */
 const isClosed=t=>(cfg.closed||[]).includes(t)&&!(editId&&sType===t);
 const notOpen=t=>{const it=cfg.slotItems.find(x=>x.n===t);return !!it&&!it.c&&!it.ss.some(x=>x.d>=todayS())&&!(editId&&sType===t)};
-function pickType(v){if(isClosed(v)){notice("尚未開放報名");return}if(notOpen(v)){notice("尚未開放報名");return}sSlot="";sSess="";if(slotKind(v))sDate="";sType=v;
+/* 春節值班：週曆式選班（日期為欄、班別為列），可單格多選，也可按「整排」一次選同一個班的每一天 */
+const isCnyT=o=>/春節|過年|新年|農曆/.test(o||"");
+const CNY_DAY={"2027-02-04":"小年夜","2027-02-05":"除夕","2027-02-06":"初一","2027-02-07":"初二","2027-02-08":"初三","2027-02-09":"初四","2027-02-10":"初五"};
+const cnyOk=(n,x)=>!dayOff(x.d)&&!isFull(n,x.d,x.t)&&!bookings.some(b=>b.code===user.code&&b.type===n&&b.date===x.d&&b.slot===x.t);
+function cnyGrid(sit){const ss=sessSort(sit.ss).filter(x=>x.d>=todayS());if(!ss.length)return "";
+  const ds=[...new Set(ss.map(x=>x.d))].sort(),ts=[...new Set(ss.map(x=>x.t))],k=(d,t)=>d+"|"+t;
+  const head=ds.map(d=>{const w="日一二三四五六"[new Date(d+"T00:00").getDay()];return `<th>${+d.slice(5,7)}/${+d.slice(8)}<small>週${w}</small>${CNY_DAY[d]?`<small>${CNY_DAY[d]}</small>`:""}</th>`}).join("");
+  const rows=ts.map((t,ri)=>{const row=ss.filter(x=>x.t===t),ok=row.filter(x=>cnyOk(sit.n,x)),all=ok.length&&ok.every(x=>sPick.includes(k(x.d,x.t)));
+    return `<tr><th class="cg-t"><span>${esc(t)}</span><button class="cg-set${all?" on":""}" ${ok.length?"":"disabled"} onclick="cnySet(${ri})" title="一次選這個班的每一天">${all?"✓ 整排":"整排"}</button></th>${ds.map(d=>{const x=row.find(y=>y.d===d);if(!x)return `<td class="cg-no">—</td>`;
+      const mine=bookings.some(b=>b.code===user.code&&b.type===sit.n&&b.date===d&&b.slot===t),n=sessCount(sit.n,d,t),L=x.m||0,fu=isFull(sit.n,d,t),off=dayOff(d),on=sPick.includes(k(d,t));
+      return `<td><button class="cg-c${on?" on":""}${mine?" me":""}" ${mine||fu||off?"disabled":""} data-k="${esc(k(d,t))}" onclick="cnyTog(this.dataset.k)">${mine?"✓ 已約":fu?"額滿":on?"✓ 已選":"選"}<small>${n}${L?" / "+L:""} 人</small></button></td>`}).join("")}</tr>`}).join("");
+  return `<div class="mut" style="margin-bottom:8px">點格子選班（可以選很多格），或按左邊「整排」一次選同一個班的每一天，選好按最下面「送出預約」。</div><div class="scroll"><table class="cgrid"><tr><th>班別</th>${head}</tr>${rows}</table></div>${sPick.length?`<div style="margin-top:8px"><b>已選 ${sPick.length} 班：</b>${sPick.map(x=>{const[d,t]=x.split("|");return esc(`${+d.slice(5,7)}/${+d.slice(8)} ${t}`)}).join("、")} <button class="sec" style="padding:4px 10px" onclick="sPick=[];render()">清除</button></div>`:""}`}
+function cnyTog(key){const i=sPick.indexOf(key);if(i>=0)sPick.splice(i,1);else sPick.push(key);render()}
+function cnySet(ri){const sit=cfg.slotItems.find(x=>x.n===sType);if(!sit)return;const ss=sessSort(sit.ss).filter(x=>x.d>=todayS()),t=[...new Set(ss.map(x=>x.t))][ri];
+  const ks=ss.filter(x=>x.t===t&&cnyOk(sit.n,x)).map(x=>x.d+"|"+x.t),all=ks.every(x=>sPick.includes(x));sPick=sPick.filter(x=>!ks.includes(x));if(!all)sPick.push(...ks);render()}
+async function cnySubmit(){const t=sType,note=sNote.trim();if(!sPick.length)return flash("請先點選要預約的班別");
+  const keys=sPick.slice().sort(),bad=[],add=[];
+  for(const key of keys){const[d,sl]=key.split("|"),x={d,t:sl};const tag=`${+d.slice(5,7)}/${+d.slice(8)} ${sl}`;
+    if(monthLocked(d,t))bad.push(tag+"（"+LOCK_MSG+"）");else if(d<todayS())bad.push(tag+"（日期已過）");else if(!cnyOk(t,x))bad.push(tag+"（已額滿或已預約）");else add.push(x)}
+  if(!add.length)return notice("沒有可以送出的班別：\n"+bad.join("\n"));
+  try{for(const x of add)await store.addB({id:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:user.code,name:user.name,type:t,date:x.d,slot:x.t,note,created:new Date().toISOString(),updated:new Date().toISOString()});
+    okB={type:t,multi:add.map(x=>`${dstr(x.d)} ${x.t}`)};resetForm();render();window.scrollTo(0,0);if(bad.length)notice("以下班別沒有送出：\n"+bad.join("\n"))}catch(e){flash("送出失敗，請稍後再試")}}
+function pickType(v){sPick=[];if(!(user&&user.admin)&&(isClosed(v)||notOpen(v))){notice("尚未開放報名");return} /* 管理者可以點進去預覽，但不能送出 */sSlot="";sSess="";if(slotKind(v))sDate="";sType=v;
   {const it=cfg.slotItems.find(x=>x.n===v);if(it&&it.c&&!it.ss.some(x=>x.d>=todayS()))sSlot="__custom"} /* 可自訂且沒有場次：直接進入自選日期＋時段 */if(sDate&&dayOff(sDate))sDate="";render()}
 function pickDate(d){if(monthLocked(d)){notice(LOCK_MSG);return}if(dayOff(d)==="taken"){notice(bdGiven(d)+"已約"+(+d.slice(5,7))+"月"+(+d.slice(8))+"日的生日體檢，請改選擇其他日期。");return}sDate=d;render()}
 function pickSlot(s){sSlot=s;if(s==="__custom"){sSess="";sDate=""}render()}
@@ -366,20 +393,20 @@ function formView(){
     ${sDate?`<div style="margin-top:8px"><b>已選：${esc(dstr(sDate))}</b></div>`:""}</div>`;
   return `<div class="top"><div><b>${hello()}</b> <span class="mut">(${user.code})</span></div><div class="row">${user.admin?`<button class="sec" onclick="go('admin')">後台管理</button>`:""}<button class="sec" onclick="go('cal')">📅 ${YEAR}年行事曆</button><button class="sec" onclick="go('pw')">修改密碼</button><button class="sec" onclick="logout()">登出</button></div></div>
   ${user.def?`<div class="msg">你目前使用預設密碼，建議先<a href="#" onclick="go('pw');return false">修改密碼</a>。</div>`:""}
-  ${okB?`<div class="card" style="border:2px solid var(--ac2)"><h2>✅ ${okB.upd?"預約已更新":"預約成功"}</h2><div>項目：${okB.type==="生日體檢"?"🎂 ":""}${esc(okB.type)}<br>日期：${esc(dstr(okB.date))}${okB.slot?`<br>時段：${esc(okB.slot)}`:""}</div><br><button class="sec" onclick="okB=null;render()">關閉</button></div>`:""}
+  ${okB?`<div class="card" style="border:2px solid var(--ac2)"><h2>✅ ${okB.upd?"預約已更新":"預約成功"}</h2><div>項目：${okB.type==="生日體檢"?"🎂 ":""}${esc(okB.type)}${okB.multi?`<br>共 ${okB.multi.length} 班：<br>${okB.multi.map(esc).join("<br>")}`:`<br>日期：${esc(dstr(okB.date))}${okB.slot?`<br>時段：${esc(okB.slot)}`:""}`}</div><br><button class="sec" onclick="okB=null;render()">關閉</button></div>`:""}
   ${editId?`<div class="msg">正在修改預約，改完請按「更新預約」。</div>`:""}
   <div class="card"><details class="myd" ${myOpen?"open":""} ontoggle="myOpen=this.open"><summary><h2>我的預約/申請情形</h2></summary><div style="margin:10px 0 8px">${myFil}</div>${cards}</details></div>
   <div class="card"><h2 class="req">你要預約/申請</h2><div class="cards"><button class="pick nn" onclick="openOT('form')">💰 加班費申請</button>${SHIFT[user.code]==="大夜班"?`<button class="pick nn" onclick="openNight()">🌙 大夜藥師排班</button>${types}`:`${types}<button class="pick nn" onclick="openNight()">🌙 大夜藥師排班</button>`}<button class="pick nn" onclick="openPT()">🕒 兼職藥師排班</button><button class="pick nn" onclick="openPub()">📅 排班公告${lvCan()?(lvPendN()?`<small style="display:block;color:var(--dn)">有 ${lvPendN()} 筆待回覆</small>`:lvMonths().some(k=>lvStage(k)==="open")?`<small class="mut" style="display:block">預假登記中</small>`:""):""}</button><button class="pick nn" onclick="openVote()">🗳️ 線上投票${voteSub()}</button>${cnyTypes}</div>${other}</div>
   ${sType&&!sk?calCard:""}
   ${sType==="__other"?`<div class="card"><h2>時間（選填）</h2><div class="row" style="align-items:center"><span>從</span><input type="time" id="t1" value="${esc(sT1)}" oninput="sT1=this.value" onfocus="if(!this.value){this.value='08:30';sT1=this.value}"><span>到</span><input type="time" id="t2" value="${esc(sT2)}" oninput="sT2=this.value" onfocus="if(!this.value){this.value='10:30';sT2=this.value}"></div><div class="mut" style="margin-top:8px">社區衛教等需要時段的項目請填寫時間；可以直接輸入，也可以點選（預設 08:30 到 10:30）。</div></div>`:""}
-  ${sk&&(sessBtns||sk!=="edu")?`<div class="card"><h2 class="req">你要預約/申請什麼時段？</h2>${sessBtns?`<div class="cards">${sessBtns}${sk==="edu"?`<button class="pick ${sSlot==="__custom"?"on":""}" onclick="pickSlot('__custom')">自訂日期與時間</button>`:""}</div>`:`<div class="mut">目前沒有開放預約的場次。</div>`}</div>`:""}
+  ${sType&&!editId&&(isClosed(sType)||notOpen(sType))?`<div class="card" style="border:2px dashed #b26a00;color:#8a5a00">👀 管理者預覽：「${esc(sType)}」尚未開放報名，同事目前點不進來；這裡可以看畫面，但不能送出。</div>`:""}${sk&&isCnyT(sType)&&!editId&&sit?`<div class="card"><h2 class="req">你要值哪些班？</h2>${cnyGrid(sit)||`<div class="mut">目前沒有開放預約的場次。</div>`}</div>`:sk&&(sessBtns||sk!=="edu")?`<div class="card"><h2 class="req">你要預約/申請什麼時段？</h2>${sessBtns?`<div class="cards">${sessBtns}${sk==="edu"?`<button class="pick ${sSlot==="__custom"?"on":""}" onclick="pickSlot('__custom')">自訂日期與時間</button>`:""}</div>`:`<div class="mut">目前沒有開放預約的場次。</div>`}</div>`:""}
   ${sk==="edu"&&sSlot==="__custom"?calCard+`<div class="card"><h2 class="req">你要預約/申請的時間</h2><div class="row" style="align-items:center"><span>從</span><input type="time" id="t1" value="${esc(sT1)}" oninput="sT1=this.value" onfocus="if(!this.value){this.value='08:30';sT1=this.value}"><span>到</span><input type="time" id="t2" value="${esc(sT2)}" oninput="sT2=this.value" onfocus="if(!this.value){this.value='10:30';sT2=this.value}"></div><div class="mut" style="margin-top:8px">可以直接輸入時間，也可以點選；點選時預設 08:30 到 10:30。</div></div>`:""}
   ${sType||editId?`<div class="card"><h2>備註</h2><input type="text" id="note" value="${esc(sNote)}" oninput="sNote=this.value" placeholder="選填"></div>
   <button style="font-size:17px;padding:12px 28px" onclick="submitB()">${editId?"更新預約":"送出預約"}</button>`:""}${editId?` <button class="sec" style="font-size:17px;padding:12px 20px" onclick="cancelEdit()">取消修改</button>`:""}`}
 async function submitB(){
   /* 防止重複預約：預約資料尚未載入完成時不能送出；送出處理中再按一次會被忽略 */
   if(!local&&!bkReady)return notice("預約資料載入中，請稍候幾秒再送出。");
-  if(bkBusy)return;bkBusy=true;try{await submitB0()}finally{bkBusy=false}}
+  if(bkBusy)return;if(!editId&&sType&&(isClosed(sType)||notOpen(sType)))return notice("「"+sType+"」尚未開放報名，目前是管理者預覽，不能送出。");bkBusy=true;try{if(isCnyT(sType)&&!editId)await cnySubmit();else await submitB0()}finally{bkBusy=false}}
 async function submitB0(){
   const date=sDate,note=sNote.trim();
   let t=sType==="__other"?"其他："+(sOther.trim()||"未填"):sType,sl=sSlot==="__custom"?(sT1&&sT2?sT1+"-"+sT2:""):sSlot;
