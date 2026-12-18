@@ -60,7 +60,7 @@ body{font-size:16px}
 .cgrid{border-collapse:separate;border-spacing:3px;width:100%;font-size:14px}.cgrid th{background:#a3121a;color:#ffe9a8;padding:6px 4px;border-radius:6px;font-weight:600;white-space:nowrap;text-align:center}.cgrid th small{display:block;font-weight:400;color:#ffd36b}
 .cgrid th.cg-t{background:#fdf3e1;color:var(--tx);text-align:left;white-space:nowrap}.cg-t span{display:block;font-weight:700}.cg-set{margin-top:3px;padding:2px 8px;font-size:12px;border:1px solid #e9b949;background:#fff8e6;color:#a3121a;border-radius:10px}.cg-set.on{background:#d7261e;color:#ffe9a8;border-color:#d7261e}
 .cgrid td{padding:0;text-align:center}.cg-no{color:var(--mut);background:color-mix(in srgb,var(--bd) 30%,transparent);border-radius:6px}.cg-c{width:100%;min-width:62px;padding:6px 2px;border:1px solid var(--bd);background:transparent;color:var(--tx);border-radius:6px;font-size:13px;line-height:1.2}.cg-c small{display:block;font-size:11px;opacity:.75}
-.cg-c.on{background:#d7261e;border-color:#a3121a;color:#ffe9a8;font-weight:700}.cg-c.me{background:#fff3c4;border-color:#e9b949;color:#8a5a00;opacity:1}.cg-c:disabled:not(.me){opacity:.45}
+.cg-hint{display:block;margin-top:3px;font-size:11px;color:#a3121a;font-weight:400}.cg-full .cg-c.on{border-radius:0}.cg-full td:nth-child(2) .cg-c.on{border-radius:6px 0 0 6px}.cg-full td:last-child .cg-c.on{border-radius:0 6px 6px 0}.cg-c.on{background:#d7261e;border-color:#a3121a;color:#ffe9a8;font-weight:700}.cg-c.me{background:#fff3c4;border-color:#e9b949;color:#8a5a00;opacity:1}.cg-c:disabled:not(.me){opacity:.45}
 @media (max-width:600px){.cgrid{font-size:12px;border-spacing:2px;table-layout:fixed;min-width:0}.cgrid th{padding:4px 1px;white-space:normal}.cgrid th small{font-size:10px}.cgrid tr:first-child th:first-child{width:84px}.cgrid th.cg-t{white-space:normal;padding:4px 3px}.cg-t span{font-size:12px;white-space:nowrap;letter-spacing:-.3px}.cg-set{font-size:11px;padding:1px 6px;white-space:nowrap}.cg-c{min-width:0;padding:5px 0;font-size:12px}.cg-c small{font-size:10px}}
 .cards{grid-auto-rows:1fr}.cards>.pick.cny{grid-column:1}@media (max-width:700px){.cards>.pick.cny{grid-column:-2/-1}}.pick.cny:hover{filter:brightness(1.08)}.pick.cny.on{border-color:#ffd36b;animation:cnyShine 3s ease-in-out infinite}.pick.cny.on{box-shadow:inset 0 0 0 3px rgba(255,211,107,.8),0 0 10px rgba(255,200,80,.5)}
 @keyframes cnyShine{0%,40%{background-position:150% 0,0 0,0 0,0 0}100%{background-position:-60% 0,0 0,0 0,0 0}}
@@ -339,18 +339,30 @@ const notOpen=t=>{const it=cfg.slotItems.find(x=>x.n===t);return !!it&&!it.c&&!i
 const isCnyT=o=>/春節|過年|新年|農曆/.test(o||"");
 const CNY_DAY={"2027-02-04":"小年夜","2027-02-05":"除夕","2027-02-06":"初一","2027-02-07":"初二","2027-02-08":"初三","2027-02-09":"初四","2027-02-10":"初五"};
 const cnyOk=(n,x)=>!dayOff(x.d)&&!isFull(n,x.d,x.t)&&!bookings.some(b=>b.code===user.code&&b.type===n&&b.date===x.d&&b.slot===x.t);
-function cnyGrid(sit){const ss=sessSort(sit.ss).filter(x=>x.d>=todayS());if(!ss.length)return "";
-  const ds=[...new Set(ss.map(x=>x.d))].sort(),ts=[...new Set(ss.map(x=>x.t))],k=(d,t)=>d+"|"+t;
+/* 規則：每天都有的班（如 8-4`ERa）只能整排選，而且每人只能選一個；只有部分日子才有的班（管藥、UD1～UD3）每天只能選一個 */
+function cnyInfo(sit){const ss=sessSort(sit.ss).filter(x=>x.d>=todayS()),ds=[...new Set(ss.map(x=>x.d))].sort(),ts=[...new Set(ss.map(x=>x.t))];
+  const full=t=>ss.filter(x=>x.t===t).length===ds.length,mine=bookings.filter(b=>b.code===user.code&&b.type===sit.n);
+  const myRow=(ts.find(t=>full(t)&&mine.some(b=>b.slot===t))||""),myOne=d=>mine.find(b=>b.date===d&&!full(b.slot));
+  const rowOk=t=>ss.filter(x=>x.t===t).every(x=>cnyOk(sit.n,x));return {ss,ds,ts,full,mine,myRow,myOne,rowOk}}
+function cnyGrid(sit){const I=cnyInfo(sit),{ss,ds,ts}=I;if(!ss.length)return "";const k=(d,t)=>d+"|"+t;
   const head=ds.map(d=>{const w="日一二三四五六"[new Date(d+"T00:00").getDay()];return `<th>${+d.slice(5,7)}/${+d.slice(8)}<small>週${w}</small>${CNY_DAY[d]?`<small>${CNY_DAY[d]}</small>`:""}</th>`}).join("");
-  const rows=ts.map((t,ri)=>{const row=ss.filter(x=>x.t===t),ok=row.filter(x=>cnyOk(sit.n,x)),all=ok.length&&ok.every(x=>sPick.includes(k(x.d,x.t)));
-    return `<tr><th class="cg-t"><span>${esc(t)}</span><button class="cg-set${all?" on":""}" ${ok.length?"":"disabled"} onclick="cnySet(${ri})" title="一次選這個班的每一天">${all?"✓ 整排":"整排"}</button></th>${ds.map(d=>{const x=row.find(y=>y.d===d);if(!x)return `<td class="cg-no">—</td>`;
-      const mine=bookings.some(b=>b.code===user.code&&b.type===sit.n&&b.date===d&&b.slot===t),n=sessCount(sit.n,d,t),L=x.m||0,fu=isFull(sit.n,d,t),off=dayOff(d),on=sPick.includes(k(d,t));
-      return `<td><button class="cg-c${on?" on":""}${mine?" me":""}" ${mine||fu||off?"disabled":""} data-k="${esc(k(d,t))}" onclick="cnyTog(this.dataset.k)">${mine?"✓ 已約":fu?"額滿":on?"✓ 已選":"選"}<small>${n}${L?" / "+L:""} 人</small></button></td>`}).join("")}</tr>`}).join("");
-  return `<div class="mut" style="margin-bottom:8px">點格子選班（可以選很多格），或按左邊「整排」一次選同一個班的每一天，選好按最下面「送出預約」。</div><div class="scroll"><table class="cgrid"><tr><th>班別</th>${head}</tr>${rows}</table></div>${sPick.length?`<div style="margin-top:8px"><b>已選 ${sPick.length} 班：</b>${sPick.map(x=>{const[d,t]=x.split("|");return esc(`${+d.slice(5,7)}/${+d.slice(8)} ${t}`)}).join("、")} <button class="sec" style="padding:4px 10px" onclick="sPick=[];render()">清除</button></div>`:""}`}
-function cnyTog(key){const i=sPick.indexOf(key);if(i>=0)sPick.splice(i,1);else sPick.push(key);render()}
-function cnySet(ri){const sit=cfg.slotItems.find(x=>x.n===sType);if(!sit)return;const ss=sessSort(sit.ss).filter(x=>x.d>=todayS()),t=[...new Set(ss.map(x=>x.t))][ri];
-  const ks=ss.filter(x=>x.t===t&&cnyOk(sit.n,x)).map(x=>x.d+"|"+x.t),all=ks.every(x=>sPick.includes(x));sPick=sPick.filter(x=>!ks.includes(x));if(!all)sPick.push(...ks);render()}
+  const rows=ts.map((t,ri)=>{const row=ss.filter(x=>x.t===t),F=I.full(t),sel=F&&row.every(x=>sPick.includes(k(x.d,x.t))),can=F&&I.rowOk(t)&&!I.myRow;
+    return `<tr class="${F?"cg-full":"cg-one"}"><th class="cg-t"><span>${esc(t)}</span>${F?`<button class="cg-set${sel?" on":""}" ${can||sel?"":"disabled"} onclick="cnyRow(${ri})">${sel?"✓ 整排":"整排"}</button>`:`<small class="cg-hint">每天限選 1</small>`}</th>${ds.map(d=>{const x=row.find(y=>y.d===d);if(!x)return `<td class="cg-no">—</td>`;
+      const mine=I.mine.some(b=>b.date===d&&b.slot===t),n=sessCount(sit.n,d,t),L=x.m||0,fu=isFull(sit.n,d,t),off=dayOff(d),on=sPick.includes(k(d,t));
+      const dis=mine||(F?!(can||sel):(fu||off||!!I.myOne(d)));
+      return `<td><button class="cg-c${on?" on":""}${mine?" me":""}" ${dis?"disabled":""} ${F?`onclick="cnyRow(${ri})"`:`data-k="${esc(k(d,t))}" onclick="cnyOne(this.dataset.k)"`}>${mine?"✓ 已約":fu?"額滿":on?"✓ 已選":"選"}<small>${n}${L?" / "+L:""} 人</small></button></td>`}).join("")}</tr>`}).join("");
+  return `<div class="mut" style="margin-bottom:8px">・<b>每天都有的班</b>：只能整排選（${ds.length} 天一起），每人限選 1 個班。<br>・<b>管藥、UD 等只有部分日子的班</b>：每天限選 1 個。<br>點好後按最下面「送出預約」。${I.myRow?`<br><b style="color:#a3121a">你已經選了整排「${esc(I.myRow)}」。</b>`:""}</div><div class="scroll"><table class="cgrid"><tr><th>班別</th>${head}</tr>${rows}</table></div>${sPick.length?`<div style="margin-top:8px"><b>已選 ${sPick.length} 班：</b>${sPick.map(x=>{const[d,t]=x.split("|");return esc(`${+d.slice(5,7)}/${+d.slice(8)} ${t}`)}).join("、")} <button class="sec" style="padding:4px 10px" onclick="sPick=[];render()">清除</button></div>`:""}`}
+function cnyOne(key){const sit=cfg.slotItems.find(x=>x.n===sType);if(!sit)return;const I=cnyInfo(sit),d=key.split("|")[0];
+  if(sPick.includes(key)){sPick=sPick.filter(x=>x!==key)}else{sPick=sPick.filter(x=>{const[d2,t2]=x.split("|");return !(d2===d&&!I.full(t2))});sPick.push(key)}render()} /* 同一天只留一個 */
+function cnyRow(ri){const sit=cfg.slotItems.find(x=>x.n===sType);if(!sit)return;const I=cnyInfo(sit),t=I.ts[ri];if(!t||!I.full(t))return;
+  const ks=I.ss.filter(x=>x.t===t).map(x=>x.d+"|"+x.t),sel=ks.every(x=>sPick.includes(x));
+  sPick=sPick.filter(x=>!I.full(x.split("|")[1])); /* 整排只能選一個：換選別排時取代 */
+  if(!sel){if(I.myRow)return notice("你已經選了整排「"+I.myRow+"」，每人只能選一個整排的班。");if(!I.rowOk(t))return notice("「"+t+"」有日子已額滿，不能整排選。");sPick.push(...ks)}render()}
 async function cnySubmit(){const t=sType,note=sNote.trim();if(!sPick.length)return flash("請先點選要預約的班別");
+  {const sit=cfg.slotItems.find(x=>x.n===t),I=cnyInfo(sit),rows=[...new Set(sPick.map(x=>x.split("|")[1]).filter(I.full))];
+   if(rows.length>1||(rows.length&&I.myRow))return notice("每人只能選一個整排的班。");
+   if(rows.length){const r=rows[0];if(!I.ss.filter(x=>x.t===r).every(x=>sPick.includes(x.d+"|"+x.t)))return notice("「"+r+"」要整排選。");if(!I.rowOk(r))return notice("「"+r+"」有日子已額滿，不能整排選，請重新選擇。")}
+   const od={};for(const x of sPick){const[d,sl]=x.split("|");if(I.full(sl))continue;if(od[d]||I.myOne(d))return notice(`${+d.slice(5,7)}/${+d.slice(8)} 的管藥、UD 等班每天只能選一個。`);od[d]=1}}
   const keys=sPick.slice().sort(),bad=[],add=[];
   for(const key of keys){const[d,sl]=key.split("|"),x={d,t:sl};const tag=`${+d.slice(5,7)}/${+d.slice(8)} ${sl}`;
     if(monthLocked(d,t))bad.push(tag+"（"+LOCK_MSG+"）");else if(d<todayS())bad.push(tag+"（日期已過）");else if(!cnyOk(t,x))bad.push(tag+"（已額滿或已預約）");else add.push(x)}
