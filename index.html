@@ -1128,7 +1128,7 @@ function askSession(d,t){return new Promise(r=>{const el=document.createElement(
 const dshort=d=>dstr(d).replace(/^\d+年/,"");
 const sessCount=(n,d,t,ex)=>bookings.filter(x=>x.type===n&&x.date===d&&x.slot===t&&x.id!==ex).length;
 const slotRank=v=>{v=String(v||"");const m=/^(\d\d:\d\d)/.exec(v);return m?m[1]:/上午/.test(v)?"09:00":/下午/.test(v)?"13:00":/晚|夜/.test(v)?"18:00":"00:00"};
-const sessSort=a=>a.slice().sort((x,y)=>(x.d+slotRank(x.t)+x.t).localeCompare(y.d+slotRank(y.t)+y.t));
+const sessSort=a=>a.slice().sort((x,y)=>(x.d+slotRank(x.t)).localeCompare(y.d+slotRank(y.t))); /* 同一天、時間相同或無法判斷（如 8-4`ERa）時維持設定的順序 */
 const cloneItems=()=>cfg.slotItems.map(x=>({n:x.n,c:x.c,ss:x.ss.map(y=>sessObj(y.d,y.t,y.m))}));
 async function addSess(i){const dv=$("nd_"+i).value,tv=$("nt_"+i).value.trim();
   if(!dv||!tv)return flash("請填寫日期與時段");if(!dv.startsWith(YEAR+"-"))return flash("日期必須在 "+YEAR+" 年內");
