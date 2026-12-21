@@ -78,6 +78,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* 貼上區 */
 .paste textarea{width:100%;min-height:170px;padding:14px;border:2px dashed var(--sky);border-radius:16px;background:#f7fcfe;font-size:.92rem;resize:vertical;outline:none}
 .paste textarea:focus{border-color:var(--pk);border-style:solid;background:#fff}
+.bmrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.bm{text-decoration:none;display:inline-block;cursor:grab}
+.bmtip{color:var(--tx2);font-weight:700}
+.bmsteps{margin:12px 0 0;padding-left:1.4em;line-height:1.9;color:var(--tx2)}
 .hint{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .hint span{background:var(--skyl);color:var(--tx2);border-radius:999px;padding:2px 12px;font-size:.82rem;font-weight:700}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
@@ -547,6 +551,22 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
       <div id="preview"></div>
     </div>
   </section>
+  <section class="card">
+    <div class="card-h">
+      <span class="step">⚡</span><h2>Outlook 一鍵加入</h2><span class="sp"></span>
+      <button class="toggle" id="btnFoldBm">展開 ▼</button>
+    </div>
+    <div class="card-b" id="bmBody" style="display:none">
+      <div class="bmrow"><a class="btn pr bm" id="bm" href="#">📥 加入缺藥單</a><span class="bmtip">← 用滑鼠把這顆按鈕<b>拖曳到瀏覽器上方的書籤列</b>（只要做一次）</span></div>
+      <ol class="bmsteps">
+        <li>書籤列沒出現的話，按 <b>Ctrl + Shift + B</b> 打開。</li>
+        <li>在網頁 Outlook 點開一封「藥品異常記錄單（缺藥）」郵件。</li>
+        <li>按書籤列上的「📥 加入缺藥單」，這個整理頁會自動打開並加入記錄，不用複製貼上。</li>
+        <li>已經加過的單會自動略過；包裝異動等不是缺藥的單不會加入。</li>
+      </ol>
+      <div class="hint"><span>🔒 郵件內容直接交給這台電腦的整理頁，不經過任何伺服器</span></div>
+    </div>
+  </section>
   <div class="foot">資料儲存在本機瀏覽器，換電腦或清除瀏覽紀錄會消失，請定期匯出 Excel 備份。</div>
 </div>
 <div class="toast" id="toast"></div>
@@ -598,6 +618,7 @@ function parse(text){
       reason: f['缺藥原因'] || '',
       eta: rocNorm(f['可能到貨時間'])
     };
+    if(f['單別'] && !/缺藥/.test(f['單別'])) continue; // 只收缺藥單，略過包裝異動等
     if(r.code || r.name || r.no) out.push(r);
   }
   return out;
@@ -737,6 +758,40 @@ $('btnXlsx').onclick = () => {
 (function(){ const box = $('sakura'); let h = '';
   for(let i=0;i<14;i++) h += '<i style="left:'+(Math.random()*100)+'%;animation-duration:'+(14+Math.random()*12)+'s;animation-delay:'+(-Math.random()*18)+'s"></i>';
   box.innerHTML = h; })();
+// ===== Outlook 一鍵加入（書籤小程式）=====
+const BM = "(function(){var U='"+location.href.split(/[?#]/)[0]+"';"+
+  "var t=String(getSelection()||'');"+
+  "if(!/可能到貨時間/.test(t)){t='';var e=document.querySelectorAll('[aria-label=\"郵件本文\"],[aria-label=\"Message body\"],[role=\"document\"]');"+
+  "for(var i=0;i<e.length;i++)t+=e[i].innerText+'\\n';if(!/可能到貨時間/.test(t))t=document.body.innerText;}"+
+  "var m=t.match(/[(（]1[)）][ \\t]*單別[\\s\\S]*?可能到貨時間[ \\t]*[:：][^\\n]*/g);"+
+  "if(!m){alert('這個畫面找不到缺藥記錄單內容，請先點開一封缺藥記錄單郵件');return;}"+
+  "m=m.filter(function(x,i){return m.indexOf(x)==i;});"+
+  "window.open(U+'#add='+encodeURIComponent(m.join('\\n\\n')),'drugalert');})()";
+$('bm').href = 'javascript:' + encodeURIComponent(BM);
+$('bm').onclick = e => { e.preventDefault(); toast('請把這顆按鈕拖曳到書籤列，不是直接點喔'); };
+$('btnFoldBm').onclick = () => {
+  const b = $('bmBody'), hide = b.style.display !== 'none';
+  b.style.display = hide ? 'none' : ''; $('btnFoldBm').textContent = hide ? '展開 ▼' : '收合 ▲';
+};
+function importHash(){
+  if(!location.hash.startsWith('#add=')) return;
+  let txt = '';
+  try{ txt = decodeURIComponent(location.hash.slice(5)); }catch(e){}
+  history.replaceState(null, '', location.pathname + location.search);
+  rows = load();
+  const list = parse(txt), h = new Set(rows.map(keyOf));
+  let n = 0;
+  list.forEach(r => { if(!h.has(keyOf(r))){ rows.push(r); h.add(keyOf(r)); n++; } });
+  if(n) save();
+  render(); renderPreview();
+  toast(!list.length ? '這封郵件不是缺藥記錄單' : n ? '✅ 從 Outlook 加入 '+n+' 筆' : '這張單已經在記錄裡了');
+  if(n) $('recCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+window.addEventListener('hashchange', importHash);
+// 其他分頁改了資料時同步
+window.addEventListener('storage', e => { if(e.key === KEY){ rows = load(); render(); renderPreview(); } });
+importHash();
+
 render();
 })();
 </script>
