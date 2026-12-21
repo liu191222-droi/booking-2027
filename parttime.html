@@ -907,4 +907,9 @@ boot();
 })();
 </script>
 
+<style>#toTop{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:25;width:48px;height:48px;border-radius:50%;border:0;background:#1a73e8;color:#fff;font:700 12px/1.1 sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}#toTop.on{opacity:.9;pointer-events:auto}#toTop:hover{opacity:1}@media print{#toTop{display:none}}</style>
+<button id="toTop" type="button" title="回到最上面" aria-label="回到最上面">▲<br>TOP</button>
+<script>/* 回到最上面：往下捲才出現；預約系統的排班公告（iframe）也一起捲回去 */(function(){const b=document.getElementById("toTop"),fr=()=>{const f=document.getElementById("pubf");return f&&f.offsetParent&&f.contentWindow?f.contentWindow:null};
+const up=()=>{let y=scrollY;try{const w=fr();if(w)y=Math.max(y,w.scrollY)}catch(e){}b.classList.toggle("on",y>200)};addEventListener("scroll",up,{passive:true});setInterval(up,600);
+b.onclick=()=>{scrollTo({top:0,behavior:"smooth"});try{const w=fr();if(w)w.scrollTo({top:0,behavior:"smooth"})}catch(e){}}})();</script>
 </body></html>
