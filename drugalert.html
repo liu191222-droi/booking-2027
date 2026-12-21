@@ -175,6 +175,13 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
 .moto-r{animation-name:motoR} .moto-l{animation-name:motoL}
 @keyframes motoR{0%,30%{transform:translateX(-170px)}37%,100%{transform:translateX(230px)}}
 @keyframes motoL{0%,80%{transform:translateX(-170px)}87%,100%{transform:translateX(230px)}}
+/* 敞篷車：80 秒一輪（避開機車經過的時間），第 24 秒右邊往左開過、第 62 秒左邊往右開過 */
+.car-r,.car-l{animation:80s linear infinite}
+.car-r{animation-name:carR} .car-l{animation-name:carL}
+@keyframes carR{0%,30%{transform:translateX(-230px)}34.5%,100%{transform:translateX(240px)}}
+@keyframes carL{0%,77.5%{transform:translateX(-230px)}82%,100%{transform:translateX(240px)}}
+.scarf{animation:scarf .35s ease-in-out infinite alternate}
+@keyframes scarf{to{transform:translateY(3px)}}
 .puff{animation:puff .4s ease-out infinite}
 @keyframes puff{from{opacity:.9;transform:translateX(0)}to{opacity:0;transform:translateX(-10px)}}
 .wv{animation:wv 6s ease-in-out infinite}
@@ -303,6 +310,34 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
     <path d="M47 587.5 L50 587.5" stroke="#fff" stroke-width="1" opacity=".8"/>
     <path d="M47 595 q3 2 6 0" fill="none" stroke="#9a5b3c" stroke-width="1.4"/>
   </g></g></g></g>
+  <!-- 偶爾經過的敞篷車（往右） -->
+  <g transform="translate(0 42)"><g class="car-l"><g transform="translate(60 0)"><g class="bob" style="animation-duration:.45s" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="66" cy="672" rx="62" ry="4" fill="#1d3a5c" opacity=".12"/>
+    <!-- 駕駛（圍巾往後飄） -->
+    <path d="M66 616 Q50 612 38 618 Q46 610 30 606" fill="none" stroke="#e0604f" stroke-width="4" class="scarf"/>
+    <path d="M70 632 L74 612" stroke="#fff" stroke-width="11"/>
+    <path d="M74 616 L88 624" stroke="#f2c29f" stroke-width="5"/>
+    <circle cx="76" cy="600" r="9" fill="#f2c29f"/>
+    <path d="M66 600 Q64 586 78 588 Q86 590 84 596 Q74 592 68 602 Z" fill="#7a4a2b"/>
+    <path d="M62 592 Q76 584 90 592" fill="none" stroke="#f5deb3" stroke-width="3.5"/>
+    <ellipse cx="76" cy="590" rx="9" ry="4" fill="#f5deb3"/>
+    <rect x="77" y="599" width="10" height="4.5" rx="2" fill="#111"/>
+    <path d="M79 600.5 L82 600.5" stroke="#fff" stroke-width="1" opacity=".8"/>
+    <!-- 座椅與方向盤 -->
+    <path d="M44 632 L46 614 L56 614 L56 632" fill="#7a4a2b" stroke="#1d3a5c" stroke-width="1.8"/>
+    <path d="M84 628 L90 618" stroke="#1d3a5c" stroke-width="3"/>
+    <!-- 擋風玻璃 -->
+    <path d="M92 634 L84 612 L88 611 L98 634 Z" fill="#bfe6f5" stroke="#1d3a5c" stroke-width="1.8" opacity=".9"/>
+    <!-- 車身 -->
+    <path d="M2 652 L2 636 Q4 628 18 628 L40 628 L44 632 L94 632 Q112 632 124 638 Q131 642 130 652 Q130 660 120 660 L10 660 Q2 660 2 652 Z" fill="#5fc2a6" stroke="#1d3a5c" stroke-width="2.2"/>
+    <path d="M6 645 L126 645" stroke="#f4ecd2" stroke-width="3"/>
+    <path d="M0 656 L10 656 M120 656 L132 656" stroke="#c9cfd6" stroke-width="3"/>
+    <rect x="1" y="636" width="5" height="6" rx="1.5" fill="#e0604f"/>
+    <circle cx="125" cy="640" r="3.5" fill="#fff6dc" stroke="#1d3a5c" stroke-width="1.2"/>
+    <!-- 輪子（白邊胎） -->
+    <g class="wheel" style="animation-duration:.3s;transform-origin:28px 660px"><circle cx="28" cy="660" r="12" fill="#2b2f36"/><circle cx="28" cy="660" r="7" fill="#f5f7fa"/><circle cx="28" cy="660" r="3.5" fill="#c9cfd6"/><rect x="27" y="653" width="2" height="14" fill="#8a929c"/></g>
+    <g class="wheel" style="animation-duration:.3s;transform-origin:104px 660px"><circle cx="104" cy="660" r="12" fill="#2b2f36"/><circle cx="104" cy="660" r="7" fill="#f5f7fa"/><circle cx="104" cy="660" r="3.5" fill="#c9cfd6"/><rect x="103" y="653" width="2" height="14" fill="#8a929c"/></g>
+  </g></g></g></g>
 </svg></div>
 
 <div class="side r" aria-hidden="true"><svg viewBox="0 0 260 720" preserveAspectRatio="xMidYMax meet">
@@ -369,6 +404,34 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
     <path d="M47 587.5 L50 587.5" stroke="#fff" stroke-width="1" opacity=".8"/>
     <path d="M47 595 q3 2 6 0" fill="none" stroke="#9a5b3c" stroke-width="1.4"/>
   </g></g></g>
+  <!-- 偶爾經過的敞篷車（往左） -->
+  <g transform="translate(256 4) scale(-1 1)"><g class="car-r"><g transform="translate(60 0)"><g class="bob" style="animation-duration:.45s" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="66" cy="672" rx="62" ry="4" fill="#1d3a5c" opacity=".12"/>
+    <!-- 駕駛（圍巾往後飄） -->
+    <path d="M66 616 Q50 612 38 618 Q46 610 30 606" fill="none" stroke="#e0604f" stroke-width="4" class="scarf"/>
+    <path d="M70 632 L74 612" stroke="#fff" stroke-width="11"/>
+    <path d="M74 616 L88 624" stroke="#f2c29f" stroke-width="5"/>
+    <circle cx="76" cy="600" r="9" fill="#f2c29f"/>
+    <path d="M66 600 Q64 586 78 588 Q86 590 84 596 Q74 592 68 602 Z" fill="#7a4a2b"/>
+    <path d="M62 592 Q76 584 90 592" fill="none" stroke="#f5deb3" stroke-width="3.5"/>
+    <ellipse cx="76" cy="590" rx="9" ry="4" fill="#f5deb3"/>
+    <rect x="77" y="599" width="10" height="4.5" rx="2" fill="#111"/>
+    <path d="M79 600.5 L82 600.5" stroke="#fff" stroke-width="1" opacity=".8"/>
+    <!-- 座椅與方向盤 -->
+    <path d="M44 632 L46 614 L56 614 L56 632" fill="#7a4a2b" stroke="#1d3a5c" stroke-width="1.8"/>
+    <path d="M84 628 L90 618" stroke="#1d3a5c" stroke-width="3"/>
+    <!-- 擋風玻璃 -->
+    <path d="M92 634 L84 612 L88 611 L98 634 Z" fill="#bfe6f5" stroke="#1d3a5c" stroke-width="1.8" opacity=".9"/>
+    <!-- 車身 -->
+    <path d="M2 652 L2 636 Q4 628 18 628 L40 628 L44 632 L94 632 Q112 632 124 638 Q131 642 130 652 Q130 660 120 660 L10 660 Q2 660 2 652 Z" fill="#5fc2a6" stroke="#1d3a5c" stroke-width="2.2"/>
+    <path d="M6 645 L126 645" stroke="#f4ecd2" stroke-width="3"/>
+    <path d="M0 656 L10 656 M120 656 L132 656" stroke="#c9cfd6" stroke-width="3"/>
+    <rect x="1" y="636" width="5" height="6" rx="1.5" fill="#e0604f"/>
+    <circle cx="125" cy="640" r="3.5" fill="#fff6dc" stroke="#1d3a5c" stroke-width="1.2"/>
+    <!-- 輪子（白邊胎） -->
+    <g class="wheel" style="animation-duration:.3s;transform-origin:28px 660px"><circle cx="28" cy="660" r="12" fill="#2b2f36"/><circle cx="28" cy="660" r="7" fill="#f5f7fa"/><circle cx="28" cy="660" r="3.5" fill="#c9cfd6"/><rect x="27" y="653" width="2" height="14" fill="#8a929c"/></g>
+    <g class="wheel" style="animation-duration:.3s;transform-origin:104px 660px"><circle cx="104" cy="660" r="12" fill="#2b2f36"/><circle cx="104" cy="660" r="7" fill="#f5f7fa"/><circle cx="104" cy="660" r="3.5" fill="#c9cfd6"/><rect x="103" y="653" width="2" height="14" fill="#8a929c"/></g>
+  </g></g></g></g>
   <rect x="0" y="672" width="260" height="48" fill="#f3e3c3"/>
   <!-- 換邊後：跑者在海邊道路 -->
   <g transform="translate(0 -40)"><g class="run-r"><g transform="translate(140 -8)"><g class="bob" style="animation-duration:.36s" stroke-linecap="round" stroke-linejoin="round" fill="none">
