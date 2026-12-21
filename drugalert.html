@@ -166,7 +166,7 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
 .ride{animation:ride 22s ease-in-out infinite}
 @keyframes ride{0%,100%{transform:translateX(-30px)}50%{transform:translateX(40px)}}
 .run{animation:run 18s ease-in-out infinite}
-@keyframes run{0%,100%{transform:translateX(10px)}50%{transform:translateX(-50px)}}
+@keyframes run{0%,100%{transform:translateX(20px)}50%{transform:translateX(-90px)}}
 .wv{animation:wv 6s ease-in-out infinite}
 @keyframes wv{50%{transform:translateX(-14px)}}
 @media (prefers-reduced-motion:reduce){.side *{animation:none!important}}
@@ -226,14 +226,31 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
   <!-- 人行道與跑步的人 -->
   <rect x="0" y="634" width="260" height="86" fill="#efe6d2"/>
   <rect x="0" y="634" width="260" height="4" fill="#d5c7a8"/>
-  <g class="run"><g transform="translate(150 0)"><g class="bob" stroke="#1d3a5c" stroke-width="6" stroke-linecap="round" fill="none">
-    <circle cx="20" cy="640" r="9" fill="#1d3a5c" stroke="none"/>
-    <path d="M14 646 q-4 -2 -6 -6" stroke="#1d3a5c" stroke-width="3"/>
-    <line x1="18" y1="652" x2="12" y2="680" stroke="#2f8fd8" stroke-width="9"/>
-    <g class="armA" style="transform-origin:18px 656px"><line x1="18" y1="656" x2="4" y2="668" stroke="#ffd2b3"/></g>
-    <g class="armB" style="transform-origin:18px 656px"><line x1="18" y1="656" x2="30" y2="670" stroke="#ffd2b3"/></g>
-    <g class="legA" style="transform-origin:12px 680px"><line x1="12" y1="680" x2="4" y2="704"/></g>
-    <g class="legB" style="transform-origin:12px 680px"><line x1="12" y1="680" x2="22" y2="704"/></g>
+  <!-- 箱根驛傳跑者（頭帶、襷、號碼布） -->
+  <g class="run"><g transform="translate(140 -8)"><g class="bob" style="animation-duration:.36s" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- 後側手腳 -->
+    <g class="armB" style="animation-duration:.36s;transform-origin:20px 642px"><path d="M20 642 L30 654 L24 664" stroke="#f2c29f" stroke-width="5"/></g>
+    <g class="legB" style="animation-duration:.36s;transform-origin:16px 674px"><path d="M16 674 L24 692 L20 708" stroke="#f2c29f" stroke-width="6"/><path d="M16 708 h10" stroke="#fff" stroke-width="5"/></g>
+    <!-- 短褲 -->
+    <path d="M8 666 h16 l2 12 h-9 l-1 -4 l-2 4 h-8 z" fill="#1d3a5c" stroke="#1d3a5c" stroke-width="1.5"/>
+    <!-- 背心 -->
+    <path d="M10 638 Q20 632 28 638 L26 668 H8 Z" fill="#1d3a5c" stroke="#1d3a5c" stroke-width="1.5"/>
+    <path d="M10 638 Q20 632 28 638" stroke="#fff" stroke-width="2"/>
+    <!-- 號碼布 -->
+    <rect x="15" y="653" width="11" height="10" rx="1.5" fill="#fff" stroke="#1d3a5c" stroke-width="1"/>
+    <text x="20.5" y="661.5" font-size="8" text-anchor="middle" fill="#e0604f" font-weight="800" stroke="none">1</text>
+    <!-- 襷（斜背布條） -->
+    <path d="M25 637 L9 665" stroke="#e0604f" stroke-width="5"/>
+    <path d="M25 637 L9 665" stroke="#fff" stroke-width="1" stroke-dasharray="3 3"/>
+    <!-- 頭與頭帶 -->
+    <circle cx="20" cy="626" r="9" fill="#f2c29f"/>
+    <path d="M11 624 Q12 614 21 615 Q29 616 29 624 Z" fill="#1d3a5c"/>
+    <path d="M11 624 H29" stroke="#fff" stroke-width="3"/>
+    <path d="M29 624 q7 1 11 -2 M29 625 q7 4 10 4" stroke="#e0604f" stroke-width="2.2"/>
+    <circle cx="15" cy="627" r="1.2" fill="#1d3a5c"/>
+    <!-- 前側手腳 -->
+    <g class="legA" style="animation-duration:.36s;transform-origin:16px 674px"><path d="M16 674 L6 690 L12 706" stroke="#ffd2b3" stroke-width="6"/><path d="M8 706 h10" stroke="#fff" stroke-width="5"/></g>
+    <g class="armA" style="animation-duration:.36s;transform-origin:20px 642px"><path d="M20 642 L10 652 L4 644" stroke="#ffd2b3" stroke-width="5"/></g>
   </g></g></g>
 </svg></div>
 
