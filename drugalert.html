@@ -170,6 +170,13 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
 @keyframes cycL{0%,50%{transform:translateX(-210px)}95%,100%{transform:translateX(200px)}}
 @keyframes runL{0%{transform:translateX(130px)}45%,100%{transform:translateX(-200px)}}
 @keyframes runR{0%,50%{transform:translateX(130px)}95%,100%{transform:translateX(-200px)}}
+/* 機車騎士：每 40 秒在右邊往右呼嘯而過一次，20 秒後換左邊往左經過 */
+.moto-r,.moto-l{animation:40s linear infinite}
+.moto-r{animation-name:motoR} .moto-l{animation-name:motoL}
+@keyframes motoR{0%,30%{transform:translateX(-170px)}37%,100%{transform:translateX(230px)}}
+@keyframes motoL{0%,80%{transform:translateX(-170px)}87%,100%{transform:translateX(230px)}}
+.puff{animation:puff .4s ease-out infinite}
+@keyframes puff{from{opacity:.9;transform:translateX(0)}to{opacity:0;transform:translateX(-10px)}}
 .wv{animation:wv 6s ease-in-out infinite}
 @keyframes wv{50%{transform:translateX(-14px)}}
 @media (prefers-reduced-motion:reduce){.side *{animation:none!important}}
@@ -268,6 +275,34 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
     <g class="pedal" style="transform-origin:32px 652px"><line x1="32" y1="652" x2="32" y2="642" stroke-width="3"/><line x1="32" y1="652" x2="32" y2="662" stroke-width="3"/></g>
     <path d="M30 620 L40 638 L32 646" stroke-width="5"/>
   </g></g></g></g>
+  <!-- 偶爾經過的機車騎士（往左） -->
+  <g transform="translate(256 42) scale(-1 1)"><g class="moto-l"><g transform="translate(60 0)"><g class="bob" style="animation-duration:.3s" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 排氣 -->
+    <g class="puff" fill="#d7dde4"><circle cx="-6" cy="656" r="4"/><circle cx="-14" cy="652" r="3"/></g>
+    <!-- 輪子 -->
+    <g class="wheel" style="animation-duration:.25s;transform-origin:20px 660px"><circle cx="20" cy="660" r="11" fill="#2b2f36"/><circle cx="20" cy="660" r="4.5" fill="#c9cfd6"/><rect x="19" y="650" width="2" height="20" fill="#8a929c"/></g>
+    <g class="wheel" style="animation-duration:.25s;transform-origin:80px 660px"><circle cx="80" cy="660" r="11" fill="#2b2f36"/><circle cx="80" cy="660" r="4.5" fill="#c9cfd6"/><rect x="79" y="650" width="2" height="20" fill="#8a929c"/></g>
+    <!-- 車身（速克達） -->
+    <path d="M4 650 Q4 630 22 628 L48 628 Q52 640 44 648 L64 648 L70 612 L80 610 L84 618 L78 646 Q74 656 66 656 L30 656 Q8 658 4 650 Z" fill="#f5f7fa" stroke="#1d3a5c" stroke-width="2.2"/>
+    <path d="M8 644 Q16 636 30 636 L44 636" fill="none" stroke="#e0604f" stroke-width="4"/>
+    <path d="M70 620 L80 618" stroke="#2f8fd8" stroke-width="4"/>
+    <rect x="14" y="623" width="32" height="6" rx="3" fill="#2b2f36"/>
+    <circle cx="83" cy="614" r="3.2" fill="#ffcf5a" stroke="#1d3a5c" stroke-width="1.2"/>
+    <path d="M70 606 L82 604" stroke="#1d3a5c" stroke-width="3"/>
+    <!-- 騎士 -->
+    <path d="M30 622 L52 640 L64 646" fill="none" stroke="#3a5f8a" stroke-width="7"/>
+    <path d="M28 624 L40 596" fill="none" stroke="#ffcf5a" stroke-width="12"/>
+    <path d="M30 607 L36 607 M28 616 L35 615" stroke="#e0604f" stroke-width="2.5"/>
+    <path d="M42 600 L60 606 L72 605" fill="none" stroke="#f2c29f" stroke-width="5"/>
+    <circle cx="44" cy="586" r="9" fill="#f2c29f"/>
+    <path d="M34 586 Q34 572 45 572 Q55 572 55 584 L34 586 Z" fill="#1d3a5c"/>
+    <path d="M33 586 L56 584" stroke="#1d3a5c" stroke-width="2.5"/>
+    <!-- 太陽眼鏡 -->
+    <rect x="45" y="586" width="10" height="5" rx="2.2" fill="#111"/>
+    <path d="M41 588 L45 588" stroke="#111" stroke-width="1.6"/>
+    <path d="M47 587.5 L50 587.5" stroke="#fff" stroke-width="1" opacity=".8"/>
+    <path d="M47 595 q3 2 6 0" fill="none" stroke="#9a5b3c" stroke-width="1.4"/>
+  </g></g></g></g>
 </svg></div>
 
 <div class="side r" aria-hidden="true"><svg viewBox="0 0 260 720" preserveAspectRatio="xMidYMax meet">
@@ -305,6 +340,34 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
     <path d="M34 576 q10 -12 22 -2" stroke="#ffcf5a" stroke-width="5"/>
     <g class="pedal" style="transform-origin:32px 652px"><line x1="32" y1="652" x2="32" y2="642" stroke-width="3"/><line x1="32" y1="652" x2="32" y2="662" stroke-width="3"/></g>
     <path d="M30 620 L40 638 L32 646" stroke-width="5"/>
+  </g></g></g>
+  <!-- 偶爾經過的機車騎士 -->
+  <g class="moto-r"><g transform="translate(60 0)"><g class="bob" style="animation-duration:.3s" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 排氣 -->
+    <g class="puff" fill="#d7dde4"><circle cx="-6" cy="656" r="4"/><circle cx="-14" cy="652" r="3"/></g>
+    <!-- 輪子 -->
+    <g class="wheel" style="animation-duration:.25s;transform-origin:20px 660px"><circle cx="20" cy="660" r="11" fill="#2b2f36"/><circle cx="20" cy="660" r="4.5" fill="#c9cfd6"/><rect x="19" y="650" width="2" height="20" fill="#8a929c"/></g>
+    <g class="wheel" style="animation-duration:.25s;transform-origin:80px 660px"><circle cx="80" cy="660" r="11" fill="#2b2f36"/><circle cx="80" cy="660" r="4.5" fill="#c9cfd6"/><rect x="79" y="650" width="2" height="20" fill="#8a929c"/></g>
+    <!-- 車身（速克達） -->
+    <path d="M4 650 Q4 630 22 628 L48 628 Q52 640 44 648 L64 648 L70 612 L80 610 L84 618 L78 646 Q74 656 66 656 L30 656 Q8 658 4 650 Z" fill="#f5f7fa" stroke="#1d3a5c" stroke-width="2.2"/>
+    <path d="M8 644 Q16 636 30 636 L44 636" fill="none" stroke="#e0604f" stroke-width="4"/>
+    <path d="M70 620 L80 618" stroke="#2f8fd8" stroke-width="4"/>
+    <rect x="14" y="623" width="32" height="6" rx="3" fill="#2b2f36"/>
+    <circle cx="83" cy="614" r="3.2" fill="#ffcf5a" stroke="#1d3a5c" stroke-width="1.2"/>
+    <path d="M70 606 L82 604" stroke="#1d3a5c" stroke-width="3"/>
+    <!-- 騎士 -->
+    <path d="M30 622 L52 640 L64 646" fill="none" stroke="#3a5f8a" stroke-width="7"/>
+    <path d="M28 624 L40 596" fill="none" stroke="#ffcf5a" stroke-width="12"/>
+    <path d="M30 607 L36 607 M28 616 L35 615" stroke="#e0604f" stroke-width="2.5"/>
+    <path d="M42 600 L60 606 L72 605" fill="none" stroke="#f2c29f" stroke-width="5"/>
+    <circle cx="44" cy="586" r="9" fill="#f2c29f"/>
+    <path d="M34 586 Q34 572 45 572 Q55 572 55 584 L34 586 Z" fill="#1d3a5c"/>
+    <path d="M33 586 L56 584" stroke="#1d3a5c" stroke-width="2.5"/>
+    <!-- 太陽眼鏡 -->
+    <rect x="45" y="586" width="10" height="5" rx="2.2" fill="#111"/>
+    <path d="M41 588 L45 588" stroke="#111" stroke-width="1.6"/>
+    <path d="M47 587.5 L50 587.5" stroke="#fff" stroke-width="1" opacity=".8"/>
+    <path d="M47 595 q3 2 6 0" fill="none" stroke="#9a5b3c" stroke-width="1.4"/>
   </g></g></g>
   <rect x="0" y="672" width="260" height="48" fill="#f3e3c3"/>
   <!-- 換邊後：跑者在海邊道路 -->
