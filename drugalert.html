@@ -70,7 +70,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .card-h .badge{background:var(--mint);color:#fff;border:0;border-radius:999px;padding:1px 11px;font-size:.82rem;font-weight:800}
 .card-h .sp{flex:1}
 .card-b{padding:16px 18px}
-.step{width:32px;height:32px;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--pk);border:2px solid #fff;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--pk)}
+.step{width:32px;height:32px;font-size:.95rem;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--pk);border:2px solid #fff;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--pk)}
 .toggle{background:#fff;border:2px solid var(--bd2);color:var(--ink);cursor:pointer;font-size:.85rem;font-weight:700;padding:3px 12px;border-radius:999px}
 .toggle:hover{background:var(--pkl)}
 
@@ -198,25 +198,9 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
     <button class="stat" data-st="late"><div class="ic ic-late">⚠️</div><div><div class="n" id="sLate">0</div><div class="l">已過預計到貨日</div></div></button>
   </div>
 
-  <section class="card">
+  <section class="card" id="recCard">
     <div class="card-h">
-      <span class="step">1</span><h2>貼上郵件內容</h2><span class="sp"></span>
-      <button class="toggle" id="btnFold">收合 ▲</button>
-    </div>
-    <div class="card-b" id="pasteBody">
-      <div class="paste"><textarea id="src" placeholder="在網頁 Outlook 打開「藥品異常記錄單」郵件 → 全選內文複製 → 貼在這裡&#10;&#10;可以一次貼上多封郵件"></textarea></div>
-      <div class="hint"><span>✔ 依記錄單編號自動略過重複</span><span>✔ 民國日期自動轉換</span><span>🔒 資料只存在這台電腦，不會上傳</span></div>
-      <div class="actions">
-        <button class="btn pr" id="btnParse">✨ 解析郵件</button>
-        <button class="btn" id="btnClearSrc">清空</button>
-      </div>
-      <div id="preview"></div>
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="card-h">
-      <span class="step">2</span><h2>缺藥記錄</h2><span class="badge" id="cnt">0 筆</span><span class="sp"></span>
+      <span class="step">📋</span><h2>缺藥記錄</h2><span class="badge" id="cnt">0 筆</span><span class="sp"></span>
       <button class="btn ghost-bad" id="btnAll">清除全部</button>
     </div>
     <div class="tools">
@@ -237,6 +221,22 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
       </tr></thead>
       <tbody id="tb"></tbody>
     </table></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h">
+      <span class="step">✉</span><h2>貼上新郵件</h2><span class="sp"></span>
+      <button class="toggle" id="btnFold">收合 ▲</button>
+    </div>
+    <div class="card-b" id="pasteBody">
+      <div class="paste"><textarea id="src" placeholder="在網頁 Outlook 打開「藥品異常記錄單」郵件 → 全選內文複製 → 貼在這裡&#10;&#10;可以一次貼上多封郵件"></textarea></div>
+      <div class="hint"><span>✔ 依記錄單編號自動略過重複</span><span>✔ 民國日期自動轉換</span><span>🔒 資料只存在這台電腦，不會上傳</span></div>
+      <div class="actions">
+        <button class="btn pr" id="btnParse">✨ 解析郵件</button>
+        <button class="btn" id="btnClearSrc">清空</button>
+      </div>
+      <div id="preview"></div>
+    </div>
   </section>
   <div class="foot">資料儲存在本機瀏覽器，換電腦或清除瀏覽紀錄會消失，請定期匯出 Excel 備份。</div>
 </div>
@@ -331,6 +331,7 @@ function renderPreview(){
     pending.forEach(r => { if(!h.has(keyOf(r))){ rows.push(r); h.add(keyOf(r)); } });
     save(); pending = []; $('src').value = ''; renderPreview(); render();
     toast('✅ 已加入 '+nNew+' 筆');
+    $('recCard').scrollIntoView({behavior:'smooth',block:'start'});
   };
 }
 
@@ -373,7 +374,7 @@ function render(){
     '<td class="note" data-l="備註"><textarea rows="1" placeholder="點此輸入備註…" class="'+(r.note?'has':'')+'" data-note="'+k+'">'+esc(r.note||'')+'</textarea></td>'+
     '<td class="del"><button class="icon-btn" title="刪除" data-key="'+k+'">🗑</button></td></tr>'; }).join('')
     : '<tr><td colspan="7"><div class="empty"><div class="e">'+(rows.length?'🔍':'📭')+'</div>'+
-      (rows.length?'沒有符合條件的記錄單':'還沒有資料，請先在上方貼上郵件內容')+'</div></td></tr>';
+      (rows.length?'沒有符合條件的記錄單':'還沒有資料，請在下方貼上郵件內容')+'</div></td></tr>';
 }
 
 $('btnParse').onclick = () => {
