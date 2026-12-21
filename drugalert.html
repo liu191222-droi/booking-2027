@@ -500,6 +500,7 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
     <div class="bubble" id="say">把郵件貼給我，我來幫你整理！</div>
   </div>
   <div class="sp"></div>
+  <button class="btn-w" id="btnImp" title="匯入 Power Automate 產生的 Excel，或之前匯出的備份">📂 匯入 Excel</button><input type="file" id="fImp" accept=".xlsx,.xls,.csv" hidden>
   <button class="btn-w" id="btnXlsx">⬇ 匯出 Excel</button>
 </div></header>
 
@@ -745,7 +746,7 @@ $('btnAll').onclick = () => {
 $('btnXlsx').onclick = () => {
   const list = filtered();
   if(!list.length){ toast('沒有可匯出的資料'); return; }
-  const aoa = [['發文日','物品碼','物品名稱','缺藥原因','可能到貨時間','備註']].concat(list.map(r => [r.date,r.code,r.name,r.reason,r.eta,r.note||'']));
+  const aoa = [['發文日','物品碼','物品名稱','缺藥原因','可能到貨時間','備註','記錄單編號']].concat(list.map(r => [r.date,r.code,r.name,r.reason,r.eta,r.note||'',r.no||'']));
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols'] = [{wch:11},{wch:12},{wch:36},{wch:60},{wch:13},{wch:30}];
   const wb = XLSX.utils.book_new();
@@ -791,6 +792,32 @@ window.addEventListener('hashchange', importHash);
 // 其他分頁改了資料時同步
 window.addEventListener('storage', e => { if(e.key === KEY){ rows = load(); render(); renderPreview(); } });
 importHash();
+
+// ===== 匯入 Excel（Power Automate 寫入的表格或匯出的備份）=====
+$('btnImp').onclick = () => $('fImp').click();
+$('fImp').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f) return;
+  if(typeof XLSX === 'undefined'){ toast('Excel 元件載入失敗，請檢查網路'); return; }
+  try{
+    const wb = XLSX.read(await f.arrayBuffer(), {type:'array'});
+    const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {raw:false, defval:''});
+    const g = (o,k) => String(o[k]==null?'':o[k]).trim();
+    rows = load();
+    const have = new Set(); rows.forEach(r => { have.add(keyOf(r)); have.add(r.code+'@'+r.date); });
+    let n = 0, d = 0;
+    data.forEach(o => {
+      const r = { no:g(o,'記錄單編號'), date:rocNorm(g(o,'發文日')), code:g(o,'物品碼'), name:g(o,'物品名稱'),
+                  reason:g(o,'缺藥原因').replace(/\s*\n\s*/g,' '), eta:rocNorm(g(o,'可能到貨時間')), note:g(o,'備註') };
+      if(!r.code && !r.name && !r.no) return;
+      if(have.has(keyOf(r)) || have.has(r.code+'@'+r.date)){ d++; return; }
+      rows.push(r); have.add(keyOf(r)); have.add(r.code+'@'+r.date); n++;
+    });
+    if(n) save();
+    render(); renderPreview();
+    toast(n ? '✅ 匯入 '+n+' 筆'+(d?'，略過重複 '+d+' 筆':'') : (data.length ? '沒有新的記錄單（'+d+' 筆已存在）' : '這個檔案沒有資料'));
+  }catch(err){ toast('讀取失敗：'+err.message); }
+};
 
 render();
 })();
