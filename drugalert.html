@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>藥品異常記錄單整理</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--tx:#1f2937;--mu:#6b7280;--bd:#e5e7eb;--pr:#2563eb;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}
+h2{font-size:1.05rem;margin:0 0 8px}
+textarea{width:100%;min-height:180px;font:inherit;font-size:.9rem;padding:8px;border:1px solid var(--bd);border-radius:8px;resize:vertical}
+button{font:inherit;padding:6px 14px;border-radius:8px;border:1px solid var(--bd);background:#fff;cursor:pointer}
+button.pr{background:var(--pr);border-color:var(--pr);color:#fff}
+button.del{color:var(--bad);padding:2px 8px;font-size:.85rem;white-space:nowrap}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.mu{color:var(--mu);font-size:.88rem}
+input[type=search],select{font:inherit;padding:5px 8px;border:1px solid var(--bd);border-radius:8px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f9fafb;white-space:nowrap;cursor:pointer;user-select:none}
+td.nw{white-space:nowrap}
+td.why{min-width:260px}
+.tag{display:inline-block;padding:0 6px;border-radius:6px;font-size:.8rem;margin-left:4px}
+.t-new{background:#dbeafe;color:#1d4ed8}
+.t-dup{background:#f3f4f6;color:var(--mu)}
+.t-late{background:#fee2e2;color:var(--bad)}
+.t-soon{background:#fef3c7;color:var(--warn)}
+.t-far{background:#dcfce7;color:var(--ok)}
+.msg{margin-top:8px;font-size:.9rem}
+.err{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>💊 藥品異常記錄單整理</h1>
+
+<div class="card">
+  <h2>① 貼上郵件內容</h2>
+  <div class="mu">可以一次貼上多封郵件。系統會依「記錄單編號」自動略過重複的單。資料只存在這台電腦的瀏覽器裡，不會上傳。</div>
+  <textarea id="src" placeholder="把一封或多封「藥品異常記錄單」郵件內文貼在這裡……"></textarea>
+  <div class="row">
+    <button class="pr" id="btnParse">解析</button>
+    <button id="btnClearSrc">清空</button>
+  </div>
+  <div id="preview"></div>
+</div>
+
+<div class="card">
+  <h2>② 已整理的記錄單 <span class="mu" id="cnt"></span></h2>
+  <div class="row">
+    <input type="search" id="q" placeholder="搜尋物品碼、名稱、原因…">
+    <select id="fDate"><option value="">全部發文日</option></select>
+    <button id="btnXlsx">匯出 Excel</button>
+    <button id="btnAll" class="del">全部清除</button>
+  </div>
+  <div class="tbl" style="margin-top:10px"><table>
+    <thead><tr>
+      <th data-k="date">發文日</th><th data-k="code">物品碼</th><th data-k="name">物品名稱</th>
+      <th data-k="reason">缺藥原因</th><th data-k="eta">可能到貨時間</th><th></th>
+    </tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+</div>
+</div>
+
+<script>
+(function(){
+const KEY = 'drugalert-v1';
+let rows = load();
+let pending = [];
+let sortKey = 'date', sortDir = -1;
+const $ = id => document.getElementById(id);
+
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){ return []; } }
+function save(){ localStorage.setItem(KEY, JSON.stringify(rows)); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// 民國年 1151221 → 115/12/21；也接受 115/12/21、115.12.21
+function rocNorm(s){
+  s = (s||'').trim().split(/\s+/)[0] || '';
+  let m = s.match(/^(\d{2,3})[\/.\-]?(\d{1,2})[\/.\-]?(\d{1,2})$/);
+  if(!m) return s;
+  if(/^\d+$/.test(s)){ // 純數字：最後 4 碼是月日
+    m = [s, s.slice(0, s.length-4), s.slice(-4,-2), s.slice(-2)];
+  }
+  return m[1] + '/' + m[2].padStart(2,'0') + '/' + m[3].padStart(2,'0');
+}
+function rocToDate(s){
+  const m = (s||'').match(/^(\d{2,3})\/(\d{2})\/(\d{2})$/);
+  return m ? new Date(+m[1]+1911, +m[2]-1, +m[3]) : null;
+}
+
+// 解析：每封以「(1)」開頭的編號欄位為一筆
+function parse(text){
+  text = text.replace(/\r/g,'');
+  const blocks = text.split(/(?=^[ \t]*[(（]1[)）])/m).filter(b => /[(（]\d+[)）]/.test(b));
+  const out = [];
+  for(const b of blocks){
+    const f = {};
+    const re = /^[ \t]*[(（](\d+)[)）]\s*([^:：\n]+?)\s*[:：][ \t]*([\s\S]*?)(?=^[ \t]*[(（]\d+[)）]|^-{5,}|^■|$(?![\s\S]))/gm;
+    let m;
+    while((m = re.exec(b))){ f[m[2].trim()] = m[3].trim().replace(/\s*\n\s*/g,' '); }
+    const r = {
+      no: f['記錄單編號'] || '',
+      date: rocNorm(f['發文日']),
+      code: f['物品碼'] || '',
+      name: f['物品名稱'] || '',
+      reason: f['缺藥原因'] || '',
+      eta: rocNorm(f['可能到貨時間'])
+    };
+    if(r.code || r.name || r.no) out.push(r);
+  }
+  return out;
+}
+function keyOf(r){ return r.no || (r.code + '@' + r.date); }
+
+function etaTag(eta){
+  const d = rocToDate(eta);
+  if(!d) return '';
+  const t = new Date(); t.setHours(0,0,0,0);
+  const days = Math.round((d - t)/86400000);
+  if(days < 0) return '<span class="tag t-late">已過 '+(-days)+' 天</span>';
+  if(days <= 7) return '<span class="tag t-soon">'+(days?days+' 天後':'今天')+'</span>';
+  return '<span class="tag t-far">'+days+' 天後</span>';
+}
+
+function renderPreview(){
+  const el = $('preview');
+  if(!pending.length){ el.innerHTML = ''; return; }
+  const have = new Set(rows.map(keyOf));
+  const nNew = pending.filter(r => !have.has(keyOf(r))).length;
+  el.innerHTML = '<div class="msg">解析出 <b>'+pending.length+'</b> 筆，其中新的 <b>'+nNew+'</b> 筆。</div>'+
+    '<div class="tbl"><table><thead><tr><th>發文日</th><th>物品碼</th><th>物品名稱</th><th>缺藥原因</th><th>可能到貨時間</th></tr></thead><tbody>'+
+    pending.map(r => '<tr><td class="nw">'+esc(r.date)+(have.has(keyOf(r))?'<span class="tag t-dup">已存在</span>':'<span class="tag t-new">新</span>')+
+      '</td><td class="nw">'+esc(r.code)+'</td><td>'+esc(r.name)+'</td><td class="why">'+esc(r.reason)+'</td><td class="nw">'+esc(r.eta)+'</td></tr>').join('')+
+    '</tbody></table></div><div class="row"><button class="pr" id="btnAdd"'+(nNew?'':' disabled')+'>加入 '+nNew+' 筆</button></div>';
+  if(nNew) $('btnAdd').onclick = () => {
+    const h = new Set(rows.map(keyOf));
+    pending.forEach(r => { if(!h.has(keyOf(r))){ rows.push(r); h.add(keyOf(r)); } });
+    save(); pending = []; $('src').value = ''; renderPreview(); render();
+  };
+}
+
+function filtered(){
+  const q = $('q').value.trim().toLowerCase(), fd = $('fDate').value;
+  return rows.filter(r => (!fd || r.date === fd) &&
+    (!q || [r.code,r.name,r.reason,r.no].join(' ').toLowerCase().includes(q)))
+    .sort((a,b) => (a[sortKey]||'').localeCompare(b[sortKey]||'', 'zh-Hant') * sortDir || keyOf(a).localeCompare(keyOf(b)));
+}
+
+function render(){
+  const dates = [...new Set(rows.map(r => r.date))].sort().reverse();
+  const cur = $('fDate').value;
+  $('fDate').innerHTML = '<option value="">全部發文日</option>' + dates.map(d => '<option'+(d===cur?' selected':'')+'>'+esc(d)+'</option>').join('');
+  const list = filtered();
+  $('cnt').textContent = '（共 '+rows.length+' 筆'+(list.length!==rows.length?'，顯示 '+list.length+' 筆':'')+'）';
+  document.querySelectorAll('th[data-k]').forEach(th => {
+    th.textContent = th.textContent.replace(/ [▲▼]$/,'') + (th.dataset.k===sortKey ? (sortDir>0?' ▲':' ▼') : '');
+  });
+  $('tb').innerHTML = list.length ? list.map(r =>
+    '<tr><td class="nw">'+esc(r.date)+'</td><td class="nw">'+esc(r.code)+'</td><td>'+esc(r.name)+
+    '</td><td class="why">'+esc(r.reason)+'</td><td class="nw">'+esc(r.eta)+etaTag(r.eta)+
+    '</td><td><button class="del" data-key="'+esc(keyOf(r))+'">刪除</button></td></tr>').join('')
+    : '<tr><td colspan="6" class="mu">尚無資料</td></tr>';
+}
+
+$('btnParse').onclick = () => {
+  pending = parse($('src').value);
+  if(!pending.length){ $('preview').innerHTML = '<div class="msg err">找不到記錄單內容，請確認貼上的是郵件內文（含「(1)單別」等欄位）。</div>'; return; }
+  renderPreview();
+};
+$('btnClearSrc').onclick = () => { $('src').value=''; pending=[]; renderPreview(); };
+$('q').oninput = render;
+$('fDate').onchange = render;
+document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
+  if(sortKey === th.dataset.k) sortDir = -sortDir; else { sortKey = th.dataset.k; sortDir = 1; }
+  render();
+});
+$('tb').onclick = e => {
+  const k = e.target.dataset && e.target.dataset.key;
+  if(!k) return;
+  if(!confirm('確定刪除這筆記錄單？')) return;
+  rows = rows.filter(r => keyOf(r) !== k); save(); render(); renderPreview();
+};
+$('btnAll').onclick = () => {
+  if(!rows.length || !confirm('確定清除全部 '+rows.length+' 筆資料？建議先匯出 Excel 備份。')) return;
+  rows = []; save(); render(); renderPreview();
+};
+$('btnXlsx').onclick = () => {
+  const list = filtered();
+  if(!list.length){ alert('沒有可匯出的資料'); return; }
+  const aoa = [['發文日','物品碼','物品名稱','缺藥原因','可能到貨時間']].concat(list.map(r => [r.date,r.code,r.name,r.reason,r.eta]));
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{wch:11},{wch:12},{wch:36},{wch:60},{wch:13}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '藥品異常');
+  const t = new Date();
+  XLSX.writeFile(wb, '藥品異常記錄單_'+(t.getFullYear()-1911)+String(t.getMonth()+1).padStart(2,'0')+String(t.getDate()).padStart(2,'0')+'.xlsx');
+};
+render();
+})();
+</script>
+</body>
+</html>
