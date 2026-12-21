@@ -6,83 +6,210 @@
 <title>藥品異常記錄單整理</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-:root{--bg:#f5f7fa;--card:#fff;--tx:#1f2937;--mu:#6b7280;--bd:#e5e7eb;--pr:#2563eb;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+:root{
+  --bg:#f1f5f9;--card:#fff;--tx:#0f172a;--tx2:#334155;--mu:#64748b;--bd:#e2e8f0;--bd2:#cbd5e1;
+  --pr:#0f766e;--pr2:#0d9488;--prl:#ccfbf1;--prt:#f0fdfa;
+  --ok:#15803d;--okl:#dcfce7;--warn:#b45309;--warnl:#fef3c7;--bad:#b91c1c;--badl:#fee2e2;--info:#1d4ed8;--infol:#dbeafe;
+  --sh:0 1px 2px rgba(15,23,42,.06),0 1px 3px rgba(15,23,42,.08);--r:14px
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.5}
-.wrap{max-width:1200px;margin:0 auto;padding:16px}
-h1{font-size:1.35rem;margin:4px 0 12px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}
-h2{font-size:1.05rem;margin:0 0 8px}
-textarea{width:100%;min-height:180px;font:inherit;font-size:.9rem;padding:8px;border:1px solid var(--bd);border-radius:8px;resize:vertical}
-button{font:inherit;padding:6px 14px;border-radius:8px;border:1px solid var(--bd);background:#fff;cursor:pointer}
-button.pr{background:var(--pr);border-color:var(--pr);color:#fff}
-button.del{color:var(--bad);padding:2px 8px;font-size:.85rem;white-space:nowrap}
-button:disabled{opacity:.5;cursor:default}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
-.mu{color:var(--mu);font-size:.88rem}
-input[type=search],select{font:inherit;padding:5px 8px;border:1px solid var(--bd);border-radius:8px}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+
+/* 頁首 */
+.top{background:linear-gradient(120deg,#115e59 0%,#0f766e 45%,#0d9488 100%);color:#fff}
+.top .in{max-width:1240px;margin:0 auto;padding:22px 20px 64px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:26px;flex:none}
+.top h1{margin:0;font-size:1.45rem;letter-spacing:.02em}
+.top .sub{opacity:.85;font-size:.9rem}
+.top .sp{flex:1}
+.btn-w{background:#fff;color:var(--pr);border:0;border-radius:10px;padding:9px 16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.btn-w:hover{background:var(--prt)}
+
+.wrap{max-width:1240px;margin:-44px auto 0;padding:0 20px 40px}
+
+/* 統計卡 */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.stat{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;display:flex;gap:12px;align-items:center;cursor:pointer;border:2px solid transparent;transition:border-color .15s,transform .15s;text-align:left}
+.stat:hover{transform:translateY(-1px)}
+.stat.on{border-color:var(--pr2)}
+.stat .ic{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:20px;flex:none}
+.stat .n{font-size:1.6rem;font-weight:700;line-height:1.1}
+.stat .l{color:var(--mu);font-size:.85rem}
+.ic-all{background:var(--prl)} .ic-new{background:var(--infol)} .ic-soon{background:var(--warnl)} .ic-late{background:var(--badl)}
+
+/* 卡片 */
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:18px;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--bd)}
+.card-h h2{margin:0;font-size:1.05rem}
+.card-h .badge{background:var(--prl);color:var(--pr);border-radius:999px;padding:1px 10px;font-size:.8rem;font-weight:600}
+.card-h .sp{flex:1}
+.card-b{padding:16px 18px}
+.step{width:26px;height:26px;border-radius:50%;background:var(--pr);color:#fff;display:grid;place-items:center;font-size:.85rem;font-weight:700;flex:none}
+.toggle{background:none;border:0;color:var(--mu);cursor:pointer;font-size:.88rem;padding:4px 8px;border-radius:8px}
+.toggle:hover{background:var(--bg)}
+
+/* 貼上區 */
+.paste{position:relative}
+.paste textarea{width:100%;min-height:170px;padding:14px;border:2px dashed var(--bd2);border-radius:12px;background:#f8fafc;font-size:.9rem;resize:vertical;outline:none;transition:border-color .15s,background .15s}
+.paste textarea:focus{border-color:var(--pr2);border-style:solid;background:#fff}
+.hint{display:flex;gap:16px;flex-wrap:wrap;color:var(--mu);font-size:.84rem;margin-top:8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.btn{border:1px solid var(--bd2);background:#fff;border-radius:10px;padding:8px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.btn:hover{background:#f8fafc}
+.btn.pr{background:var(--pr);border-color:var(--pr);color:#fff;font-weight:600}
+.btn.pr:hover{background:#115e59}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost-bad{color:var(--bad);border-color:transparent;background:none}
+.btn.ghost-bad:hover{background:var(--badl)}
+
+/* 預覽 */
+.pv{margin-top:16px;border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.pv-h{background:var(--prt);padding:10px 14px;font-size:.92rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pv-i{display:grid;grid-template-columns:110px 1fr auto;gap:4px 14px;padding:10px 14px;border-top:1px solid var(--bd);font-size:.9rem}
+.pv-i.dup{opacity:.55}
+.pv-i .r{grid-column:2/4;color:var(--tx2);font-size:.86rem}
+.err{margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--badl);color:var(--bad);font-size:.9rem}
+
+/* 工具列 */
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px 18px;border-bottom:1px solid var(--bd);background:#fbfdfe}
+.search{position:relative;flex:1;min-width:220px;max-width:380px}
+.search input{width:100%;padding:8px 12px 8px 34px;border:1px solid var(--bd2);border-radius:10px;outline:none;background:#fff}
+.search input:focus,select:focus{border-color:var(--pr2);box-shadow:0 0 0 3px var(--prl)}
+.search::before{content:"🔍";position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:.85rem;opacity:.6}
+select{padding:8px 10px;border:1px solid var(--bd2);border-radius:10px;background:#fff;outline:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--bd2);background:#fff;border-radius:999px;padding:4px 12px;font-size:.85rem;cursor:pointer}
+.chip.on{background:var(--pr);border-color:var(--pr);color:#fff}
+
+/* 表格 */
 .tbl{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:.9rem}
-th,td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:top}
-th{background:#f9fafb;white-space:nowrap;cursor:pointer;user-select:none}
-td.nw{white-space:nowrap}
-td.why{min-width:260px}
-td.note{min-width:180px}
-td.note textarea{min-height:0;height:auto;padding:4px 6px;font-size:.88rem;resize:vertical}
-.tag{display:inline-block;padding:0 6px;border-radius:6px;font-size:.8rem;margin-left:4px}
-.t-new{background:#dbeafe;color:#1d4ed8}
-.t-dup{background:#f3f4f6;color:var(--mu)}
-.t-late{background:#fee2e2;color:var(--bad)}
-.t-soon{background:#fef3c7;color:var(--warn)}
-.t-far{background:#dcfce7;color:var(--ok)}
-.msg{margin-top:8px;font-size:.9rem}
-.err{color:var(--bad)}
+th{position:sticky;top:0;background:#f8fafc;color:var(--mu);font-weight:600;font-size:.8rem;letter-spacing:.03em;text-align:left;padding:10px 12px;border-bottom:1px solid var(--bd);white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--tx)}
+th .ar{color:var(--pr2)}
+td{padding:12px;border-bottom:1px solid var(--bd);vertical-align:top}
+tbody tr{transition:background .1s}
+tbody tr:hover{background:#f8fafc}
+tbody tr.late{box-shadow:inset 3px 0 0 var(--bad)}
+tbody tr.soon{box-shadow:inset 3px 0 0 #f59e0b}
+.nw{white-space:nowrap}
+.code{font-family:ui-monospace,Consolas,monospace;background:#f1f5f9;border:1px solid var(--bd);border-radius:6px;padding:1px 7px;font-size:.85rem;white-space:nowrap}
+.nm{font-weight:600;color:var(--tx)}
+.no{color:var(--mu);font-size:.78rem;margin-top:2px}
+.why{min-width:260px;color:var(--tx2)}
+.eta{font-weight:600}
+.pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:600;margin-top:3px}
+.p-late{background:var(--badl);color:var(--bad)} .p-soon{background:var(--warnl);color:var(--warn)}
+.p-far{background:var(--okl);color:var(--ok)} .p-new{background:var(--infol);color:var(--info)} .p-dup{background:#f1f5f9;color:var(--mu)}
+.note{min-width:190px}
+.note textarea{width:100%;min-height:38px;padding:6px 9px;border:1px solid transparent;border-radius:8px;background:#f8fafc;font-size:.86rem;resize:vertical;outline:none;transition:all .15s}
+.note textarea:hover{border-color:var(--bd2)}
+.note textarea:focus{border-color:var(--pr2);background:#fff;box-shadow:0 0 0 3px var(--prl)}
+.note textarea.has{background:#fffbeb}
+.icon-btn{background:none;border:0;border-radius:8px;width:32px;height:32px;cursor:pointer;opacity:.45;font-size:1rem}
+.icon-btn:hover{opacity:1;background:var(--badl)}
+.empty{text-align:center;padding:48px 16px;color:var(--mu)}
+.empty .e{font-size:2.4rem;margin-bottom:6px}
+
+.foot{color:var(--mu);font-size:.82rem;text-align:center;margin-top:6px}
+
+/* 提示訊息 */
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:10px 18px;border-radius:10px;font-size:.9rem;opacity:0;pointer-events:none;transition:all .25s;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:9}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 手機 */
+@media (max-width:820px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .top .in{padding-bottom:58px}
+  thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tbody tr{padding:12px 14px;border-bottom:1px solid var(--bd);position:relative}
+  td{border:0;padding:3px 0}
+  td[data-l]::before{content:attr(data-l);display:block;color:var(--mu);font-size:.75rem}
+  td.del{position:absolute;top:8px;right:8px;width:auto}
+  .why,.note{min-width:0}
+  .pv-i{grid-template-columns:1fr auto}
+  .pv-i .r{grid-column:1/3}
+}
 </style>
 </head>
 <body>
+<header class="top"><div class="in">
+  <div class="logo">💊</div>
+  <div>
+    <h1>藥品異常記錄單整理</h1>
+    <div class="sub">貼上資材部發文郵件，自動整理缺藥資訊與預計到貨時間</div>
+  </div>
+  <div class="sp"></div>
+  <button class="btn-w" id="btnXlsx">⬇ 匯出 Excel</button>
+</div></header>
+
 <div class="wrap">
-<h1>💊 藥品異常記錄單整理</h1>
-
-<div class="card">
-  <h2>① 貼上郵件內容</h2>
-  <div class="mu">可以一次貼上多封郵件。系統會依「記錄單編號」自動略過重複的單。資料只存在這台電腦的瀏覽器裡，不會上傳。</div>
-  <textarea id="src" placeholder="把一封或多封「藥品異常記錄單」郵件內文貼在這裡……"></textarea>
-  <div class="row">
-    <button class="pr" id="btnParse">解析</button>
-    <button id="btnClearSrc">清空</button>
+  <div class="stats">
+    <button class="stat" data-st=""><div class="ic ic-all">📋</div><div><div class="n" id="sAll">0</div><div class="l">全部記錄單</div></div></button>
+    <button class="stat" data-st="new"><div class="ic ic-new">🆕</div><div><div class="n" id="sNew">0</div><div class="l" id="sNewL">最新發文</div></div></button>
+    <button class="stat" data-st="soon"><div class="ic ic-soon">⏳</div><div><div class="n" id="sSoon">0</div><div class="l">7 天內到貨</div></div></button>
+    <button class="stat" data-st="late"><div class="ic ic-late">⚠️</div><div><div class="n" id="sLate">0</div><div class="l">已過預計到貨日</div></div></button>
   </div>
-  <div id="preview"></div>
-</div>
 
-<div class="card">
-  <h2>② 已整理的記錄單 <span class="mu" id="cnt"></span></h2>
-  <div class="row">
-    <input type="search" id="q" placeholder="搜尋物品碼、名稱、原因、備註…">
-    <select id="fDate"><option value="">全部發文日</option></select>
-    <button id="btnXlsx">匯出 Excel</button>
-    <button id="btnAll" class="del">全部清除</button>
-  </div>
-  <div class="tbl" style="margin-top:10px"><table>
-    <thead><tr>
-      <th data-k="date">發文日</th><th data-k="code">物品碼</th><th data-k="name">物品名稱</th>
-      <th data-k="reason">缺藥原因</th><th data-k="eta">可能到貨時間</th><th data-k="note">備註</th><th></th>
-    </tr></thead>
-    <tbody id="tb"></tbody>
-  </table></div>
+  <section class="card">
+    <div class="card-h">
+      <span class="step">1</span><h2>貼上郵件內容</h2><span class="sp"></span>
+      <button class="toggle" id="btnFold">收合 ▲</button>
+    </div>
+    <div class="card-b" id="pasteBody">
+      <div class="paste"><textarea id="src" placeholder="在網頁 Outlook 打開「藥品異常記錄單」郵件 → 全選內文複製 → 貼在這裡&#10;&#10;可以一次貼上多封郵件"></textarea></div>
+      <div class="hint"><span>✔ 依記錄單編號自動略過重複</span><span>✔ 民國日期自動轉換</span><span>🔒 資料只存在這台電腦，不會上傳</span></div>
+      <div class="actions">
+        <button class="btn pr" id="btnParse">✨ 解析郵件</button>
+        <button class="btn" id="btnClearSrc">清空</button>
+      </div>
+      <div id="preview"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h">
+      <span class="step">2</span><h2>缺藥記錄</h2><span class="badge" id="cnt">0 筆</span><span class="sp"></span>
+      <button class="btn ghost-bad" id="btnAll">清除全部</button>
+    </div>
+    <div class="tools">
+      <div class="search"><input type="search" id="q" placeholder="搜尋物品碼、名稱、原因、備註"></div>
+      <select id="fDate"><option value="">全部發文日</option></select>
+      <div class="chips" id="chips">
+        <button class="chip" data-st="">全部</button>
+        <button class="chip" data-st="late">已過到貨日</button>
+        <button class="chip" data-st="soon">7 天內</button>
+        <button class="chip" data-st="far">尚未到期</button>
+        <button class="chip" data-st="none">無到貨日</button>
+      </div>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr>
+        <th data-k="date">發文日</th><th data-k="code">物品碼</th><th data-k="name">物品名稱</th>
+        <th data-k="reason">缺藥原因</th><th data-k="eta">可能到貨時間</th><th data-k="note">備註</th><th></th>
+      </tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+  </section>
+  <div class="foot">資料儲存在本機瀏覽器，換電腦或清除瀏覽紀錄會消失，請定期匯出 Excel 備份。</div>
 </div>
-</div>
+<div class="toast" id="toast"></div>
 
 <script>
 (function(){
 const KEY = 'drugalert-v1';
 let rows = load();
 let pending = [];
-let sortKey = 'date', sortDir = -1;
+let sortKey = 'date', sortDir = -1, st = '';
 const $ = id => document.getElementById(id);
 
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){ return []; } }
 function save(){ localStorage.setItem(KEY, JSON.stringify(rows)); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+let tt;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200); }
 
 // 民國年 1151221 → 115/12/21；也接受 115/12/21、115.12.21
 function rocNorm(s){
@@ -123,65 +250,97 @@ function parse(text){
 }
 function keyOf(r){ return r.no || (r.code + '@' + r.date); }
 
-function etaTag(eta){
+function daysTo(eta){
   const d = rocToDate(eta);
-  if(!d) return '';
+  if(!d) return null;
   const t = new Date(); t.setHours(0,0,0,0);
-  const days = Math.round((d - t)/86400000);
-  if(days < 0) return '<span class="tag t-late">已過 '+(-days)+' 天</span>';
-  if(days <= 7) return '<span class="tag t-soon">'+(days?days+' 天後':'今天')+'</span>';
-  return '<span class="tag t-far">'+days+' 天後</span>';
+  return Math.round((d - t)/86400000);
 }
+function status(r){
+  const d = daysTo(r.eta);
+  return d == null ? 'none' : d < 0 ? 'late' : d <= 7 ? 'soon' : 'far';
+}
+function etaPill(eta){
+  const d = daysTo(eta);
+  if(d == null) return '';
+  if(d < 0) return '<span class="pill p-late">已過 '+(-d)+' 天</span>';
+  if(d <= 7) return '<span class="pill p-soon">'+(d?d+' 天後':'今天')+'</span>';
+  return '<span class="pill p-far">'+d+' 天後</span>';
+}
+function latestDate(){ return rows.reduce((a,r) => r.date > a ? r.date : a, ''); }
 
 function renderPreview(){
   const el = $('preview');
   if(!pending.length){ el.innerHTML = ''; return; }
   const have = new Set(rows.map(keyOf));
   const nNew = pending.filter(r => !have.has(keyOf(r))).length;
-  el.innerHTML = '<div class="msg">解析出 <b>'+pending.length+'</b> 筆，其中新的 <b>'+nNew+'</b> 筆。</div>'+
-    '<div class="tbl"><table><thead><tr><th>發文日</th><th>物品碼</th><th>物品名稱</th><th>缺藥原因</th><th>可能到貨時間</th></tr></thead><tbody>'+
-    pending.map(r => '<tr><td class="nw">'+esc(r.date)+(have.has(keyOf(r))?'<span class="tag t-dup">已存在</span>':'<span class="tag t-new">新</span>')+
-      '</td><td class="nw">'+esc(r.code)+'</td><td>'+esc(r.name)+'</td><td class="why">'+esc(r.reason)+'</td><td class="nw">'+esc(r.eta)+'</td></tr>').join('')+
-    '</tbody></table></div><div class="row"><button class="pr" id="btnAdd"'+(nNew?'':' disabled')+'>加入 '+nNew+' 筆</button></div>';
+  el.innerHTML = '<div class="pv"><div class="pv-h">🔎 解析出 <b>'+pending.length+'</b> 筆，新的 <b>'+nNew+'</b> 筆'+
+    (pending.length-nNew ? '，<span style="color:var(--mu)">'+(pending.length-nNew)+' 筆已存在</span>' : '')+'</div>'+
+    pending.map(r => { const dup = have.has(keyOf(r));
+      return '<div class="pv-i'+(dup?' dup':'')+'"><div><span class="code">'+esc(r.code)+'</span></div>'+
+        '<div class="nm">'+esc(r.name)+'</div><div>'+(dup?'<span class="pill p-dup">已存在</span>':'<span class="pill p-new">新</span>')+'</div>'+
+        '<div class="r">發文 '+esc(r.date)+'　·　預計到貨 '+esc(r.eta||'—')+'<br>'+esc(r.reason)+'</div></div>'; }).join('')+
+    '</div><div class="actions"><button class="btn pr" id="btnAdd"'+(nNew?'':' disabled')+'>＋ 加入 '+nNew+' 筆到記錄</button></div>';
   if(nNew) $('btnAdd').onclick = () => {
     const h = new Set(rows.map(keyOf));
     pending.forEach(r => { if(!h.has(keyOf(r))){ rows.push(r); h.add(keyOf(r)); } });
     save(); pending = []; $('src').value = ''; renderPreview(); render();
+    toast('✅ 已加入 '+nNew+' 筆');
   };
 }
 
 function filtered(){
-  const q = $('q').value.trim().toLowerCase(), fd = $('fDate').value;
+  const q = $('q').value.trim().toLowerCase(), fd = $('fDate').value, ld = latestDate();
   return rows.filter(r => (!fd || r.date === fd) &&
+    (!st || (st === 'new' ? r.date === ld : status(r) === st)) &&
     (!q || [r.code,r.name,r.reason,r.no,r.note].join(' ').toLowerCase().includes(q)))
     .sort((a,b) => (a[sortKey]||'').localeCompare(b[sortKey]||'', 'zh-Hant') * sortDir || keyOf(a).localeCompare(keyOf(b)));
 }
 
 function render(){
+  const ld = latestDate();
+  $('sAll').textContent = rows.length;
+  $('sNew').textContent = ld ? rows.filter(r => r.date === ld).length : 0;
+  $('sNewL').textContent = ld ? '最新發文（'+ld+'）' : '最新發文';
+  $('sSoon').textContent = rows.filter(r => status(r) === 'soon').length;
+  $('sLate').textContent = rows.filter(r => status(r) === 'late').length;
+  document.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === st && (b.classList.contains('chip') || st !== '')));
+
   const dates = [...new Set(rows.map(r => r.date))].sort().reverse();
   const cur = $('fDate').value;
   $('fDate').innerHTML = '<option value="">全部發文日</option>' + dates.map(d => '<option'+(d===cur?' selected':'')+'>'+esc(d)+'</option>').join('');
   const list = filtered();
-  $('cnt').textContent = '（共 '+rows.length+' 筆'+(list.length!==rows.length?'，顯示 '+list.length+' 筆':'')+'）';
+  $('cnt').textContent = (list.length !== rows.length ? list.length+' / ' : '') + rows.length + ' 筆';
   document.querySelectorAll('th[data-k]').forEach(th => {
-    th.textContent = th.textContent.replace(/ [▲▼]$/,'') + (th.dataset.k===sortKey ? (sortDir>0?' ▲':' ▼') : '');
+    th.innerHTML = th.textContent.replace(/ [▲▼]$/,'') + (th.dataset.k===sortKey ? ' <span class="ar">'+(sortDir>0?'▲':'▼')+'</span>' : '');
   });
-  $('tb').innerHTML = list.length ? list.map(r =>
-    '<tr><td class="nw">'+esc(r.date)+'</td><td class="nw">'+esc(r.code)+'</td><td>'+esc(r.name)+
-    '</td><td class="why">'+esc(r.reason)+'</td><td class="nw">'+esc(r.eta)+etaTag(r.eta)+
-    '</td><td class="note"><textarea rows="2" placeholder="輸入備註…" data-note="'+esc(keyOf(r))+'">'+esc(r.note||'')+'</textarea>'+
-    '</td><td><button class="del" data-key="'+esc(keyOf(r))+'">刪除</button></td></tr>').join('')
-    : '<tr><td colspan="7" class="mu">尚無資料</td></tr>';
+  $('tb').innerHTML = list.length ? list.map(r => { const s = status(r), k = esc(keyOf(r));
+    return '<tr class="'+s+'"><td class="nw" data-l="發文日">'+esc(r.date)+'</td>'+
+    '<td data-l="物品碼"><span class="code">'+esc(r.code)+'</span></td>'+
+    '<td data-l="物品名稱"><div class="nm">'+esc(r.name)+'</div>'+(r.no?'<div class="no">'+esc(r.no)+'</div>':'')+'</td>'+
+    '<td class="why" data-l="缺藥原因">'+esc(r.reason)+'</td>'+
+    '<td class="nw" data-l="可能到貨時間"><div class="eta">'+esc(r.eta||'—')+'</div>'+etaPill(r.eta)+'</td>'+
+    '<td class="note" data-l="備註"><textarea rows="1" placeholder="點此輸入備註…" class="'+(r.note?'has':'')+'" data-note="'+k+'">'+esc(r.note||'')+'</textarea></td>'+
+    '<td class="del"><button class="icon-btn" title="刪除" data-key="'+k+'">🗑</button></td></tr>'; }).join('')
+    : '<tr><td colspan="7"><div class="empty"><div class="e">'+(rows.length?'🔍':'📭')+'</div>'+
+      (rows.length?'沒有符合條件的記錄單':'還沒有資料，請先在上方貼上郵件內容')+'</div></td></tr>';
 }
 
 $('btnParse').onclick = () => {
   pending = parse($('src').value);
-  if(!pending.length){ $('preview').innerHTML = '<div class="msg err">找不到記錄單內容，請確認貼上的是郵件內文（含「(1)單別」等欄位）。</div>'; return; }
+  if(!pending.length){ $('preview').innerHTML = '<div class="err">找不到記錄單內容，請確認貼上的是郵件內文（含「(1)單別」等編號欄位）。</div>'; return; }
   renderPreview();
 };
 $('btnClearSrc').onclick = () => { $('src').value=''; pending=[]; renderPreview(); };
+$('btnFold').onclick = () => {
+  const b = $('pasteBody'), hide = b.style.display !== 'none';
+  b.style.display = hide ? 'none' : ''; $('btnFold').textContent = hide ? '展開 ▼' : '收合 ▲';
+};
 $('q').oninput = render;
 $('fDate').onchange = render;
+document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
+  st = (b.classList.contains('stat') && st === b.dataset.st) ? '' : b.dataset.st; render();
+});
 document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
   if(sortKey === th.dataset.k) sortDir = -sortDir; else { sortKey = th.dataset.k; sortDir = 1; }
   render();
@@ -190,21 +349,21 @@ $('tb').oninput = e => {
   const k = e.target.dataset && e.target.dataset.note;
   if(k == null) return;
   const r = rows.find(x => keyOf(x) === k);
-  if(r){ r.note = e.target.value; save(); }
+  if(r){ r.note = e.target.value; save(); e.target.classList.toggle('has', !!r.note); }
 };
 $('tb').onclick = e => {
   const k = e.target.dataset && e.target.dataset.key;
   if(!k) return;
   if(!confirm('確定刪除這筆記錄單？')) return;
-  rows = rows.filter(r => keyOf(r) !== k); save(); render(); renderPreview();
+  rows = rows.filter(r => keyOf(r) !== k); save(); render(); renderPreview(); toast('🗑 已刪除');
 };
 $('btnAll').onclick = () => {
   if(!rows.length || !confirm('確定清除全部 '+rows.length+' 筆資料？建議先匯出 Excel 備份。')) return;
-  rows = []; save(); render(); renderPreview();
+  rows = []; save(); render(); renderPreview(); toast('已清除全部資料');
 };
 $('btnXlsx').onclick = () => {
   const list = filtered();
-  if(!list.length){ alert('沒有可匯出的資料'); return; }
+  if(!list.length){ toast('沒有可匯出的資料'); return; }
   const aoa = [['發文日','物品碼','物品名稱','缺藥原因','可能到貨時間','備註']].concat(list.map(r => [r.date,r.code,r.name,r.reason,r.eta,r.note||'']));
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols'] = [{wch:11},{wch:12},{wch:36},{wch:60},{wch:13},{wch:30}];
@@ -212,6 +371,7 @@ $('btnXlsx').onclick = () => {
   XLSX.utils.book_append_sheet(wb, ws, '藥品異常');
   const t = new Date();
   XLSX.writeFile(wb, '藥品異常記錄單_'+(t.getFullYear()-1911)+String(t.getMonth()+1).padStart(2,'0')+String(t.getDate()).padStart(2,'0')+'.xlsx');
+  toast('⬇ 已匯出 '+list.length+' 筆');
 };
 render();
 })();
