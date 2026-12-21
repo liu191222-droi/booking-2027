@@ -27,6 +27,8 @@ th,td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:left;vertical
 th{background:#f9fafb;white-space:nowrap;cursor:pointer;user-select:none}
 td.nw{white-space:nowrap}
 td.why{min-width:260px}
+td.note{min-width:180px}
+td.note textarea{min-height:0;height:auto;padding:4px 6px;font-size:.88rem;resize:vertical}
 .tag{display:inline-block;padding:0 6px;border-radius:6px;font-size:.8rem;margin-left:4px}
 .t-new{background:#dbeafe;color:#1d4ed8}
 .t-dup{background:#f3f4f6;color:var(--mu)}
@@ -55,7 +57,7 @@ td.why{min-width:260px}
 <div class="card">
   <h2>② 已整理的記錄單 <span class="mu" id="cnt"></span></h2>
   <div class="row">
-    <input type="search" id="q" placeholder="搜尋物品碼、名稱、原因…">
+    <input type="search" id="q" placeholder="搜尋物品碼、名稱、原因、備註…">
     <select id="fDate"><option value="">全部發文日</option></select>
     <button id="btnXlsx">匯出 Excel</button>
     <button id="btnAll" class="del">全部清除</button>
@@ -63,7 +65,7 @@ td.why{min-width:260px}
   <div class="tbl" style="margin-top:10px"><table>
     <thead><tr>
       <th data-k="date">發文日</th><th data-k="code">物品碼</th><th data-k="name">物品名稱</th>
-      <th data-k="reason">缺藥原因</th><th data-k="eta">可能到貨時間</th><th></th>
+      <th data-k="reason">缺藥原因</th><th data-k="eta">可能到貨時間</th><th data-k="note">備註</th><th></th>
     </tr></thead>
     <tbody id="tb"></tbody>
   </table></div>
@@ -151,7 +153,7 @@ function renderPreview(){
 function filtered(){
   const q = $('q').value.trim().toLowerCase(), fd = $('fDate').value;
   return rows.filter(r => (!fd || r.date === fd) &&
-    (!q || [r.code,r.name,r.reason,r.no].join(' ').toLowerCase().includes(q)))
+    (!q || [r.code,r.name,r.reason,r.no,r.note].join(' ').toLowerCase().includes(q)))
     .sort((a,b) => (a[sortKey]||'').localeCompare(b[sortKey]||'', 'zh-Hant') * sortDir || keyOf(a).localeCompare(keyOf(b)));
 }
 
@@ -167,8 +169,9 @@ function render(){
   $('tb').innerHTML = list.length ? list.map(r =>
     '<tr><td class="nw">'+esc(r.date)+'</td><td class="nw">'+esc(r.code)+'</td><td>'+esc(r.name)+
     '</td><td class="why">'+esc(r.reason)+'</td><td class="nw">'+esc(r.eta)+etaTag(r.eta)+
+    '</td><td class="note"><textarea rows="2" placeholder="輸入備註…" data-note="'+esc(keyOf(r))+'">'+esc(r.note||'')+'</textarea>'+
     '</td><td><button class="del" data-key="'+esc(keyOf(r))+'">刪除</button></td></tr>').join('')
-    : '<tr><td colspan="6" class="mu">尚無資料</td></tr>';
+    : '<tr><td colspan="7" class="mu">尚無資料</td></tr>';
 }
 
 $('btnParse').onclick = () => {
@@ -183,6 +186,12 @@ document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
   if(sortKey === th.dataset.k) sortDir = -sortDir; else { sortKey = th.dataset.k; sortDir = 1; }
   render();
 });
+$('tb').oninput = e => {
+  const k = e.target.dataset && e.target.dataset.note;
+  if(k == null) return;
+  const r = rows.find(x => keyOf(x) === k);
+  if(r){ r.note = e.target.value; save(); }
+};
 $('tb').onclick = e => {
   const k = e.target.dataset && e.target.dataset.key;
   if(!k) return;
@@ -196,9 +205,9 @@ $('btnAll').onclick = () => {
 $('btnXlsx').onclick = () => {
   const list = filtered();
   if(!list.length){ alert('沒有可匯出的資料'); return; }
-  const aoa = [['發文日','物品碼','物品名稱','缺藥原因','可能到貨時間']].concat(list.map(r => [r.date,r.code,r.name,r.reason,r.eta]));
+  const aoa = [['發文日','物品碼','物品名稱','缺藥原因','可能到貨時間','備註']].concat(list.map(r => [r.date,r.code,r.name,r.reason,r.eta,r.note||'']));
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = [{wch:11},{wch:12},{wch:36},{wch:60},{wch:13}];
+  ws['!cols'] = [{wch:11},{wch:12},{wch:36},{wch:60},{wch:13},{wch:30}];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, '藥品異常');
   const t = new Date();
