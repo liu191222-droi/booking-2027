@@ -138,7 +138,7 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
 .p-far{background:var(--mint);color:#fff} .p-new{background:var(--sky);color:#fff} .p-dup{background:#eee;color:var(--mu)}
 .p-late::before{content:"⚠ "} .p-soon::before{content:"⏰ "} .p-far::before{content:"🌊 "}
 .note{min-width:190px}
-.note textarea{width:100%;min-height:38px;padding:6px 10px;border:2px dashed var(--bd2);border-radius:12px;background:#f9fcfe;font-size:.86rem;resize:vertical;outline:none}
+.note textarea{width:100%;min-height:38px;padding:6px 10px;border:2px dashed var(--bd2);border-radius:12px;background:#f9fcfe;font-size:.86rem;line-height:1.5;resize:none;overflow:hidden;outline:none;font-family:inherit}
 .note textarea:focus{border:2px solid var(--pk);background:#fff;box-shadow:0 0 0 3px var(--pkl)}
 .note textarea.has{background:var(--yll);border:2px solid var(--yl)}
 .icon-btn{background:#fff;border:2px solid transparent;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:1rem;opacity:.55}
@@ -769,7 +769,12 @@ function render(){
     '<td class="del"><button class="icon-btn ed" title="修改" data-edit="'+k+'">✏️</button><button class="icon-btn" title="刪除" data-key="'+k+'">🗑</button></td></tr>'; }).join('')
     : '<tr><td colspan="7"><div class="empty"><div class="e">'+(rows.length?'🔍':'📭')+'</div>'+
       (rows.length?'沒有符合條件的記錄單':'還沒有資料，請在下方貼上郵件內容')+'</div></td></tr>';
+  fitNotes();
 }
+// 備註欄高度跟著內容自動長高
+function fitTa(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 4) + 'px'; }
+function fitNotes(){ requestAnimationFrame(() => document.querySelectorAll('#tb textarea[data-note]').forEach(fitTa)); }
+window.addEventListener('resize', fitNotes);
 
 $('btnParse').onclick = () => {
   pending = parse($('src').value);
@@ -794,6 +799,7 @@ $('tb').oninput = e => {
   const k = e.target.dataset && e.target.dataset.note;
   if(k == null) return;
   const r = rows.find(x => keyOf(x) === k);
+  fitTa(e.target);
   if(r){ r.note = e.target.value; save(); e.target.classList.toggle('has', !!r.note); }
 };
 $('tb').onclick = e => {
