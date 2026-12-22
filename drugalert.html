@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>/* 先套用上次選的版本，避免畫面閃一下 */
+(function(){ let v; try{ v = localStorage.getItem('drugalert-look'); }catch(e){} const q = (location.search.match(/look=(real|anime)/)||[])[1]; document.documentElement.dataset.look = (q || v) === 'real' ? 'real' : 'anime'; })();</script>
 <style>
 :root{
   --ink:#1d3a5c;--tx:#1d3a5c;--tx2:#46607e;--mu:#7d90a6;--bd:#dbe8f1;--bd2:#c3d7e6;
@@ -140,7 +142,7 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
 .note{min-width:260px}
 .nt{color:var(--tx2);white-space:pre-wrap;cursor:pointer;border-radius:8px;padding:2px 4px;margin:-2px -4px}
 .nt:hover{background:var(--skyl)}
-.nt.empty{color:var(--mu);opacity:.6;font-size:.85rem}
+.nt.empty{padding:2px 4px;text-align:left;font-weight:400;color:var(--mu);opacity:.6;font-size:.85rem}
 .note textarea{width:100%;min-height:38px;padding:6px 10px;border:2px dashed var(--bd2);border-radius:12px;background:#f9fcfe;font-size:.86rem;line-height:1.5;resize:none;overflow:hidden;outline:none;font-family:inherit}
 .note textarea:focus{border:2px solid var(--pk);background:#fff;box-shadow:0 0 0 3px var(--pkl)}
 .note textarea.has{background:var(--yll);border:2px solid var(--yl)}
@@ -288,9 +290,71 @@ td.del{white-space:nowrap}
   .pv-i{grid-template-columns:1fr auto}
   .pv-i .r{grid-column:1/3}
 }
+/* ===== 真實版：實景照片當背景，記錄單改成透出風景的霧面玻璃 =====
+   照片在 drugalert-bg/，依時間與天氣切換；黃昏和夜晚改用深色玻璃配淺色字 */
+.photo{display:none}
+.look{display:flex;gap:4px;border:0;margin:0;padding:4px;border-radius:14px;background:rgba(255,255,255,.28)}
+.look label{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:10px;font-weight:800;font-size:.9rem;cursor:pointer;white-space:nowrap}
+.look input{appearance:none;width:18px;height:18px;margin:0;border:2px solid currentColor;border-radius:5px;display:grid;place-items:center;cursor:pointer}
+.look input:checked::after{content:"✓";font-size:14px;line-height:1;font-weight:900}
+.look label:has(input:checked){background:#fff;color:var(--pkd)}
+.look input:focus-visible{outline:3px solid #ffcf5a;outline-offset:2px}
+.credit{display:none}
+[data-look=real]{
+  --ink:#16232f;--tx:#16232f;--tx2:#33475a;--mu:#5a6b7b;--bd:rgba(30,55,80,.14);--bd2:rgba(30,55,80,.24);
+  --pk:#1f6796;--pkd:#17527a;--pkl:rgba(31,103,150,.16);--sky:#4d8fb5;--skyl:rgba(70,130,170,.16);--yl:#d9a02f;--yll:rgba(236,188,84,.32);--mint:#3f8f6a;--bad:#c2402f;--badl:rgba(194,64,47,.14);
+  --glass:rgba(248,251,253,.74);--field:rgba(255,255,255,.62);--head:rgba(238,244,248,.9);--solid:#f6f9fb;--edge:rgba(255,255,255,.65);--r:14px;--sh:0 12px 34px rgba(12,28,44,.22);--ph:#7f9db3;color-scheme:light}
+[data-look=real][data-scene=dusk],[data-look=real][data-scene=night]{
+  --ink:#fbf4ea;--tx:#fbf4ea;--tx2:#e4d6c6;--mu:#c3b2a0;--bd:rgba(255,236,214,.16);--bd2:rgba(255,236,214,.28);
+  --pk:#e0913f;--pkd:#f6c98c;--pkl:rgba(240,170,90,.22);--sky:#e2b27a;--skyl:rgba(255,214,160,.14);--yl:#f0c05a;--yll:rgba(240,192,90,.24);--mint:#4f9c78;--bad:#e2674f;--badl:rgba(226,103,79,.24);
+  --glass:rgba(44,28,20,.66);--field:rgba(255,240,222,.1);--head:rgba(58,38,27,.94);--solid:#3a281e;--edge:rgba(255,226,190,.24);--ph:#5a3c28;color-scheme:dark}
+[data-look=real][data-scene=night]{
+  --ink:#eef4fb;--tx:#eef4fb;--tx2:#c6d4e4;--mu:#9fb2c7;--bd:rgba(200,222,246,.14);--bd2:rgba(200,222,246,.26);
+  --pk:#2f7fb8;--pkd:#a5d3f2;--pkl:rgba(90,160,215,.24);--sky:#76b4dc;--skyl:rgba(140,190,230,.14);
+  --glass:rgba(12,22,38,.68);--field:rgba(214,232,250,.09);--head:rgba(20,33,53,.95);--solid:#16243a;--edge:rgba(190,216,244,.2);--ph:#0d1a2c}
+[data-look=real] body{background:var(--ph);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+[data-look=real] .photo{display:block;position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--ph) center/cover no-repeat}
+[data-look=real] .photo::after{content:"";position:absolute;inset:0 0 auto;height:230px;background:linear-gradient(180deg,rgba(8,20,32,.5),transparent)}
+[data-look=real][data-scene=day] .photo{background-image:url(drugalert-bg/day.webp);background-position:50% 22%}
+[data-look=real][data-scene=dusk] .photo{background-image:url(drugalert-bg/dusk.webp);background-position:50% 45%}
+[data-look=real][data-scene=night] .photo{background-image:url(drugalert-bg/night.webp);background-position:50% 60%}
+[data-look=real][data-scene=wet] .photo{background-image:url(drugalert-bg/wet.webp);background-position:50% 70%}
+[data-look=real] :is(.scene,.sakura,.waves,.gulls,.mascot,.top h1 small,.stat .ic,.stat.on::after){display:none!important}
+[data-look=real] .top{background:none!important;overflow:visible}
+[data-look=real] .top .in{padding:26px 20px 82px}
+[data-look=real] .top h1{font-weight:700;letter-spacing:.06em;text-shadow:0 1px 3px rgba(0,0,0,.55),0 4px 22px rgba(0,0,0,.45)}
+[data-look=real] .bubble{background:none;color:#fff;box-shadow:none;padding:0;margin-top:4px;font-weight:500;text-shadow:0 1px 3px rgba(0,0,0,.7),0 0 14px rgba(0,0,0,.45)}
+[data-look=real] .bubble::before,[data-look=real] .bubble::after{display:none}
+[data-look=real] .wx{color:#fff;border-top-color:rgba(255,255,255,.4);font-weight:500}[data-look=real] .wx .sep{color:#fff}
+[data-look=real] :is(.stat,.card,.foot,.look,.top .btn-w){background:var(--glass);border:1px solid var(--edge);color:var(--tx);backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);box-shadow:var(--sh)}
+[data-look=real] .top .btn-w{font-weight:700;border-radius:10px}[data-look=real] .btn-w:hover{transform:none;filter:brightness(1.08)}
+[data-look=real] .look{border-radius:12px}[data-look=real] .look label{color:var(--tx);font-weight:700}[data-look=real] .look label:has(input:checked){background:var(--pk);color:#fff}
+[data-look=real] .wrap .stat{padding:14px 20px;border-left:4px solid var(--c,var(--sky))}[data-look=real] .stat[data-st=soon]{--c:var(--yl)}[data-look=real] .stat[data-st=late]{--c:var(--bad)}[data-look=real] .stat[data-st=new]{--c:var(--mint)}
+[data-look=real] .stat .n{font-weight:600;font-size:2rem;font-variant-numeric:tabular-nums}[data-look=real] .stat .l{font-weight:600}
+[data-look=real] .stat:hover{transform:none;filter:brightness(1.06)}[data-look=real] .stat.on{background:var(--glass);box-shadow:var(--sh),inset 0 0 0 2px var(--c,var(--sky))}
+[data-look=real] .card-h{background:none;border-bottom:1px solid var(--bd)}[data-look=real] .card-h h2{font-weight:700}
+[data-look=real] .tools{background:none;border-bottom:1px solid var(--bd)}
+[data-look=real] :is(.toggle,.chip,.btn,select,.search input,.paste textarea,.fg input,.fg textarea,.note textarea,.icon-btn){background:var(--field);border-width:1px;border-color:var(--bd2);color:var(--tx)}
+[data-look=real] .icon-btn{border-color:transparent;background:none;opacity:.75}
+[data-look=real] :is(.paste textarea,.note textarea){border-style:solid}[data-look=real] ::placeholder{color:var(--mu);opacity:1}
+[data-look=real] select option{background:var(--solid);color:var(--tx)}
+[data-look=real] .btn{box-shadow:none;border-radius:10px;font-weight:700}[data-look=real] .btn:hover{transform:none;filter:brightness(1.1)}
+[data-look=real] :is(.btn.pr,.chip.on){background:var(--pk);border-color:var(--pk);color:#fff}[data-look=real] .btn.ghost-bad{color:var(--bad)}
+[data-look=real] th{background:var(--head);border-bottom:1px solid var(--bd2);font-weight:700}[data-look=real] th:hover{background:var(--head);color:var(--pkd)}
+[data-look=real] td{border-bottom:1px solid var(--bd)}[data-look=real] tbody tr:hover{background:var(--skyl)}
+[data-look=real] .code{border-width:1px}[data-look=real] .pv{border-width:1px}
+[data-look=real] .p-dup{background:var(--skyl)}[data-look=real] .p-soon{color:#2a2008}[data-look=real] .p-far::before{content:""}
+[data-look=real] .dlg,[data-look=real] .toast{background:var(--solid);color:var(--tx);border:1px solid var(--edge)}
+[data-look=real][data-scene=dusk] :is(.err,.btn.ghost-bad),[data-look=real][data-scene=night] :is(.err,.btn.ghost-bad){color:#ffb3a3}
+[data-look=real][data-scene=dusk] .btn.pr,[data-look=real][data-scene=dusk] .chip.on,[data-look=real][data-scene=dusk] .look label:has(input:checked){color:#24140a}
+[data-look=real] .credit{display:block;width:fit-content;max-width:100%;margin:10px auto 0;font-size:.74rem;color:#fff;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.6)}
+.credit a{color:inherit}.credit span{display:none}
+[data-scene=day] .credit .d,[data-scene=dusk] .credit .u,[data-scene=night] .credit .n,[data-scene=wet] .credit .w{display:inline}
+@media (max-width:820px){[data-look=real] .top .in{padding-bottom:64px}[data-look=real] tbody tr{border-bottom:1px solid var(--bd2)}[data-look=real] td{border:0}}
 </style>
 </head>
 <body>
+<div class="photo" aria-hidden="true"></div>
 <div class="sakura" id="sakura"></div>
 <!-- 兩側風景開始：鎌倉海邊全景（由 scene 產生器輸出；依時間切換白天／黃昏／夜晚，下雨天會下雨） -->
 <div class="scene" id="scene" aria-hidden="true"><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gMoto" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd6cf"/><stop offset="1" stop-color="#3aa7a5"/></linearGradient><linearGradient id="gCar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd970"/><stop offset="1" stop-color="#f0a93a"/></linearGradient><linearGradient id="gTr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#efe3c4"/></linearGradient><linearGradient id="gTr2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9670"/><stop offset="1" stop-color="#256849"/></linearGradient></defs></svg>
@@ -446,6 +510,7 @@ td.del{white-space:nowrap}
     <div class="bubble"><span id="say">把郵件貼給我，我來幫你整理！</span><div class="wx" id="wx" hidden></div></div>
   </div>
   <div class="sp"></div>
+  <fieldset class="look" aria-label="畫面風格"><label><input type="radio" name="look" value="anime">動漫版</label><label><input type="radio" name="look" value="real">真實版</label></fieldset>
   <button class="btn-w" id="btnImp" title="匯入 Power Automate 產生的 Excel，或之前匯出的備份">📂 匯入 Excel</button><input type="file" id="fImp" accept=".xlsx,.xls,.csv" hidden>
   <button class="btn-w" id="btnXlsx">⬇ 匯出 Excel</button>
 </div></header>
@@ -516,6 +581,7 @@ td.del{white-space:nowrap}
     </div>
   </section>
   <div class="foot">資料儲存在本機瀏覽器，換電腦或清除瀏覽紀錄會消失，請定期匯出 Excel 備份。</div>
+  <div class="credit"><span class="d">湘南海岸與富士山：<a href="https://www.flickr.com/photos/tolokyo/15542718693" target="_blank" rel="noopener">Philip Cotsford</a></span><span class="u">夕陽下的富士山：<a href="https://www.flickr.com/photos/tonko43/5288781171" target="_blank" rel="noopener">tonko43</a></span><span class="n">橫濱港夜景：<a href="https://www.flickr.com/photos/sermarr/14273369683" target="_blank" rel="noopener">er Guiri</a></span><span class="w">鎌倉江之電平交道：<a href="https://www.flickr.com/photos/kuruman/207107040" target="_blank" rel="noopener">Kuruman</a></span>　<a href="https://creativecommons.org/licenses/by/2.0/deed.zh_TW" target="_blank" rel="noopener">CC BY 2.0</a>，照片經過放大與裁切</div>
 </div>
 <div class="toast" id="toast"></div>
 <div class="mask" id="dlgMask"><div class="dlg" role="dialog" aria-modal="true">
@@ -832,6 +898,11 @@ function setScene(){
   el.classList.toggle('wet', wet);
 }
 setScene(); setInterval(setScene, 60000);
+// ===== 動漫版／真實版切換，記住上次的選擇 =====
+document.querySelectorAll('input[name=look]').forEach(r => {
+  r.checked = r.value === document.documentElement.dataset.look;
+  r.addEventListener('change', () => { document.documentElement.dataset.look = r.value; try{ localStorage.setItem('drugalert-look', r.value); }catch(e){} });
+});
 // 跑者前進速度固定，和腳步對得上，不會因螢幕寬度不同而滑步
 function paceRunner(){ const r = document.querySelector('.a-ru'); if(r) r.style.animationDuration = ((window.innerWidth + 428) / (.78 * 171.9)).toFixed(2) + 's'; }
 paceRunner(); window.addEventListener('resize', paceRunner);
