@@ -891,7 +891,7 @@ $('dlgSave').onclick = () => {
 // ===== 兩側風景：依時間切換白天／黃昏／夜晚；網址加 ?scene=dusk 或 night、wet 可預覽 =====
 function setScene(){
   const el = $('scene'), q = (location.search.match(/scene=(day|dusk|night|wet)/)||[])[1], h = new Date().getHours() + new Date().getMinutes()/60;
-  const t = q || (h >= 5.5 && h < 16.5 ? 'day' : h >= 16.5 && h < 18.25 ? 'dusk' : 'night');
+  const t = q || (h >= 5.5 && h < 16.5 ? 'day' : h >= 16.5 && h < 17 ? 'dusk' : 'night');
   el.classList.toggle('dusk', t === 'dusk'); el.classList.toggle('night', t === 'night');
   const wet = q ? q === 'wet' : wxWet && t === 'day';
   document.documentElement.dataset.scene = wet ? 'wet' : t;
