@@ -156,7 +156,7 @@ table.plan th.hol{background:#e53935;color:#fff}table.plan td.hol{background:#f8
 .cellbtn.bys{box-shadow:inset 0 0 0 2px #e53935}.cellbtn.bym{background:#fff4cc;box-shadow:inset 0 0 0 2px #e0b000}.cellbtn.bym:hover{background:#ffe9a3}.cellbtn.bym{position:relative;padding-top:9px;height:44px}.cellbtn.bym::after{content:'主管';position:absolute;top:1px;left:2px;font-size:9px;line-height:1;color:#8a6a00;font-weight:700}
 .chip.R,.chip.OFF{background:var(--sun-soft);color:var(--sun);font-weight:700}
 .chip.OFF.auto{background:transparent;border:1px dashed var(--sun);font-weight:500}
-.chip.F{background:var(--sat-soft);color:var(--ok);font-weight:700}
+.chip.F{background:var(--sat-soft);color:var(--ok);font-weight:700}.chip.tr{display:block;margin-top:2px;background:#fff4e5;color:#9a4d00;box-shadow:inset 0 0 0 1px #f0b46a;font-weight:700}
 .chip .h{font-family:var(--f-num);opacity:.75}
 @media (max-width:560px){.day{min-height:62px;padding:4px}.chip{font-size:11px;padding:2px 3px}.chip .t{display:none}}
 
@@ -315,11 +315,19 @@ function isBefore(st,d){ // hours paid at pre-license rate?
   if(st.lic==='date'&&st.licDate){return S.ym+'-'+String(d).padStart(2,'0')<st.licDate}
   return false;
 }
+/* 醫院規定的課程：兼職人員在預約系統報名後，顯示在「我的班表」並計入時數（CPR 4h、生日體檢 3h、病安 1h） */
+const TRH={'CPR':4,'生日體檢':3,'病安':1};
+const trKey=t=>String(t||'').split(/[:：]/)[0].trim();
+function trains(st){if(!st)return [];const L=HOST&&HOST.bookings?HOST.bookings():[];
+  return (L||[]).filter(b=>String(b.code)===String(st.code)&&String(b.date||'').startsWith(S.ym+'-')&&TRH[trKey(b.type)]).map(b=>({d:+String(b.date).slice(8,10),type:trKey(b.type),h:TRH[trKey(b.type)],slot:b.slot||''})).sort((a,b)=>a.d-b.d)}
+const trH=(st,d)=>trains(st).filter(x=>x.d===d).reduce((a,x)=>a+x.h,0);
+const trTot=st=>trains(st).reduce((a,x)=>a+x.h,0);
 function totals(st){
-  let before=0,after=0,R=0,F=0;
+  let before=0,after=0,R=0,F=0,T=0;
+  trains(st).forEach(x=>{T+=x.h;isBefore(st,x.d)?before+=x.h:after+=x.h});
   for(let d=1;d<=dim(S.ym);d++){const e=entry(st.id,d);if(!e)continue;
     if(e.t==='w'){isBefore(st,d)?before+=e.h:after+=e.h}else if(e.t==='R'||e.t==='OFF')R++;else if(e.t==='F')F++;}
-  const c=cfg();return{before,after,hours:before+after,amount:before*c.rateBefore+after*c.rateAfter,R,F};
+  const c=cfg();return{before,after,hours:before+after,amount:before*c.rateBefore+after*c.rateAfter,R,F,T};
 }
 function shiftEntry(sh){return{t:'w',s:sh.id,code:sh.code,nm:sh.name,st:sh.start,en:sh.end,h:hrs(sh.start,sh.end,sh.brk)}}
 
@@ -452,7 +460,7 @@ async function flushDraft(status){
   const ok=await saveDays(sid,draftPatch(),status);if(ok)S.draft=null;render();return ok;
 }
 const cap=()=>Number(cfg().monthCap)||0;
-function hoursWith(st,patch){let h=0;for(let d=1;d<=dim(S.ym);d++){const k='d'+d,e=k in patch?patch[k]:entry(st.id,d);if(e&&e.t==='w')h+=e.h}return Math.round(h*100)/100}
+function hoursWith(st,patch){let h=0;for(let d=1;d<=dim(S.ym);d++){const k='d'+d,e=k in patch?patch[k]:entry(st.id,d);if(e&&e.t==='w')h+=e.h}h+=trTot(st);return Math.round(h*100)/100}
 // When scheduled hours reach the monthly cap, every empty weekday becomes OFF (marked auto);
 // if hours drop below the cap again, those auto OFFs are removed.
 function autoOffPatch(st,patch){
@@ -478,7 +486,7 @@ function viewMine(){
   let h=`<section class="panel"><div class="me">${S.admin?`<label class="f">我是（主管可切換人員）
     <select id="meSel"><option value="">選擇人員</option>${list.map(s=>`<option value="${s.id}" ${s.id===S.me?'selected':''}>${esc(s.code)}　${esc(s.name)}</option>`).join('')}</select></label>`:`<div><span class="muted small">我是</span><div style="font-size:18px;font-weight:700">${esc(me.code)}　${esc(me.name)}</div></div>`}`;
   if(me){const t=totals(me),doc=S.sched[me.id],c=cap(),pct=c?Math.min(100,t.hours/c*100):0;
-    h+=`<div class="stat"><span style="font-size:18px;font-weight:700;color:var(--ink)">${roc(S.ym)}排班時數</span><b class="num">${fmtH(t.hours)}${c?`<span class="capof"> / ${c}</span>`:''}</b><span class="small muted">OFF ${t.R} 天</span></div></div>
+    h+=`<div class="stat"><span style="font-size:18px;font-weight:700;color:var(--ink)">${roc(S.ym)}排班時數</span><b class="num">${fmtH(t.hours)}${c?`<span class="capof"> / ${c}</span>`:''}</b><span class="small muted">OFF ${t.R} 天${t.T?`　含課程 ${fmtH(t.T)}h`:''}</span></div></div>
     ${c?`<div class="capbar ${t.hours>=c?'full':''}" role="progressbar" aria-valuemin="0" aria-valuemax="${c}" aria-valuenow="${t.hours}"><span style="width:${pct}%"></span></div>`:''}
     <div class="row">${statusPill(doc)}${hasDraft(me.id)?'<span class="pill draft">有未暫存的變更</span>':''}</div>
     <div class="row"><button class="btn" data-act="gom" data-k="-1">‹ ${roc(addYm(S.ym,-1))}</button><button class="btn primary" disabled style="opacity:1;cursor:default">${roc(S.ym)}</button><button class="btn" data-act="gom" data-k="1">${roc(addYm(S.ym,1))} ›</button></div>`;
@@ -506,7 +514,8 @@ const nextYm=()=>{const d=new Date(now.getFullYear(),now.getMonth()+1,1);return 
 function monthListHtml(me){const n=dim(S.ym),M=ymParts(S.ym).m,rows=[];
   for(let d=1;d<=n;d++){const e=entry(me.id,d);if(!e)continue;const w=dow(S.ym,d);
     rows.push(`<tr><td class="num">${M}/${d}（${WD[w]}）</td><td>${e.t==='w'?esc(shiftName(e,me.id)):e.t==='OFF'?'OFF 排休':esc(e.t)}</td><td class="num">${e.t==='w'?e.st+'–'+e.en:''}</td><td class="num">${e.t==='w'?fmtH(e.h)+' h':''}</td><td>${e.by==='m'?'<b style="color:#b58900">主管</b>':e.auto?'<span class="muted">系統自動</span>':'自己'}</td></tr>`)}
-  return `<section class="panel"><h2>${roc(S.ym)}排班明細<small>共 ${rows.length} 天有排班或排休</small></h2>${rows.length?`<div class="tbl"><table><thead><tr><th>日期</th><th>班別</th><th>時間</th><th>時數</th><th>排班人</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<div class="empty">這個月還沒有排班。</div>'}</section>`}
+  const TR=trains(me);TR.forEach(x=>rows.push(`<tr class="trrow"><td class="num">${M}/${x.d}（${WD[dow(S.ym,x.d)]}）</td><td>🎓 ${esc(x.type)}</td><td class="num">${esc(x.slot)}</td><td class="num">${x.h} h</td><td class="muted">預約系統</td></tr>`));
+  return `<section class="panel"><h2>${roc(S.ym)}排班明細<small>共 ${rows.length-TR.length} 天有排班或排休${TR.length?`，${TR.length} 堂課程（計入時數）`:''}</small></h2>${rows.length?`<div class="tbl"><table><thead><tr><th>日期</th><th>班別</th><th>時間</th><th>時數</th><th>排班人</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<div class="empty">這個月還沒有排班。</div>'}</section>`}
 function subHist(sid){if(S.demo||!S.db||!sid||S.histSid===sid)return;if(S.unsubHist)S.unsubHist();S.histSid=sid;S.hist=[];
   S.unsubHist=S.db.collection('sched').where('staffId','==',sid).onSnapshot(q=>{S.hist=q.docs.map(d=>d.data());render()},()=>{})}
 function histHtml(me){subHist(me.id);
@@ -559,7 +568,7 @@ function calendarHtml(me,ro){
     const nowk=!dayOpen(d),live=!ro&&!nowk;
     const ho=isHolOff(d)?holOf(d):null;
     h+=`<div class="day ${w===0?'sun':w===6?'sat':''} ${nowk?'nowk':''} ${ho?'hol':''} ${live?'live':''} ${S.anchor&&S.anchor.sid===me.id&&S.anchor.d===d?'anchor':''} ${S.ym===todayYm&&d===now.getDate()?'today':''}" ${live?`data-act="day" data-d="${d}" role="button" tabindex="0"`:''} aria-label="${d}日">
-      <span class="dn">${d}</span>${ho?`<span class="hn">${esc(ho.n)}<br>醫院公休</span>`:''}${chipHtml(e,mine,me.id)}${live&&e&&mine?`<button class="x" data-act="rmday" data-d="${d}" aria-label="刪除${d}日">✕</button>`:''}</div>`;}
+      <span class="dn">${d}</span>${ho?`<span class="hn">${esc(ho.n)}<br>醫院公休</span>`:''}${chipHtml(e,mine,me.id)}${trains(me).filter(x=>x.d===d).map(x=>`<span class="chip tr" title="預約系統報名：${esc(x.type)}${x.slot?' '+esc(x.slot):''}（計入 ${x.h} 小時）">🎓 ${esc(x.type)} ${x.h}h</span>`).join('')}${live&&e&&mine?`<button class="x" data-act="rmday" data-d="${d}" aria-label="刪除${d}日">✕</button>`:''}</div>`;}
   return h+`</div>`;
 }
 /* 醫院公休日（預約系統後台「全年度行事曆」）：底色紅色，兼職藥師不能排上班 */
@@ -692,7 +701,7 @@ function viewReport(){
   rows.forEach(st=>{
     const t=st?totals(st):{before:0,after:0,amount:0};
     h+=`<tr><td>${st?esc(st.code):''}</td><td>${st?esc(st.name):''}</td>`;
-    for(let d=1;d<=31;d++){const e=st&&d<=n?entry(st.id,d):null;h+=`<td class="${dayCls(d)} ${e&&e.t==='OFF'?'off':''}">${e?(e.t==='w'?fmtH(e.h):`<span class="tk">${esc(e.t)}</span>`):''}</td>`}
+    for(let d=1;d<=31;d++){const e=st&&d<=n?entry(st.id,d):null,tr=st&&d<=n?trH(st,d):0,wh=(e&&e.t==='w'?e.h:0)+tr;h+=`<td class="${dayCls(d)} ${e&&e.t==='OFF'&&!tr?'off':''}" ${tr?`title="含課程 ${tr} 小時"`:''}>${wh?fmtH(wh):e?`<span class="tk">${esc(e.t)}</span>`:''}</td>`}
     h+=`<td>${fmtH(t.before)}</td><td>${fmtH(t.after)}</td><td>${t.amount.toLocaleString()}</td><td></td></tr>`});
   h+=`</tbody><tbody class="notes"><tr><td colspan="2" style="text-align:center">說明：</td><td colspan="35">${c.notes.map((x,i)=>`${i+1}. ${esc(x)}`).join('<br>')}</td></tr></tbody></table>
     <div class="sign">${c.signers.map(s=>`<div>${esc(s)}：</div>`).join('')}</div></div></div></section>`;
@@ -755,7 +764,7 @@ async function exportXlsx(btn){
       row.getCell(1).value=st?st.code:'';row.getCell(2).value=st?st.name:'';
       for(let d=1;d<=31;d++){const cell=row.getCell(2+d);
         if(d>n){cell.fill=fill('FFBFBFBF')}else{const w=dow(S.ym,d);if(w===0)cell.fill=fill('FFFF6F9C');if(w===6)cell.fill=fill('FFC6E0B4');
-          const e=st?entry(st.id,d):null;if(e)cell.value=e.t==='w'?e.h:e.t;}}
+          const e=st?entry(st.id,d):null,tr=st?trH(st,d):0,wh=(e&&e.t==='w'?e.h:0)+tr;if(wh)cell.value=wh;else if(e)cell.value=e.t;}}
       row.getCell(34).value=tt.before;row.getCell(35).value=tt.after;
       row.getCell(36).value={formula:`AH${r}*${c.rateBefore}+AI${r}*${c.rateAfter}`,result:tt.amount};row.getCell(36).numFmt='#,##0';
       for(let i=1;i<=37;i++){const cell=row.getCell(i);cell.border=box;cell.font=font;cell.alignment={horizontal:'center',vertical:'middle'}}});
