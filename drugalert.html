@@ -139,6 +139,20 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
 .note textarea:focus{border:2px solid var(--pk);background:#fff;box-shadow:0 0 0 3px var(--pkl)}
 .note textarea.has{background:var(--yll);border:2px solid var(--yl)}
 .icon-btn{background:#fff;border:2px solid transparent;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:1rem;opacity:.55}
+.icon-btn.ed:hover{border-color:var(--sky);background:var(--skyl)}
+td.del{white-space:nowrap}
+.mask{position:fixed;inset:0;background:rgba(29,58,92,.35);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.mask.show{display:flex}
+.dlg{background:#fff;border-radius:20px;box-shadow:0 20px 50px rgba(29,58,92,.3);width:min(560px,100%);max-height:92vh;overflow:auto;padding:22px 24px}
+.dlg h3{margin:0 0 14px;font-size:1.2rem;color:var(--ink)}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fg label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.88rem;color:var(--tx2)}
+.fg label.w{grid-column:1/-1}
+.fg input,.fg textarea{font:inherit;font-weight:400;border:2px solid var(--skyl);border-radius:10px;padding:8px 10px;color:var(--ink)}
+.fg input:focus,.fg textarea:focus{outline:none;border-color:var(--sky)}
+.fg textarea{min-height:70px;resize:vertical}
+.fg small{font-weight:400;color:var(--mu)}
+@media(max-width:560px){.fg{grid-template-columns:1fr}}
 .icon-btn:hover{opacity:1;border-color:var(--bad);background:var(--badl);transform:rotate(-12deg)}
 .empty{text-align:center;padding:44px 16px;color:var(--tx2);font-weight:700}
 .empty .e{font-size:2.6rem;margin-bottom:6px;animation:bob 2.6s ease-in-out infinite}
@@ -515,6 +529,7 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
   <section class="card" id="recCard">
     <div class="card-h">
       <span class="step">缺</span><h2>缺藥記錄</h2><span class="badge" id="cnt">0 筆</span><span class="sp"></span>
+      <button class="btn pr" id="btnNew">＋ 手動新增</button>
       <button class="btn ghost-bad" id="btnAll">清除全部</button>
     </div>
     <div class="tools">
@@ -571,6 +586,19 @@ tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
   <div class="foot">資料儲存在本機瀏覽器，換電腦或清除瀏覽紀錄會消失，請定期匯出 Excel 備份。</div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="mask" id="dlgMask"><div class="dlg" role="dialog" aria-modal="true">
+  <h3 id="dlgTitle">手動新增缺藥品項</h3>
+  <div class="fg">
+    <label>發文日<input id="fDate2" placeholder="例如 115/12/22 或 1151222"></label>
+    <label>記錄單編號<input id="fNo" placeholder="可留空"></label>
+    <label>物品碼 *<input id="fCode" placeholder="例如 *TAMI"></label>
+    <label>可能到貨時間<input id="fEta" placeholder="例如 116/02/15，可留空"></label>
+    <label class="w">物品名稱 *<input id="fName" placeholder="例如 Cordarone TAB.(200mg/tab)"></label>
+    <label class="w">缺藥原因<textarea id="fReason"></textarea></label>
+    <label class="w">備註<textarea id="fNote2" style="min-height:50px"></textarea></label>
+  </div>
+  <div class="actions" style="justify-content:flex-end"><button class="btn" id="dlgCancel">取消</button><button class="btn pr" id="dlgSave">儲存</button></div>
+</div></div>
 
 <script>
 (function(){
@@ -703,7 +731,7 @@ function render(){
     '<td class="why" data-l="缺藥原因">'+esc(r.reason)+'</td>'+
     '<td class="nw" data-l="可能到貨時間"><div class="eta">'+esc(r.eta||'—')+'</div>'+etaPill(r.eta)+'</td>'+
     '<td class="note" data-l="備註"><textarea rows="1" placeholder="點此輸入備註…" class="'+(r.note?'has':'')+'" data-note="'+k+'">'+esc(r.note||'')+'</textarea></td>'+
-    '<td class="del"><button class="icon-btn" title="刪除" data-key="'+k+'">🗑</button></td></tr>'; }).join('')
+    '<td class="del"><button class="icon-btn ed" title="修改" data-edit="'+k+'">✏️</button><button class="icon-btn" title="刪除" data-key="'+k+'">🗑</button></td></tr>'; }).join('')
     : '<tr><td colspan="7"><div class="empty"><div class="e">'+(rows.length?'🔍':'📭')+'</div>'+
       (rows.length?'沒有符合條件的記錄單':'還沒有資料，請在下方貼上郵件內容')+'</div></td></tr>';
 }
@@ -734,6 +762,8 @@ $('tb').oninput = e => {
   if(r){ r.note = e.target.value; save(); e.target.classList.toggle('has', !!r.note); }
 };
 $('tb').onclick = e => {
+  const ek = e.target.dataset && e.target.dataset.edit;
+  if(ek != null){ openDlg(rows.find(x => keyOf(x) === ek)); return; }
   const k = e.target.dataset && e.target.dataset.key;
   if(!k) return;
   if(!confirm('確定刪除這筆記錄單？')) return;
@@ -792,6 +822,34 @@ window.addEventListener('hashchange', importHash);
 // 其他分頁改了資料時同步
 window.addEventListener('storage', e => { if(e.key === KEY){ rows = load(); render(); renderPreview(); } });
 importHash();
+
+// ===== 手動新增／修改 =====
+let editing = null;
+function openDlg(r){
+  editing = r || null;
+  $('dlgTitle').textContent = r ? '修改缺藥品項' : '手動新增缺藥品項';
+  const t = new Date();
+  $('fDate2').value = r ? r.date : (t.getFullYear()-1911)+'/'+String(t.getMonth()+1).padStart(2,'0')+'/'+String(t.getDate()).padStart(2,'0');
+  $('fNo').value = r ? (r.no||'') : ''; $('fCode').value = r ? r.code : ''; $('fName').value = r ? r.name : '';
+  $('fEta').value = r ? (r.eta||'') : ''; $('fReason').value = r ? (r.reason||'') : ''; $('fNote2').value = r ? (r.note||'') : '';
+  $('dlgMask').classList.add('show'); setTimeout(() => $(r ? 'fName' : 'fCode').focus(), 50);
+}
+function closeDlg(){ $('dlgMask').classList.remove('show'); editing = null; }
+$('btnNew').onclick = () => openDlg(null);
+$('dlgCancel').onclick = closeDlg;
+$('dlgMask').onclick = e => { if(e.target === $('dlgMask')) closeDlg(); };
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && $('dlgMask').classList.contains('show')) closeDlg(); });
+$('dlgSave').onclick = () => {
+  const v = id => $(id).value.trim();
+  const r = { no:v('fNo'), date:rocNorm(v('fDate2')), code:v('fCode'), name:v('fName'),
+              reason:v('fReason').replace(/\s*\n\s*/g,' '), eta:rocNorm(v('fEta')), note:$('fNote2').value.trim() };
+  if(!r.code && !r.name){ toast('請至少填物品碼或物品名稱'); return; }
+  if(rows.some(x => x !== editing && keyOf(x) === keyOf(r))){ toast('已經有相同的記錄單（編號或物品碼＋發文日重複）'); return; }
+  if(editing) Object.assign(editing, r); else rows.push(r);
+  const isEdit = !!editing;
+  save(); closeDlg(); render(); renderPreview();
+  toast(isEdit ? '✏️ 已修改' : '✅ 已新增');
+};
 
 // ===== 匯入 Excel（Power Automate 寫入的表格或匯出的備份）=====
 $('btnImp').onclick = () => $('fImp').click();
