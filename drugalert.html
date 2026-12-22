@@ -45,8 +45,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .top h1 small{font-size:.9rem;margin-left:8px;text-shadow:1px 1px 0 rgba(29,58,92,.5);font-weight:700;opacity:.95}
 .bubble{display:inline-block;margin-top:8px;background:#fff;color:var(--ink);border:0;border-radius:16px;padding:6px 15px;font-size:.9rem;font-weight:700;position:relative;box-shadow:0 4px 12px rgba(29,58,92,.2)}
 .wx{margin-top:3px;padding-top:4px;border-top:1px dashed #cfe3f2;font-size:.82rem;font-weight:700;color:var(--tx2)}
-.wxjp{margin-top:2px;font-weight:600;font-size:.78rem}
-.wxjp span{margin-right:10px;white-space:nowrap}
+.wx span{white-space:nowrap}
+.wx .sep{margin:0 6px;color:#9bb7cc}
 .bubble::before{content:"";position:absolute;left:-11px;top:12px;border:7px solid transparent;border-right:9px solid transparent;border-left:0}
 .bubble::after{content:"";position:absolute;left:-7px;top:13px;border:6px solid transparent;border-right:8px solid #fff;border-left:0}
 .top .sp{flex:1}
@@ -631,8 +631,7 @@ function showWx(list){
   const el = document.getElementById('wx'), f = d => (WX[d.code] || ['🌡️','天氣']);
   const h = list[0];
   wxRain = h.code >= 51 || h.pop >= 50;
-  el.innerHTML = '<div>'+f(h)[0]+' 員林今天'+f(h)[1]+'　'+Math.round(h.lo)+'～'+Math.round(h.hi)+'°C　降雨機率 '+h.pop+'%</div>'+
-    (list.length > 1 ? '<div class="wxjp">🗾 '+list.slice(1).map(d => '<span title="'+f(d)[1]+'，降雨（雪）機率 '+d.pop+'%">'+d.n+' '+f(d)[0]+' '+Math.round(d.lo)+'～'+Math.round(d.hi)+'°</span>').join('')+'</div>' : '');
+  el.innerHTML = list.map(d => '<span title="'+f(d)[1]+'，降雨（雪）機率 '+d.pop+'%">'+d.n+' '+f(d)[0]+' '+Math.round(d.lo)+'～'+Math.round(d.hi)+'°</span>').join('<b class="sep">；</b>');
   el.hidden = false;
   if(typeof render === 'function') render();
 }
