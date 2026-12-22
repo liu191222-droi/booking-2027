@@ -45,6 +45,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .top h1 small{font-size:.9rem;margin-left:8px;text-shadow:1px 1px 0 rgba(29,58,92,.5);font-weight:700;opacity:.95}
 .bubble{display:inline-block;margin-top:8px;background:#fff;color:var(--ink);border:0;border-radius:16px;padding:6px 15px;font-size:.9rem;font-weight:700;position:relative;box-shadow:0 4px 12px rgba(29,58,92,.2)}
 .wx{margin-top:3px;padding-top:4px;border-top:1px dashed #cfe3f2;font-size:.82rem;font-weight:700;color:var(--tx2)}
+.wxjp{margin-top:2px;font-weight:600;font-size:.78rem}
+.wxjp span{margin-right:10px;white-space:nowrap}
 .bubble::before{content:"";position:absolute;left:-11px;top:12px;border:7px solid transparent;border-right:9px solid transparent;border-left:0}
 .bubble::after{content:"";position:absolute;left:-7px;top:13px;border:6px solid transparent;border-right:8px solid #fff;border-left:0}
 .top .sp{flex:1}
@@ -620,23 +622,31 @@ const WX = {0:['☀️','晴'],1:['🌤️','晴時多雲'],2:['⛅','多雲'],3
   61:['🌧️','小雨'],63:['🌧️','中雨'],65:['🌧️','大雨'],66:['🌧️','凍雨'],67:['🌧️','凍雨'],
   71:['🌨️','下雪'],73:['🌨️','下雪'],75:['🌨️','下雪'],77:['🌨️','下雪'],
   80:['🌦️','陣雨'],81:['🌧️','陣雨'],82:['⛈️','大陣雨'],95:['⛈️','雷雨'],96:['⛈️','雷雨'],99:['⛈️','雷雨']};
-function showWx(d){
-  const w = WX[d.code] || ['🌡️','天氣'];
-  wxRain = d.code >= 51 || d.pop >= 50;
-  const el = document.getElementById('wx');
-  el.textContent = w[0]+' 員林今天'+w[1]+'　'+Math.round(d.lo)+'～'+Math.round(d.hi)+'°C　降雨機率 '+d.pop+'%';
+const WXLOC = [
+  {n:'員林', lat:23.96, lon:120.57, tz:'Asia/Taipei'},
+  {n:'札幌（北海道）', lat:43.06, lon:141.35, tz:'Asia/Tokyo'},
+  {n:'富山', lat:36.70, lon:137.21, tz:'Asia/Tokyo'},
+  {n:'白馬（長野）', lat:36.70, lon:137.86, tz:'Asia/Tokyo'}];
+function showWx(list){
+  const el = document.getElementById('wx'), f = d => (WX[d.code] || ['🌡️','天氣']);
+  const h = list[0];
+  wxRain = h.code >= 51 || h.pop >= 50;
+  el.innerHTML = '<div>'+f(h)[0]+' 員林今天'+f(h)[1]+'　'+Math.round(h.lo)+'～'+Math.round(h.hi)+'°C　降雨機率 '+h.pop+'%</div>'+
+    (list.length > 1 ? '<div class="wxjp">🗾 '+list.slice(1).map(d => '<span title="'+f(d)[1]+'，降雨（雪）機率 '+d.pop+'%">'+d.n+' '+f(d)[0]+' '+Math.round(d.lo)+'～'+Math.round(d.hi)+'°</span>').join('')+'</div>' : '');
   el.hidden = false;
   if(typeof render === 'function') render();
 }
 (function loadWx(){
   const t = new Date(), today = t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
-  try{ const c = JSON.parse(localStorage.getItem('drugalert-wx')||'null');
-       if(c && c.day === today && Date.now() - c.at < 3*3600e3){ setTimeout(() => showWx(c), 0); return; } }catch(e){}
-  fetch('https://api.open-meteo.com/v1/forecast?latitude=23.96&longitude=120.57&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTaipei&forecast_days=1')
-    .then(r => r.json()).then(j => {
-      const d = j.daily, c = { day: d.time[0], at: Date.now(), code: d.weather_code[0], hi: d.temperature_2m_max[0], lo: d.temperature_2m_min[0], pop: d.precipitation_probability_max[0] == null ? 0 : d.precipitation_probability_max[0] };
-      localStorage.setItem('drugalert-wx', JSON.stringify(c)); showWx(c);
-    }).catch(() => {});
+  try{ const c = JSON.parse(localStorage.getItem('drugalert-wx2')||'null');
+       if(c && c.day === today && Date.now() - c.at < 3*3600e3){ setTimeout(() => showWx(c.list), 0); return; } }catch(e){}
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude='+WXLOC.map(l=>l.lat).join(',')+'&longitude='+WXLOC.map(l=>l.lon).join(',')+
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone='+WXLOC.map(l=>encodeURIComponent(l.tz)).join(',')+'&forecast_days=1';
+  fetch(url).then(r => r.json()).then(j => {
+    const arr = Array.isArray(j) ? j : [j];
+    const list = arr.map((x,i) => { const d = x.daily; return { n: WXLOC[i].n, code: d.weather_code[0], hi: d.temperature_2m_max[0], lo: d.temperature_2m_min[0], pop: d.precipitation_probability_max[0] == null ? 0 : d.precipitation_probability_max[0] }; });
+    localStorage.setItem('drugalert-wx2', JSON.stringify({day: today, at: Date.now(), list})); showWx(list);
+  }).catch(() => {});
 })();
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2200); }
 
