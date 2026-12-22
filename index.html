@@ -530,8 +530,8 @@ async function offAdmin(){if(user.code!=="admin")return notice("管理者不能�
 function adminView(){
   const tabs=Array.from({length:12},(_,i)=>`<button class="${i===month?"on":""}" onclick="month=${i};render()">${i+1}月${bookings.filter(b=>(b.date||"").startsWith(`${YEAR}-${pad(i+1)}`)).length?`<small style="display:block;font-size:11px;opacity:.85">${bookings.filter(b=>(b.date||"").startsWith(`${YEAR}-${pad(i+1)}`)).length} 筆</small>`:""}</button>`).join("");
   const mp=`${YEAR}-${pad(month+1)}`;
-  const list=bookings.filter(b=>(b.date||"").startsWith(mp)).sort((a,b)=>a.date.localeCompare(b.date)||slotRank(a.slot).localeCompare(slotRank(b.slot)));
-  const rest=bookings.filter(b=>(b.date||"").startsWith(mp+"-")).sort((a,b)=>a.date.localeCompare(b.date)||slotRank(a.slot).localeCompare(slotRank(b.slot)));
+  const list=bookings.filter(b=>(b.date||"").startsWith(mp)&&ovShow(b)).sort((a,b)=>a.date.localeCompare(b.date)||slotRank(a.slot).localeCompare(slotRank(b.slot)));
+  const rest=bookings.filter(b=>(b.date||"").startsWith(mp+"-")&&ovShow(b)).sort((a,b)=>a.date.localeCompare(b.date)||slotRank(a.slot).localeCompare(slotRank(b.slot)));
   const by={};list.forEach(b=>{const d=+b.date.slice(8);(by[d]=by[d]||[]).push(b)});
   const first=new Date(YEAR,month,1).getDay(),days=new Date(YEAR,month+1,0).getDate();
   let cal=["日","一","二","三","四","五","六"].map(w=>`<div class="wd">${w}</div>`).join("")+"<div style='border:0'></div>".repeat(first);
@@ -1294,8 +1294,13 @@ function optCardsHtml(){
   ${limitCardHtml()}
   <div class="card"><h2>預約項目 ③ 加班費申請</h2><div class="mut">已啟用：同事從預約畫面右上角的「💰 加班費申請」進入填寫；管理者在後台上方的「💰 加班費申請後台」審核與製作加班費總表。</div></div>
   <div class="card ph"><h2>預約項目 ④ 特休申請</h2><div class="mut">預留位置，之後會接上「特休申請」程式。目前尚未啟用，同事的預約畫面不會顯示。</div></div>`}
+/* 全員預約情形：依預約種類篩選（勾選要看的種類，預設全部；「其他：xxx」都算「其他」） */
+let ovOff=new Set();
+const ovKey=b=>String(b.type||"").split(/[:：]/)[0].trim()||"其他",ovShow=b=>!ovOff.has(ovKey(b));
+function ovTypesHtml(scope){const base=bookings.filter(b=>b.code!==TEST&&scope(b)),T=[...new Set([...(cfg.options||[]),...base.map(ovKey)])],cnt=k=>base.filter(b=>ovKey(b)===k).length;
+  return `<div class="row" style="align-items:center;gap:6px 14px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:10px"><b style="white-space:nowrap">預約種類</b>${T.map(k=>`<label style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer"><input type="checkbox" style="width:auto" ${ovOff.has(k)?"":"checked"} onchange="this.checked?ovOff.delete(${esc(JSON.stringify(k))}):ovOff.add(${esc(JSON.stringify(k))});render()">${k==="生日體檢"?"🎂 ":""}${esc(k)}<span class="mut">（${cnt(k)}）</span></label>`).join("")}<span style="white-space:nowrap"><button class="sec" style="padding:3px 10px" onclick="ovOff=new Set();render()">全選</button> <button class="sec" style="padding:3px 10px" onclick="ovOff=new Set(${esc(JSON.stringify(T))});render()">全不選</button></span></div>`}
 function overviewHtml(emb){
-  const mon=ovMode==="month",src=bookings.filter(b=>b.code!==TEST&&(!mon||(b.date||"").startsWith(ovMonth+"-")));
+  const mon=ovMode==="month",src=bookings.filter(b=>b.code!==TEST&&ovShow(b)&&(!mon||(b.date||"").startsWith(ovMonth+"-")));
   const [oy,om]=ovMonth.split("-").map(Number);
   const by={};src.forEach(b=>{(by[b.code]=by[b.code]||[]).push(b)});
   const codes=realStaff(),done=codes.filter(c=>by[c]).length;
@@ -1303,7 +1308,7 @@ function overviewHtml(emb){
     const l=(by[c]||[]).sort((a,b)=>a.date.localeCompare(b.date));
     return `<tr><td>${c}</td><td>${esc(STAFF[c])}</td><td>${l.length?l.length:"<span class='mut'>未預約</span>"}</td><td>${l.map(b=>esc(b.date+" "+(b.slot||"")+" "+(b.type==="生日體檢"?"🎂 ":"")+b.type+(b.note?"（"+b.note+"）":""))).join("<br>")}</td></tr>`}).join("");
   const sw=`<div class="row" style="align-items:center;margin-bottom:10px"><button class="${mon?"":"sec"}" onclick="ovMode='month';render()">每月預約情形</button><button class="${mon?"sec":""}" onclick="ovMode='all';render()">全部預約情形</button>${mon&&!emb?`<button class="sec" onclick="ovMonth=ovMonths()[Math.max(0,ovMonths().indexOf(ovMonth)-1)];render()">‹</button><select onchange="ovMonth=this.value;render()" style="width:auto">${ovMonths().map(m=>{const[y,mm]=m.split("-").map(Number);return `<option value="${m}" ${m===ovMonth?"selected":""}>${y}年${mm}月</option>`}).join("")}</select><button class="sec" onclick="const a=ovMonths();ovMonth=a[Math.min(a.length-1,a.indexOf(ovMonth)+1)];render()">›</button>`:""}</div>`;
-  return `<div class="card"><h2>全員預約情形${mon?`（${oy} 年 ${om} 月）`:"（全部）"}</h2>${sw}<div class="mut" style="margin-bottom:8px">共 ${codes.length} 人，${mon?"本月":""}已預約 ${done} 人，未預約 ${codes.length-done} 人，總計 ${src.length} 筆</div>
+  return `<div class="card"><h2>全員預約情形${mon?`（${oy} 年 ${om} 月）`:"（全部）"}</h2>${sw}${ovTypesHtml(b=>!mon||(b.date||"").startsWith(ovMonth+"-"))}<div class="mut" style="margin-bottom:8px">${ovOff.size?"<b>（已篩選種類）</b>":""}共 ${codes.length} 人，${mon?"本月":""}已預約 ${done} 人，未預約 ${codes.length-done} 人，總計 ${src.length} 筆</div>
   ${mon?"":`<label class="opt"><input type="checkbox" ${onlyNo?"checked":""} onchange="onlyNo=this.checked;render()"> 只看未預約的人</label>`}
   <div class="scroll"><table><tr><th>員編</th><th>姓名</th><th>筆數</th><th>預約內容</th></tr>${rows||`<tr><td colspan="4" class="mut">${mon?"這個月沒有人預約":"沒有符合的人員"}</td></tr>`}</table></div></div>`}
 const NICK={"1513095":"主任"};
