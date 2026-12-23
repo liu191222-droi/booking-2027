@@ -820,7 +820,7 @@ $('btnXlsx').onclick = () => {
   XLSX.utils.book_append_sheet(wb, ws, '藥品異常');
   const t = new Date();
   XLSX.writeFile(wb, '藥品異常記錄單_'+(t.getFullYear()-1911)+String(t.getMonth()+1).padStart(2,'0')+String(t.getDate()).padStart(2,'0')+'.xlsx');
-  toast('⬇ 已匯出 '+list.length+' 筆');
+  toast('⬆ 已匯出 '+list.length+' 筆');
 };
 // 海面光點
 (function(){ const box = $('sakura'); let h = '';
