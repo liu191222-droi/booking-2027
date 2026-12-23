@@ -176,11 +176,17 @@ input[type=time]{font:inherit;padding:10px;border:1px solid var(--bd);border-rad
 <script>
 /* ===== Firebase 設定：把 Firebase 主控台給的 firebaseConfig 貼在這裡 ===== */
 const FIREBASE_CONFIG={apiKey:"AIzaSyAuDN-F2kzudAYDw7KLRC7pGSxA3gUJ0co",authDomain:"booking-2027-9ee88.firebaseapp.com",projectId:"booking-2027-9ee88",storageBucket:"booking-2027-9ee88.firebasestorage.app",messagingSenderId:"162378879847",appId:"1:162378879847:web:849f419c60240fe94495c2"};
+/* 測試帳號 test 只能瀏覽：登入期間所有寫入資料庫的動作都不執行（自己的密碼除外），各子系統（iframe）共用同一個資料庫，也一併擋下 */
+function testGuard(){const F=firebase.firestore,D=F.DocumentReference.prototype,C=F.CollectionReference.prototype;if(D.__tg)return;D.__tg=1;
+  const on=()=>{try{return typeof user!=="undefined"&&user&&user.code==="test"}catch(e){return false}};
+  const note=()=>{const id="tgNote";let n=document.getElementById(id);if(!n){n=document.createElement("div");n.id=id;n.style.cssText="position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;background:#333;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;box-shadow:0 2px 8px #0004";document.body.appendChild(n)}n.textContent="測試帳號只能瀏覽，這個動作不會儲存";n.style.display="block";clearTimeout(n._t);n._t=setTimeout(()=>n.style.display="none",2500)};
+  ["set","update","delete"].forEach(m=>{const o=D[m];D[m]=function(...a){if(on()&&this.path!=="pw/test"){if(!this.path.startsWith("config/lg_"))note();return Promise.resolve()}return o.apply(this,a)}});
+  const oa=C.add;C.add=function(...a){if(on()){note();return Promise.resolve(this.doc())}return oa.apply(this,a)}}
 /* 以 Firebase 取代 Claude 的執行環境（資料庫、下載） */
 window.claude={use:async n=>{
   if(n==="db"){if(!FIREBASE_CONFIG.projectId||!window.firebase)return null;
     if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
-    await firebase.auth().signInAnonymously();return firebase.firestore()}
+    testGuard();await firebase.auth().signInAnonymously();return firebase.firestore()}
   if(n==="downloads")return{save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);
     const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}};
