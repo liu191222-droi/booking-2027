@@ -863,16 +863,16 @@ function lvAdmSw(){swLoad();const L=lvSw.slice().sort((a,b)=>b.at-a.at);
 
 /* ---- 📅 排班公告：所有員工可看（只能看）；管理者在後台「📅 排班公告管理」上傳排班系統匯出的網頁檔 ---- */
 let pubYm="",pubHtml={},pubBack="form",pubSec=0;
-const PUB_SECS=["預假表","值班序列表","輪值序列表（推估）"]; /* 用來比對匯出檔的區塊標題 */
-const PUB_LBL=["預假表","值班序列表","輪值序列表（Ai推估）"]; /* 畫面上顯示的名稱 */
+const PUB_SECS=["預假表","值班序列表","輪值序列表（推估）","班表"]; /* 用來比對匯出檔的區塊標題 */
+const PUB_LBL=["預假表","值班序列表","輪值序列表（Ai推估）","班表"]; /* 畫面上顯示的名稱 */
 const pubMonths=()=>Object.keys(cfg.pubSched||{}).sort().reverse();
 const pubAllMonths=()=>[...new Set([...pubMonths(),...(lvCan()?lvMonths():[])])].sort().reverse(); /* 有公告的月份＋開放預假的月份 */
 const pubYmTxt=k=>{const[y,m]=k.split("-");return `${y}年${+m}月`};
 const pubAtTxt=t=>{if(!t)return "";const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
 function openPub(back){pubBack=back||"form";const L=pubAllMonths();if(!L.includes(pubYm))pubYm=pubMonths()[0]||L[0]||"";view="pub";render();window.scrollTo(0,0)}
 const lvTabTxt=()=>`${PUB_LBL[0]}${lvCan()&&lvPendN()?` <b style="color:${pubSec===0?"#fff":"var(--dn)"}">(${lvPendN()})</b>`:""}`;
-function pubView(){if(pubSec===3)pubSec=0;const L=pubAllMonths();if(L.length&&!L.includes(pubYm))pubYm=L[0];const P0=cfg.pubSched[pubYm];
-  const head=`<div class="top"><div><b>📅 排班公告</b><div class="mut">${lvCan()&&pubSec===0?"預假、換班都在預假表上操作":"藥劑課值班序列表、輪值序列表（Ai推估）、預假表，只能檢視"}${P0?`<span style="margin-left:14px">更新時間：${esc(pubAtTxt(P0.at))}</span>`:""}</div></div><button class="sec" onclick="go('${pubBack==="admin"?"admin":"form"}')">${pubBack==="admin"?"返回後台管理":"返回預約畫面"}</button></div>`;
+function pubView(){const L=pubAllMonths();if(L.length&&!L.includes(pubYm))pubYm=L[0];const P0=cfg.pubSched[pubYm];
+  const head=`<div class="top"><div><b>📅 排班公告</b><div class="mut">${lvCan()&&pubSec===0?"預假、換班都在預假表上操作":"藥劑課預假表、值班序列表、輪值序列表（Ai推估）、班表，只能檢視"}${P0?`<span style="margin-left:14px">更新時間：${esc(pubAtTxt(P0.at))}</span>`:""}</div></div><button class="sec" onclick="go('${pubBack==="admin"?"admin":"form"}')">${pubBack==="admin"?"返回後台管理":"返回預約畫面"}</button></div>`;
   const sec=`<div class="tabs" style="margin-bottom:10px">${PUB_SECS.map((t,i)=>`<button ${i===0?'id="pubLvTab"':""} class="${i===pubSec?"on":""}" onclick="pubSec=${i};render()">${i===0?lvTabTxt():PUB_LBL[i]}</button>`).join("")}</div>`;
   if(!L.length)return head+sec+`<div class="card">目前還沒有公告的排班。</div>`;
   const tabs=`<div class="tabs" style="margin-bottom:10px">${L.map(k=>`<button class="${k===pubYm?"on":""}" onclick="pubYm='${k}';lvYm='${k}';lvSel=null;swPick=null;swMulti=[];render()">${pubYmTxt(k)}</button>`).join("")}</div>`;
@@ -894,10 +894,11 @@ async function pubLoad(k){const P=cfg.pubSched[k];if(!P)return null;const ck=k+"
 async function pubFill(){const f=$("pubf");if(!f||!pubYm)return;const k=pubYm;let h=null;try{h=await pubLoad(k)}catch(e){}
   if(view!=="pub"||pubYm!==k||!$("pubf"))return;const m=$("pubMsg");
   if(!h){if(m)m.textContent=store&&store.db?"讀取失敗，請稍後再試":"目前無法連線到資料庫，無法顯示排班公告";return}
-  if(m)m.style.display="none";const g=$("pubf"),one=pubPick(h,pubSec);if(pubSec===0)g.onload=()=>{g.dataset.ok=1;pubMe=null;pubHook();pubDeco();const b=$("pubBar");if(b)b.innerHTML=pubBarHtml()};if(g.srcdoc!==one)g.srcdoc=one;g.style.display="block"}
+  const one=pubPick(h,pubSec);if(one===null){if(m)m.textContent="這個月份的排班公告還沒有班表（排班系統排好班後，在「班表」按「📤 匯出給申請系統」，再到後台重新上傳）";$("pubf").style.display="none";return}
+  if(m)m.style.display="none";const g=$("pubf");if(pubSec===0)g.onload=()=>{g.dataset.ok=1;pubMe=null;pubHook();pubDeco();const b=$("pubBar");if(b)b.innerHTML=pubBarHtml()};if(g.srcdoc!==one)g.srcdoc=one;g.style.display="block"}
 /* 只留下指定分頁的區塊（排班系統匯出的網頁裡，三個區塊是 details.pubsec，標題依序為 預假表／值班序列表／輪值序列表（推估）） */
 function pubPick(h,i){try{const d=new DOMParser().parseFromString(h,"text/html"),secs=[...d.querySelectorAll("details.pubsec")];if(!secs.length)return h;
-  const want=PUB_SECS[i].replace(/[（）()]/g,""),hit=secs.find(x=>{const sm=x.querySelector(":scope>summary");return sm&&sm.textContent.replace(/[（）()\s]/g,"").includes(want)})||secs[i];if(!hit)return h;
+  const want=PUB_SECS[i].replace(/[（）()]/g,""),hit=secs.find(x=>{const sm=x.querySelector(":scope>summary");return sm&&sm.textContent.replace(/[（）()\s]/g,"").includes(want)})||(want==="班表"?null:secs[i]);if(!hit)return want==="班表"?null:h;
   secs.forEach(x=>{if(x!==hit)x.remove()});hit.open=true;const sm=hit.querySelector(":scope>summary");if(sm)sm.style.display="none";
   const h1=d.body.querySelector(":scope>h1");if(h1){const dt=d.createElement("details"),su=d.createElement("summary");dt.className="pubhead";su.innerHTML=h1.innerHTML;su.setAttribute("style",(h1.getAttribute("style")||"")+";font-weight:800;cursor:pointer");dt.appendChild(su);
     const hint=h1.nextElementSibling&&h1.nextElementSibling.matches(".hint")?h1.nextElementSibling:null;h1.replaceWith(dt);if(hint)dt.appendChild(hint);hit.querySelectorAll(":scope>.pubnote").forEach(n=>dt.appendChild(n));
@@ -1141,7 +1142,7 @@ async function rmPub(k){const P=cfg.pubSched[k];if(!P||!await ask(`刪除「${pu
   for(let i=0;i<P.parts;i++)await store.db.doc(`config/pubsched_${k}_${i}`).delete().catch(()=>{});flash("已刪除 "+pubYmTxt(k)+" 的排班公告")}
 function pubAdminHtml(){const L=pubMonths();
   const rows=L.map(k=>{const P=cfg.pubSched[k];return `<tr><td>${pubYmTxt(k)}</td><td>${esc(pubAtTxt(P.at))}</td><td><button class="sec" onclick="pubYm='${k}';adminTab='lv';lvAdmTab='pub';openPub('admin')">檢視</button> <button class="sec" onclick="rmPub('${k}')">刪除</button></td></tr>`}).join("");
-  return `<div class="card"><h2>📅 排班公告管理</h2><div class="mut" style="margin-bottom:10px">在藥劑課排班系統的預假表按「📤 匯出給申請系統」，下載網頁檔後在這裡上傳。內容包含值班序列表、輪值序列表（Ai推估）、預假表；所有員工在「📅 排班公告」只能檢視。同一個月份再上傳會取代舊版。</div>
+  return `<div class="card"><h2>📅 排班公告管理</h2><div class="mut" style="margin-bottom:10px">在藥劑課排班系統的預假表或班表按「📤 匯出給申請系統」，下載網頁檔後在這裡上傳。內容包含預假表、值班序列表、輪值序列表（Ai推估），已經排好班的月份也會有班表；所有員工在「📅 排班公告」只能檢視。同一個月份再上傳會取代舊版。</div>
   <label class="sec" style="cursor:pointer;display:inline-block;padding:8px 14px;border-radius:10px;border:1px solid var(--line,#ccc)">📤 上傳排班公告（.html）<input type="file" accept=".html,.htm,text/html" style="display:none" onchange="upPub(this)"></label>
   ${L.length?`<div class="scroll" style="margin-top:12px"><table><tr><th>月份</th><th>上傳時間</th><th></th></tr>${rows}</table></div>`:`<div class="mut" style="margin-top:12px">還沒有上傳任何月份。</div>`}</div>`}
 function calView(){return `<div class="top"><div><b>📅 ${YEAR}年行事曆</b></div><button class="sec" onclick="go(user&&user.admin&&!STAFF[user.code]?'admin':'form')">返回預約畫面</button></div>${holHtml(true)}`}
