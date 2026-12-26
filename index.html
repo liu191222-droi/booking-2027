@@ -783,7 +783,10 @@ function swVis(x,title,sub){const nm=c=>c===(user&&user.code)?"我":esc(STAFF[c]
   else{const side=(c,dd,ss)=>`<div style="display:flex;flex-direction:column;align-items:center;gap:4px">${who(c)}<span style="font-size:12px;color:#666">${swSd(dd)}</span>${chip(ss,!ss)}</div>`;v=`<div style="display:flex;align-items:center;justify-content:center;gap:10px">${side(x.from,x.dA,x.sA)}<span style="font-size:28px;color:#6d4bd1">⇄</span>${side(x.to,x.dB,x.sB)}</div>`}
   return `<div style="padding:12px 8px;border-radius:10px;background:#faf8ff;border:1px solid #e3dcf7;margin-bottom:12px">${v}</div><div style="font-size:17px;font-weight:800;text-align:center">${title}</div>${sub?`<div class="mut" style="font-size:12px;text-align:center;margin-top:4px">${sub}</div>`:""}`}
 const swGive=x=>!!(x.sA&&!x.sB&&x.dA===x.dB);
-const swLine=x=>swGive(x)?(()=>{const me=user&&user.code,w=x.st==="pend"?"要把":"把",it=`${esc(dstr(x.dA))}的「${esc(x.sA)}」`,A=`<b>${esc(STAFF[x.from]||x.from)}</b>`,B=`<b>${esc(STAFF[x.to]||x.to)}</b>`;
+/* 換班分開算：在排班公告「班表」分頁提出的換班帶 tb:"f"，只顯示在班表；其他（預假表、表單）只顯示在預假表 */
+const swTb=()=>view==="pub"&&typeof pubFin==="function"&&pubFin()?"f":"",swOfTb=x=>(x.tb==="f")===(swTb()==="f");
+const swLine=x=>(x.tb==="f"?`<span style="display:inline-block;margin-right:4px;padding:0 6px;border-radius:6px;background:#e8f0fe;color:#1a4f9c;font-size:12px;font-weight:700">班表</span>`:"")+swLine0(x);
+const swLine0=x=>swGive(x)?(()=>{const me=user&&user.code,w=x.st==="pend"?"要把":"把",it=`${esc(dstr(x.dA))}的「${esc(x.sA)}」`,A=`<b>${esc(STAFF[x.from]||x.from)}</b>`,B=`<b>${esc(STAFF[x.to]||x.to)}</b>`;
   return x.to===me?`${A} ${w} ${it} 給你`:x.from===me?`我${w} ${it} 給 ${B}`:`${A} ${w} ${it} 給 ${B}`})():`<b>${esc(STAFF[x.from]||x.from)}</b> ${esc(dstr(x.dA))}${x.sA?`（${esc(x.sA)}）`:""} ⇄ <b>${esc(STAFF[x.to]||x.to)}</b> ${esc(dstr(x.dB))}${x.sB?`（${esc(x.sB)}）`:""}`;
 function swHtml(part){swLoad();const me=user.code,f=swForm,mates=realStaff().filter(c=>c!==me&&lvOk(c));
   const todo=lvSw.filter(x=>x.to===me&&x.st==="pend").sort((a,b)=>b.at-a.at),mine=lvSw.filter(x=>x.from===me||x.to===me).filter(x=>!(x.to===me&&x.st==="pend")).sort((a,b)=>b.at-a.at);
@@ -801,7 +804,7 @@ async function swSubmit(){const f=swForm;if(!f.dA||!f.dB||!f.to)return notice("�
   if(!lvOk(f.to))return notice("對方不在可以換班的名單中。");
   {const a=f.sA.trim(),b=f.sB.trim();if(f.dA===f.dB&&a&&a===b)return notice(`同一天兩邊都是「${a}」，不能換一樣的班別、假別。`);if(f.dA===f.dB&&!a&&!b)return notice("同一天兩邊都沒有排班，不需要換班。")}{const x={from:user.code,to:f.to,dA:f.dA,sA:f.sA.trim(),dB:f.dB,sB:f.sB.trim()},T=esc(STAFF[f.to]||f.to);if(!await ask(swGive(x)?swVis(x,`「${esc(x.sA)}」要給 ${T} 嗎？`,"對方同意後就成立"):swVis(x,`要跟 ${T} 換班嗎？`,"對方同意後就成立"),true))return}
   const id="sw_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  try{await cdSet(id,{sw:1,from:user.code,to:f.to,dA:f.dA,sA:f.sA.trim(),dB:f.dB,sB:f.sB.trim(),note:f.note.trim(),st:"pend",at:Date.now(),at2:0});swForm={dA:"",sA:"",to:"",dB:"",sB:"",note:""};if(!store||!store.db)render();notice("已送出，等待 "+STAFF[f.to]+" 同意。")}catch(e){flash("送出失敗，請稍後再試")}}
+  try{const tb=swTb();await cdSet(id,{sw:1,from:user.code,to:f.to,dA:f.dA,sA:f.sA.trim(),dB:f.dB,sB:f.sB.trim(),note:f.note.trim(),st:"pend",at:Date.now(),at2:0,...(tb?{tb}:{})});swForm={dA:"",sA:"",to:"",dB:"",sB:"",note:""};if(!store||!store.db)render();notice("已送出，等待 "+STAFF[f.to]+" 同意。")}catch(e){flash("送出失敗，請稍後再試")}}
 async function swAns(id,ok){const x=lvSw.find(y=>y._id===id);if(!x||x.to!==user.code||x.st!=="pend")return;
   {const F=esc(STAFF[x.from]||x.from);if(!await ask(swGive(x)?swVis(x,ok?`要接下${F}的「${esc(x.sA)}」嗎？`:`不接${F}的「${esc(x.sA)}」嗎？`,ok?"按確定就成立":""):swVis(x,ok?`同意跟 ${F} 換班嗎？`:`拒絕跟 ${F} 換班嗎？`,ok?"按確定就成立":""),true))return}const o={...x};delete o._id;o.st=ok?"ok":"rej";o.at2=Date.now();
   try{await cdSet(id,o);if(!store||!store.db)render();notice(ok?"已同意，換班成立。":"已拒絕。")}catch(e){flash("失敗，請稍後再試")}}
@@ -996,7 +999,7 @@ function pubMList(doc,ym,days){const pc=pcOf(ym),dim=lvDim(ym),M=+ym.slice(5),{n
 let swMExp=null,swMTarget="";
 function pubMSw(doc,ym){const dim=lvDim(ym),M=+ym.slice(5),me=pubMe,today=todayS(),cell=(n,d)=>doc.querySelector(`#grid tbody td[data-n="${CSS.escape(n)}"][data-d="${d}"]`);
   const mates=[...doc.querySelectorAll("#grid tbody tr")].map(tr=>{const c=tr.querySelector("td[data-n]");return c?c.dataset.n:null}).filter((n,i,a)=>n&&n!==me&&a.indexOf(n)===i),okM=n=>{const a=pubMap[n];return a&&a!==TEST&&lvOk(a)};
-  swLoad();const ds=d=>`${ym}-${pad(d)}`,mineSw=lvSw.filter(x=>x.from===user.code||x.to===user.code);let h="";
+  swLoad();const ds=d=>`${ym}-${pad(d)}`,mineSw=lvSw.filter(x=>(x.from===user.code||x.to===user.code)&&swOfTb(x));let h="";
   if(swMulti.length){const ms=mates.filter(okM);if(swMTarget&&!ms.includes(swMTarget))swMTarget="";
     h+=`<div class="pm-bar"><b>已選 ${swMulti.length} 天</b><span>${swMulti.map(x=>`${M}/${x.d}`).join("、")}</span><select onchange="swMTarget=this.value"><option value="">換給哪位同事？</option>${ms.map(n=>`<option value="${esc(n)}" ${swMTarget===n?"selected":""}>${esc(n)}</option>`).join("")}</select><button style="padding:6px 14px" onclick="swMSend()">下一步</button><button class="sec" style="padding:6px 10px" onclick="swMulti=[];render()">清除</button><div class="mut" style="width:100%;font-size:12px">每一天都跟對方同一天交換；對方那天沒班就是給對方。</div></div>`}
   for(let d=1;d<=dim;d++){const td=cell(me,d);if(!td)continue;const th=doc.querySelector(`#grid thead th[data-d="${d}"]`),cls=th?th.className:"",w=new Date(`${ds(d)}T00:00`).getDay(),kind=/hol/.test(cls)?"hol":w===6?"sat":w===0?"sun":"",code=cellCode(td),past=ds(d)<today,sel=swMulti.some(x=>x.d===d),exp=swMExp===d&&!past;
@@ -1059,7 +1062,7 @@ function pubDeco0(){const doc=pubDoc();if(!doc)return;const ym=pubYm,dim=lvDim(y
     days.forEach(d=>{const td=cell(pubMe,d);if(!td)return;td.classList.add(res?((res.res[d]||[]).includes(user.code)?"o-win":"o-lose"):"o-me")});
     const pc=pcOf(ym);if(pubMode==="pre"&&me)pubQRow(doc,me.parentElement,ym,days,res);if(pubMode==="pre"&&!me)doc.querySelectorAll("#grid thead th[data-d]").forEach(th=>{const d=+th.dataset.d;if(d<1||d>dim||(pc&&!(d in pc.days)))return;const q=lvQ(ym,d),k=n[d]||0,sp=doc.createElement("span");sp.className="o-q"+(q&&k>=q?" full":"");sp.textContent=q?`${k}/${q}`:"不開放";th.appendChild(sp)})}
   const rev=pubRev();
-  lvSw.filter(x=>x.st==="pend"&&(x.from===user.code||x.to===user.code)).forEach(x=>{const nA=rev[x.from],nB=rev[x.to],ds=[x.dA,x.dB].filter(v=>v&&v.slice(0,7)===ym).map(v=>+v.slice(8));
+  lvSw.filter(x=>x.st==="pend"&&swOfTb(x)&&(x.from===user.code||x.to===user.code)).forEach(x=>{const nA=rev[x.from],nB=rev[x.to],ds=[x.dA,x.dB].filter(v=>v&&v.slice(0,7)===ym).map(v=>+v.slice(8));
     [nA,nB].forEach(nn=>{if(nn)ds.forEach(d=>{const td=cell(nn,d);if(td&&!td.classList.contains("o-sw"))td.classList.add("o-swp")})})});
   if(pubMode==="sw"&&swPick){const td=cell(pubMe,swPick.d);if(td)td.classList.add("o-pick")}if(pubMode==="sw")swMulti.forEach(x=>{const td=cell(pubMe,x.d);if(td)td.classList.add("o-pick")})}
 const pubRev=()=>{const r={};Object.keys(pubMap).forEach(k=>r[pubMap[k]]=k);return r};
@@ -1067,7 +1070,7 @@ const pubRev=()=>{const r={};Object.keys(pubMap).forEach(k=>r[pubMap[k]]=k);retu
 function pubSwApply(doc,cell){doc.querySelectorAll("#grid td[data-o0]").forEach(t=>{t.innerHTML=t.dataset.o0;t.className=t.dataset.c0;t.setAttribute("style",t.dataset.s0);if(t.dataset.t0)t.title=t.dataset.t0;else t.removeAttribute("title");["o0","c0","s0","t0"].forEach(k=>delete t.dataset[k])});
   doc.querySelectorAll(".o-sw").forEach(e=>e.classList.remove("o-sw"));if(cfg.pubSched[pubYm]==null||pubRaw)return;swLoad();const ym=pubYm,rev=pubRev(),M=+ym.slice(5);
   const kc=t=>[...t.classList].filter(c=>c.startsWith("k-")||c==="chong");
-  lvSw.filter(x=>x.st==="ok").sort((a,b)=>(a.at2||a.at)-(b.at2||b.at)).forEach(x=>{const nA=rev[x.from],nB=rev[x.to];if(!nA||!nB)return;
+  lvSw.filter(x=>x.st==="ok"&&swOfTb(x)).sort((a,b)=>(a.at2||a.at)-(b.at2||b.at)).forEach(x=>{const nA=rev[x.from],nB=rev[x.to];if(!nA||!nB)return;
     [...new Set([x.dA,x.dB])].filter(v=>v&&v.slice(0,7)===ym).forEach(v=>{const d=+v.slice(8),a=cell(nA,d),b=cell(nB,d);if(!a||!b)return;
       [a,b].forEach(t=>{if(t.dataset.o0===undefined){t.dataset.o0=t.innerHTML;t.dataset.c0=t.className;t.dataset.s0=t.getAttribute("style")||"";t.dataset.t0=t.getAttribute("title")||""}});
       const ha=a.innerHTML,sa=a.getAttribute("style")||"",ka=kc(a),kb=kc(b);a.innerHTML=b.innerHTML;b.innerHTML=ha;a.setAttribute("style",b.getAttribute("style")||"");b.setAttribute("style",sa);
@@ -1127,7 +1130,7 @@ async function pubSwMulti(td){const n=td.dataset.n,ym=pubYm,M=+ym.slice(5),to=pu
   const rows=items.map(x=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #e3dcf7"><span style="min-width:72px;color:#555">${swSd(x.dA)}</span>${chip(x.sA,!x.sA)}<span style="font-size:20px;color:#6d4bd1">${swGive(x)?"➜":"⇄"}</span>${swGive(x)?`<span>給 ${T}</span>`:chip(x.sB,!x.sB)}</div>`).join("");
   const h=`<div style="padding:8px 12px;border-radius:10px;background:#faf8ff;border:1px solid #e3dcf7;margin-bottom:12px"><div style="text-align:center;margin-bottom:4px"><b>我</b> <span style="color:#6d4bd1">${allGive?"➜":"⇄"}</span> <b>${T}</b></div>${rows}</div><div style="font-size:17px;font-weight:800;text-align:center">${allGive?`這 ${items.length} 天要給 ${T} 嗎？`:`要跟 ${T} 換這 ${items.length} 天嗎？`}</div><div class="mut" style="font-size:12px;text-align:center;margin-top:4px">每一天分開送出，對方逐筆同意後成立${bad.length?`<br>不能換、會跳過：${esc(bad.join("、"))}`:""}</div>`;
   if(!await ask(h,true))return;swMulti=[];swPick=null;render();let ok=0;
-  for(let i=0;i<items.length;i++){const x=items[i];try{await cdSet("sw_"+Date.now().toString(36)+i+Math.random().toString(36).slice(2,6),{sw:1,from:x.from,to,dA:x.dA,sA:x.sA,dB:x.dB,sB:x.sB,note:"",st:"pend",at:Date.now(),at2:0});ok++}catch(e){}}
+  for(let i=0;i<items.length;i++){const x=items[i];try{await cdSet("sw_"+Date.now().toString(36)+i+Math.random().toString(36).slice(2,6),{sw:1,from:x.from,to,dA:x.dA,sA:x.sA,dB:x.dB,sB:x.sB,note:"",st:"pend",at:Date.now(),at2:0,...(swTb()?{tb:swTb()}:{})});ok++}catch(e){}}
   if(!store||!store.db)render();notice(ok===items.length?`已送出 ${ok} 筆，等待 ${STAFF[to]} 同意。`:`送出 ${ok}／${items.length} 筆，有些失敗了，請稍後再試。`)}
 async function pubSwTo(td){const n=td.dataset.n,d=+td.dataset.d,ym=pubYm,code=cellCode(td);if(!swPick||!pubMe||d<1||d>lvDim(ym)){swPick=null;return render()}if(n===pubMe){swPick=null;return render()}
   const to=pubMap[n];if(!to)return notice("找不到這位同事的帳號（姓名和帳號管理不一致），無法線上換班。");if(to===TEST||!lvOk(to))return notice("這位同事不能線上換班。");
