@@ -224,7 +224,7 @@ function normCfg(d){d=d||{};const o=(d.options||DEF.options).slice();if(!d.eduSl
   const slotItems=Array.isArray(d.slotItems)?d.slotItems.map(x=>({n:x.n,ss:(x.ss||[]).map(y=>sessObj(y.d,y.t,y.m)),c:x.n===EDU||!!x.c})) /* 社區衛教不是院內課程：固定允許人員自選日期＋時段 */:o.filter(x=>SLOT_TYPES.includes(x)||x===EDU).map(n=>({n,ss:[],c:n===EDU}));
   const dateItems=Array.isArray(d.dateItems)?d.dateItems.slice():o.filter(x=>!SLOT_TYPES.includes(x)&&x!==EDU);
   if(!dateItems.includes("生日體檢")&&!slotItems.some(x=>x.n==="生日體檢"))dateItems.unshift("生日體檢");
-  return{options:dateItems.concat(slotItems.map(x=>x.n)),dateItems,slotItems,slots:sl,eduSlots:es,blocked:d.blocked||[],monthMode:d.monthMode||{},limits:normLim(d.limits),holidays:normHol(d.holidays),marks:normMarks(d.marks),admins:Array.isArray(d.admins)?d.admins.map(String).filter(Boolean):[],calPdf:d.calPdf&&d.calPdf.name?{name:String(d.calPdf.name),at:+d.calPdf.at||0}:null,closed:Array.isArray(d.closed)?d.closed.map(String):[],polls:Array.isArray(d.polls)?d.polls.map(normPoll).filter(x=>x.id):[],voteOn:d.voteOn!==false,lv:normLv(d.lv),cutoff:normCut(d.cutoff),itemOpen:(d.itemOpen&&typeof d.itemOpen==="object")?{...d.itemOpen}:{},pubSched:normPub(d.pubSched)}}
+  return{options:dateItems.concat(slotItems.map(x=>x.n)),dateItems,slotItems,slots:sl,eduSlots:es,blocked:d.blocked||[],monthMode:d.monthMode||{},limits:normLim(d.limits),holidays:normHol(d.holidays),marks:normMarks(d.marks),admins:Array.isArray(d.admins)?d.admins.map(String).filter(Boolean):[],calPdf:d.calPdf&&d.calPdf.name?{name:String(d.calPdf.name),at:+d.calPdf.at||0}:null,closed:Array.isArray(d.closed)?d.closed.map(String):[],polls:Array.isArray(d.polls)?d.polls.map(normPoll).filter(x=>x.id):[],voteOn:d.voteOn!==false,lv:normLv(d.lv),cutoff:normCut(d.cutoff),itemOpen:(d.itemOpen&&typeof d.itemOpen==="object")?{...d.itemOpen}:{},pubSched:normPub(d.pubSched),pubFinal:(d.pubFinal&&typeof d.pubFinal==="object")?d.pubFinal:{}}}
 /* 排班公告：每月一份網頁（由藥劑課排班系統匯出），內容分段存在 config/pubsched_<年-月>_<序號>，這裡只記月份、上傳時間與段數 */
 function normPub(p){const o={};if(p&&typeof p==="object")for(const k in p){const v=p[k];if(/^\d{4}-\d{2}$/.test(k)&&v&&+v.parts>0)o[k]={at:+v.at||0,parts:+v.parts,by:String(v.by||"")}}return o}
 /* 報名人數限制：沒有設定＝不限定。「只選日期」項目存在 limits={項目名稱:人數}，以每天計；「日期＋時段」項目存在各場次的 m（每場人數上限） */
@@ -871,15 +871,17 @@ const pubYmTxt=k=>{const[y,m]=k.split("-");return `${y}年${+m}月`};
 const pubAtTxt=t=>{if(!t)return "";const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
 function openPub(back){pubBack=back||"form";const L=pubAllMonths();if(!L.includes(pubYm))pubYm=pubMonths()[0]||L[0]||"";view="pub";render();window.scrollTo(0,0)}
 const lvTabTxt=()=>`${PUB_LBL[0]}${lvCan()&&lvPendN()?` <b style="color:${pubSec===0?"#fff":"var(--dn)"}">(${lvPendN()})</b>`:""}`;
-function pubView(){const L=pubAllMonths();if(L.length&&!L.includes(pubYm))pubYm=L[0];const P0=cfg.pubSched[pubYm];
-  const head=`<div class="top"><div><b>📅 排班公告</b><div class="mut">${lvCan()&&pubSec===0?"預假、換班都在預假表上操作":"藥劑課預假表、值班序列表、輪值序列表（Ai推估）、班表，只能檢視"}${P0?`<span style="margin-left:14px">更新時間：${esc(pubAtTxt(P0.at))}</span>`:""}</div></div><button class="sec" onclick="go('${pubBack==="admin"?"admin":"form"}')">${pubBack==="admin"?"返回後台管理":"返回預約畫面"}</button></div>`;
-  const sec=`<div class="tabs" style="margin-bottom:10px">${PUB_SECS.map((t,i)=>`<button ${i===0?'id="pubLvTab"':""} class="${i===pubSec?"on":""}" onclick="pubSec=${i};render()">${i===0?lvTabTxt():PUB_LBL[i]}</button>`).join("")}</div>`;
+function pubView(){if(pubFin()&&pubMode==="pre")pubMode="view";const L=pubAllMonths();if(L.length&&!L.includes(pubYm))pubYm=L[0];const P0=cfg.pubSched[pubYm];
+  const head=`<div class="top"><div><b>📅 排班公告</b><div class="mut">${lvCan()&&pubSec===0?"預假、換班都在預假表上操作":lvCan()&&pubFin()?"換班可以在班表上操作":"藥劑課預假表、值班序列表、輪值序列表（Ai推估）、班表，只能檢視"}${P0?`<span style="margin-left:14px">更新時間：${esc(pubAtTxt(P0.at))}</span>`:""}</div></div><button class="sec" onclick="go('${pubBack==="admin"?"admin":"form"}')">${pubBack==="admin"?"返回後台管理":"返回預約畫面"}</button></div>`;
+  const sec=`<div class="tabs" style="margin-bottom:10px">${PUB_SECS.map((t,i)=>`<button ${i===0?'id="pubLvTab"':""} class="${i===pubSec?"on":""}" onclick="pubSec=${i};swPick=null;swMulti=[];render()">${i===0?lvTabTxt():PUB_LBL[i]}</button>`).join("")}</div>`;
   if(!L.length)return head+sec+`<div class="card">目前還沒有公告的排班。</div>`;
   const tabs=`<div class="tabs" style="margin-bottom:10px">${L.map(k=>`<button class="${k===pubYm?"on":""}" onclick="pubYm='${k}';lvYm='${k}';lvSel=null;swPick=null;swMulti=[];render()">${pubYmTxt(k)}</button>`).join("")}</div>`;
   const P=cfg.pubSched[pubYm];
   if(!P){if(pubSec===0&&lvCan()&&cfg.lv[pubYm]){lvYm=pubYm;return head+sec+tabs+`<div class="msg" style="margin:0 0 8px">${pubYmTxt(pubYm)} 的排班公告還沒上傳，先用下面的日曆登記預假；公告上傳後就能直接在預假表上預假、換班。</div>`+lvPreHtml(true)+pubSwExtra(true)}
     return head+sec+tabs+`<div class="card mut">${pubYmTxt(pubYm)} 還沒有公告的排班。</div>`}
-  return head+sec+(pubSec===0?`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">${tabs.replace('style="margin-bottom:10px"','style="margin:0"')}<span style="display:flex;gap:14px;flex-wrap:wrap"><label class="opt" style="margin:0;gap:6px;cursor:pointer"><input type="checkbox" id="pubRawCk" ${pubRaw?"checked":""} onchange="pubRawSet(this.checked)">顯示原始班表</label><label class="opt" style="margin:0;gap:6px;cursor:pointer"><input type="checkbox" ${pubX?"checked":""} onchange="pubXSet(this.checked)">顯示跨月日期</label></span></div>`:tabs)+`${pubSec===0&&lvCan()?`<div id="pubBar">${pubBarHtml()}</div><div id="pubM"></div>`:""}<div id="pubMsg" class="mut">載入中…</div><iframe id="pubf" sandbox="${pubSec===0?"allow-same-origin":""}" data-k="${esc(pubKey())}" title="排班公告" style="width:100%;height:calc(100vh - 210px);min-height:560px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff;display:none"></iframe>`}
+  const fOk=pubFinOk(pubYm),fSw=pubFin()&&user&&user.admin?`<label class="opt" style="margin:0;gap:6px;cursor:pointer;font-weight:700;color:${fOk?"#1e8e3e":"var(--dn)"}" title="關閉＝排班作業尚未完成，員工看不到班表"><input type="checkbox" ${fOk?"checked":""} onchange="pubFinSet('${pubYm}',this.checked)">${fOk?"排班作業完成（員工可查看、換班）":"排班作業尚未完成（員工看不到）"}</label>`:"";
+  if(pubFin()&&!fOk&&!(user&&user.admin))return head+sec+tabs+`<div class="card" style="text-align:center;padding:30px 12px"><div style="font-size:30px">🚧</div><b style="font-size:18px">${pubYmTxt(pubYm)} 排班作業尚未完成</b><div class="mut" style="margin-top:6px">班表完成後會在這裡公告，請稍後再來查看。</div></div>`;
+  return head+sec+(pubOps()?`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">${tabs.replace('style="margin-bottom:10px"','style="margin:0"')}<span style="display:flex;gap:14px;flex-wrap:wrap">${fSw}<label class="opt" style="margin:0;gap:6px;cursor:pointer"><input type="checkbox" id="pubRawCk" ${pubRaw?"checked":""} onchange="pubRawSet(this.checked)">顯示原始班表</label><label class="opt" style="margin:0;gap:6px;cursor:pointer"><input type="checkbox" ${pubX?"checked":""} onchange="pubXSet(this.checked)">顯示跨月日期</label></span></div>${pubFin()&&!fOk?`<div class="msg" style="margin:0 0 8px">排班作業尚未完成：員工目前看到的是「排班作業尚未完成」，看不到這張班表。排好後打勾「排班作業完成」就會公告。</div>`:""}`:tabs)+`${pubOps()&&lvCan()?`<div id="pubBar">${pubBarHtml()}</div><div id="pubM"></div>`:""}<div id="pubMsg" class="mut">載入中…</div><iframe id="pubf" sandbox="${pubOps()?"allow-same-origin":""}" data-k="${esc(pubKey())}" title="排班公告" style="width:100%;height:calc(100vh - 210px);min-height:560px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff;display:none"></iframe>`}
 /* 換班的其他功能（我的換班紀錄、用表單提出換班）：收在預假表上方，不另開分頁 */
 let swRecOpen=false,swFormOpen=false;
 function pubSwExtra(todo){if(!lvCan())return "";swLoad();const me=user.code,mine=lvSw.filter(x=>(x.from===me||x.to===me)&&!(x.to===me&&x.st==="pend")),pend=mine.filter(x=>x.from===me&&x.st==="pend").length;
@@ -894,12 +896,13 @@ async function pubLoad(k){const P=cfg.pubSched[k];if(!P)return null;const ck=k+"
 async function pubFill(){const f=$("pubf");if(!f||!pubYm)return;const k=pubYm;let h=null;try{h=await pubLoad(k)}catch(e){}
   if(view!=="pub"||pubYm!==k||!$("pubf"))return;const m=$("pubMsg");
   if(!h){if(m)m.textContent=store&&store.db?"讀取失敗，請稍後再試":"目前無法連線到資料庫，無法顯示排班公告";return}
+  if(pubFin()&&!pubFinOk(k)&&!user.admin){if(m)m.textContent="";$("pubf").style.display="none";return}
   const one=pubPick(h,pubSec);if(one===null){if(m)m.textContent="這個月份的排班公告還沒有班表（排班系統排好班後，在「班表」按「📤 匯出給申請系統」，再到後台重新上傳）";$("pubf").style.display="none";return}
-  if(m)m.style.display="none";const g=$("pubf");if(pubSec===0)g.onload=()=>{g.dataset.ok=1;pubMe=null;pubHook();pubDeco();const b=$("pubBar");if(b)b.innerHTML=pubBarHtml()};if(g.srcdoc!==one)g.srcdoc=one;g.style.display="block"}
+  if(m)m.style.display="none";const g=$("pubf");if(pubOps())g.onload=()=>{g.dataset.ok=1;pubMe=null;pubHook();pubDeco();const b=$("pubBar");if(b)b.innerHTML=pubBarHtml()};if(g.srcdoc!==one)g.srcdoc=one;g.style.display="block"}
 /* 只留下指定分頁的區塊（排班系統匯出的網頁裡，三個區塊是 details.pubsec，標題依序為 預假表／值班序列表／輪值序列表（推估）） */
 function pubPick(h,i){try{const d=new DOMParser().parseFromString(h,"text/html"),secs=[...d.querySelectorAll("details.pubsec")];if(!secs.length)return h;
   const want=PUB_SECS[i].replace(/[（）()]/g,""),hit=secs.find(x=>{const sm=x.querySelector(":scope>summary");return sm&&sm.textContent.replace(/[（）()\s]/g,"").includes(want)})||(want==="班表"?null:secs[i]);if(!hit)return want==="班表"?null:h;
-  secs.forEach(x=>{if(x!==hit)x.remove()});hit.open=true;const sm=hit.querySelector(":scope>summary");if(sm)sm.style.display="none";
+  secs.forEach(x=>{if(x!==hit)x.remove()});hit.open=true;if(want==="班表"){const g2=hit.querySelector("table#grid2");if(g2)g2.id="grid"}const sm=hit.querySelector(":scope>summary");if(sm)sm.style.display="none";
   const h1=d.body.querySelector(":scope>h1");if(h1){const dt=d.createElement("details"),su=d.createElement("summary");dt.className="pubhead";su.innerHTML=h1.innerHTML;su.setAttribute("style",(h1.getAttribute("style")||"")+";font-weight:800;cursor:pointer");dt.appendChild(su);
     const hint=h1.nextElementSibling&&h1.nextElementSibling.matches(".hint")?h1.nextElementSibling:null;h1.replaceWith(dt);if(hint)dt.appendChild(hint);hit.querySelectorAll(":scope>.pubnote").forEach(n=>dt.appendChild(n));
     dt.style.margin="0 0 10px"}
@@ -927,8 +930,12 @@ function pubFullMark(doc,ym){const pc=pcOf(ym),c=cfg.lv[ym];if(!pc&&!c||pubRaw)r
 function pubRawSet(v){pubRaw=v;swPick=null;doc0Pop();render()}   /* 只是切換顯示，不改目前的模式（取消勾選就回到原本的預假／換班模式） */
 function doc0Pop(){const d=pubDoc();if(d)d.querySelectorAll(".o-pop").forEach(e=>e.remove())}
 function pubXSet(v){pubX=v;try{localStorage.setItem("pubX",v?"1":"0")}catch(e){}pubDeco()}
-const pubKey=()=>pubYm+"|"+pubSec+"|"+((cfg.pubSched[pubYm]||{}).at||"");
-const pubOn=()=>pubSec===0&&lvCan()&&!!cfg.pubSched[pubYm];
+const pubKey=()=>pubYm+"|"+pubSec+"|"+((cfg.pubSched[pubYm]||{}).at||"")+(pubSec===3?"|"+pubFinOk(pubYm):"");
+/* 班表分頁（pubSec 3）：管理者用開關標示排班作業是否完成；關閉時員工看不到班表。開啟後跟預假表一樣可以在表上換班 */
+const pubFin=()=>pubSec===3,pubFinOk=k=>!!(cfg.pubFinal||{})[k],pubOps=()=>pubSec===0||pubSec===3;
+async function pubFinSet(k,v){if(!user||!user.admin)return;if(!await ask(v?`把 ${pubYmTxt(k)} 的班表設為「排班作業完成」？\n員工就能看到班表並在表上換班。`:`把 ${pubYmTxt(k)} 的班表關閉？\n員工會看到「排班作業尚未完成」，不能查看班表、也不能在班表上換班。`))return render();
+  const o={...(cfg.pubFinal||{})};if(v)o[k]=Date.now();else delete o[k];if(await cfgSave({pubFinal:o}))flash(v?"已開放班表":"已關閉班表");render()}
+const pubOn=()=>pubOps()&&lvCan()&&!!cfg.pubSched[pubYm]&&(!pubFin()||pubFinOk(pubYm));
 const nmNorm=x=>String(x||"").replace(/\s/g,"");
 function pubNames(doc){const byF={},byD={};Object.keys(STAFF).forEach(c=>{const f=nmNorm(STAFF[c]);if(!f)return;byF[f]=c;const d=f.length>=3?f.slice(1):f;byD[d]=byD[d]===undefined?c:null});
   const m={};doc.querySelectorAll("#grid tbody tr").forEach(tr=>{const nc=tr.querySelector("td.name"),c1=tr.querySelector("td[data-n]");if(!nc||!c1)return;const n=c1.dataset.n;
@@ -1004,7 +1011,7 @@ function swMPick(d,on){const doc=pubDoc();if(!doc)return;const td=doc.querySelec
 function swMTo(n,d){const doc=pubDoc();if(!doc)return;const me=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`),td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(n)}"][data-d="${d}"]`);if(!me||!td)return;swMulti=[];swPick={d,code:cellCode(me)};swMExp=null;pubSwTo(td)}
 function swMSend(){const doc=pubDoc();if(!doc||!swMulti.length)return;if(!swMTarget)return notice("請先選要換給哪位同事。");const td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(swMTarget)}"][data-d="${swMulti[0].d}"]`);if(td)pubSwMulti(td)}
 function pubMTap(d){const doc=pubDoc();if(!doc||!pubMe)return;const td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`);if(td)pubCell(td)}
-window.addEventListener("resize",()=>{if(view==="pub"&&pubSec===0&&$("pubf")&&$("pubf").dataset.ok)pubDeco()});
+window.addEventListener("resize",()=>{if(view==="pub"&&pubOps()&&$("pubf")&&$("pubf").dataset.ok)pubDeco()});
 function pubQRow(doc,tr,ym,days,res){const pc=pcOf(ym),dim=lvDim(ym),{who,fx}=lvCount(ym),sn=f=>{f=String(f||"").trim();return f.length>=3?f.slice(1):f},meP=pc?pcPerson(pc,user.code):null;
   const q=tr.cloneNode(true);q.className="o-qrow";q.removeAttribute("style");
   [...q.children].forEach(td=>{td.removeAttribute("style");td.removeAttribute("title");td.draggable=false;const d=+td.dataset.d,xc=td.classList.contains("o-xc")?" o-xc":"";   /* 跨月隱藏的欄位要保留標記，才會跟上面對齊 */
@@ -1037,12 +1044,12 @@ function pubPt(doc,ym,dim,cell){if(!store||!store.db)return;ptPubSubscribe();con
 function pubNight(doc,ym,dim,cell){if(!store||!store.db)return;if(!nSub)nSubscribe();const rv=pubRev(),sc=nSchedAll[ym];
   nList().forEach(c=>{const nn=rv[c];if(!nn||!(sc||(nAllAvail[ym]&&nAllAvail[ym][c])))return;const w=nWorkOf(ym,c);
     for(let d=1;d<=dim;d++){const td=cell(nn,d);if(!td||cellCode(td))continue;const f=w.has(d);td.textContent=f?"F":"OFF";td.dataset.nf=1;td.classList.add(f?"o-nf":"o-no");td.title="大夜藥師自填："+(f?"上班":"OFF")}})}
-function pubDeco0(){const doc=pubDoc();if(!doc)return;const ym=pubYm,dim=lvDim(ym),c=cfg.lv[ym];
-  pubXMark(doc,dim);pubStAdj(doc,ym);doc.body.classList.toggle("no-x",!pubX);doc.body.classList.toggle("m-pre",!pubRaw&&pubMode==="pre");doc.body.classList.toggle("m-view",!pubRaw&&pubMode==="view");doc.body.classList.toggle("m-sw",!pubRaw&&pubMode==="sw");
-  doc.querySelectorAll(".o-me,.o-win,.o-lose,.o-sw,.o-swp,.o-pick,.o-row,.o-oth").forEach(e=>e.classList.remove("o-me","o-win","o-lose","o-sw","o-swp","o-pick","o-row","o-oth"));doc.querySelectorAll(".o-q,.o-qrow,.o-full").forEach(e=>e.remove());pubFullMark(doc,ym);
+function pubDeco0(){const doc=pubDoc();if(!doc)return;const ym=pubYm,dim=lvDim(ym),fin=pubFin(),c=fin?null:cfg.lv[ym];   /* 班表：只有換班，不加預假、大夜／兼職帶入、可休人數 */
+  pubXMark(doc,dim);if(!fin)pubStAdj(doc,ym);doc.body.classList.toggle("no-x",!pubX);doc.body.classList.toggle("m-pre",!pubRaw&&pubMode==="pre");doc.body.classList.toggle("m-view",!pubRaw&&pubMode==="view");doc.body.classList.toggle("m-sw",!pubRaw&&pubMode==="sw");
+  doc.querySelectorAll(".o-me,.o-win,.o-lose,.o-sw,.o-swp,.o-pick,.o-row,.o-oth").forEach(e=>e.classList.remove("o-me","o-win","o-lose","o-sw","o-swp","o-pick","o-row","o-oth"));doc.querySelectorAll(".o-q,.o-qrow,.o-full").forEach(e=>e.remove());if(!fin)pubFullMark(doc,ym);
   doc.querySelectorAll("#grid td[data-nf]").forEach(t=>{t.textContent="";t.classList.remove("o-nf","o-no","o-pt");delete t.dataset.nf});
   const cell=(n,d)=>doc.querySelector(`#grid tbody td[data-n="${CSS.escape(n)}"][data-d="${d}"]`);pubSwApply(doc,cell);
-  if(!pubRaw){pubNight(doc,ym,dim,cell);pubPt(doc,ym,dim,cell)}
+  if(!pubRaw&&!fin){pubNight(doc,ym,dim,cell);pubPt(doc,ym,dim,cell)}
   if(c&&!pubRaw){lvLoad(ym);const rv=pubRev(),rs=lvRes[ym];(lvReq[ym]||[]).forEach(r=>{if(r.code===user.code||r.code===TEST||!lvOk(r.code))return;const nn=rv[r.code];if(!nn)return;   /* 同事線上預假成功的日子，也標在預假表上 */
     (r.days||[]).forEach(d=>{if(rs&&!(rs.res[d]||[]).includes(r.code))return;const td=cell(nn,d);if(td&&!cellCode(td))td.classList.add("o-oth")})})}
   if(!pubMe)return;
@@ -1066,12 +1073,13 @@ function pubSwApply(doc,cell){doc.querySelectorAll("#grid td[data-o0]").forEach(
       const ha=a.innerHTML,sa=a.getAttribute("style")||"",ka=kc(a),kb=kc(b);a.innerHTML=b.innerHTML;b.innerHTML=ha;a.setAttribute("style",b.getAttribute("style")||"");b.setAttribute("style",sa);
       a.classList.remove(...ka);b.classList.remove(...kb);a.classList.add(...kb);b.classList.add(...ka);
       const tip=`換班：${STAFF[x.from]||x.from} ⇄ ${STAFF[x.to]||x.to}（${M}/${d}）`;[a,b].forEach(t=>{t.title=tip;t.classList.add("o-sw")})})})}
-function pubBarHtml(){if(!pubOn())return "";const ym=pubYm,c=cfg.lv[ym],M=+ym.slice(5),pend=swPend();
+function pubBarHtml(){if(!pubOn())return "";const ym=pubYm,fin=pubFin(),c=fin?null:cfg.lv[ym],M=+ym.slice(5),pend=swPend();
   const b=(k,t)=>`<button class="${pubMode===k?"":"sec"}" style="padding:6px 14px" onclick="pubSetMode('${k}')">${t}</button>`;
   let tip="";
-  if(pubMe==="")tip=`<span style="color:var(--dn)">預假表裡找不到你的名字（${esc(STAFF[user.code]||user.code)}），無法在表上操作，請洽管理者確認姓名是否和帳號管理一致。</span>`;
-  else if(pubMe===null)tip="預假表載入中…";
+  if(pubMe==="")tip=`<span style="color:var(--dn)">${fin?"班表":"預假表"}裡找不到你的名字（${esc(STAFF[user.code]||user.code)}），無法在表上操作，請洽管理者確認姓名是否和帳號管理一致。</span>`;
+  else if(pubMe===null)tip=fin?"班表載入中…":"預假表載入中…";
   else if(pubRaw)tip=`<b style="color:#1a73e8">目前顯示原始班表</b>：排班系統匯出的樣子，沒有加上線上預假和換班。取消勾選就能預假、換班。`;
+  else if(pubMode==="view"&&fin)tip="選「🔁 換班」後，先點你自己的格子，再點要交換的同事格子；也可以直接用滑鼠把你的格子拖到同事的格子上。紫框是你自己那一列。換班成立後，預假表和班表都會顯示換過的班。";
   else if(pubMode==="view")tip=(c&&lvStage(ym)==="open"?"點你那一列（紫框）的空白格子，按「OFF預」就完成預假；":"")+"選「🗓️ 預假」或「🔁 換班」後，就可以直接點表上的格子；也可以直接用滑鼠把你的格子拖到同事的格子上換班。紫框是你自己那一列。";
   else if(pubMode==="pre"){if(!c)tip=`${lvYmTxt(ym)} 還沒有開放線上預假。`;else{const st=lvStage(ym),mine=(lvReq[ym]||[]).find(r=>r.code===user.code),days=(lvSel||(mine?mine.days:[])).slice().sort((a,b)=>a-b),dirty=lvSel&&JSON.stringify(days)!==JSON.stringify((mine?mine.days:[]).slice().sort((a,b)=>a-b));
     const ds=days.length?days.map(d=>M+"/"+d).join("、"):"無";
@@ -1082,12 +1090,12 @@ function pubBarHtml(){if(!pubOn())return "";const ym=pubYm,c=cfg.lv[ym],M=+ym.sl
   const todo=pubMe===null?[]:lvSw.filter(x=>x.to===user.code&&x.st==="pend").sort((a,b)=>a.at-b.at);
   const gtodo=pubMe===null?[]:lvMonths().flatMap(k=>{gvLoad(k);return (lvGv[k]||[]).filter(g=>g.to===user.code&&g.st==="pend")});
   const pendH=(gtodo.length?`<div style="margin-top:6px">${gtodo.map(gvTodoHtml).join("")}</div>`:"")+(todo.length?`<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff4e5;border:1px solid #f5c27a"><div class="row" style="align-items:flex-start;gap:10px"><b style="color:var(--dn);white-space:nowrap">有 ${todo.length} 筆換班等你回覆</b><div style="flex:1;display:flex;flex-direction:column;gap:6px">${todo.map(x=>`<div class="row" style="align-items:center;gap:6px">${swLine(x)}${x.note?`<span class="mut">（${esc(x.note)}）</span>`:""}<button style="padding:4px 12px" onclick="swAns('${x._id}',true)">同意</button><button class="del" style="padding:4px 12px" onclick="swAns('${x._id}',false)">拒絕</button></div>`).join("")}</div></div></div>`:"");
-  return `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="align-items:center;gap:6px"><b>在表上操作：</b>${b("view","📋 預假表")}${b("pre","🗓️ 預假")}${b("sw",`🔁 換班${pend?` (${pend})`:""}`)}${gvBarHtml(ym)}</div><div class="mut" style="margin-top:6px">${tip}</div>${lvOverHtml(ym)}${pendH}${pubMode==="sw"?pubSwExtra():""}${msg?`<div class="msg" style="margin-top:6px">${esc(msg)}</div>`:""}</div>`}
+  return `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="align-items:center;gap:6px"><b>在表上操作：</b>${fin?b("view","📋 班表"):b("view","📋 預假表")+b("pre","🗓️ 預假")}${b("sw",`🔁 換班${pend?` (${pend})`:""}`)}${fin?"":gvBarHtml(ym)}</div><div class="mut" style="margin-top:6px">${tip}</div>${fin?"":lvOverHtml(ym)}${pendH}${pubMode==="sw"?pubSwExtra():""}${msg?`<div class="msg" style="margin-top:6px">${esc(msg)}</div>`:""}</div>`}
 function pubSetMode(k){pubMode=k;swPick=null;swMulti=[];swMExp=null;if(k!=="view")pubRaw=false;if(k==="pre"){lvYm=pubYm;lvSel=null}if(k==="sw")swLoad();render()}
 async function pubCell(td,multi){if(!pubOn()||!pubMe)return;if(pubRaw)return notice("目前顯示原始班表，只能看。取消勾選「顯示原始班表」才能預假、換班。");const n=td.dataset.n,d=+td.dataset.d,ym=pubYm,M=+ym.slice(5);if(d<1||d>lvDim(ym))return;const code=cellCode(td);
   if(multi&&n===pubMe&&pubMode!=="pre"){if(pubMode!=="sw"){pubMode="sw";swLoad()}if(swPick&&!swMulti.some(x=>x.d===swPick.d))swMulti.push(swPick);swPick=null;
     const i=swMulti.findIndex(x=>x.d===d);if(i>=0)swMulti.splice(i,1);else swMulti.push({d,code});swMulti.sort((a,b)=>a.d-b.d);return render()}
-  if(pubMode==="view"){const c=cfg.lv[ym];if(n!==pubMe||!c)return;const mine=(lvReq[ym]||[]).find(r=>r.code===user.code),on=!!mine&&mine.days.includes(d);if(!on&&code)return;
+  if(pubMode==="view"){const c=cfg.lv[ym];if(n!==pubMe||!c||pubFin())return;const mine=(lvReq[ym]||[]).find(r=>r.code===user.code),on=!!mine&&mine.days.includes(d);if(!on&&code)return;
     const st=lvStage(ym);if(st!=="open")return notice(st==="wait"?`預假登記從 ${dtTxt(c.start)} 開始。`:"預假登記已截止。");
     if(!on&&!lvQ(ym,d)&&!pcOf(ym))return notice(`${M}/${d} 不開放預假。`);return pubPop(td,d,on)}
   if(pubMode==="pre"){const c=cfg.lv[ym];if(!c)return notice(`${lvYmTxt(ym)} 還沒有開放線上預假。`);if(n!==pubMe)return notice("預假只能點自己那一列（紫框）。");
@@ -1399,7 +1407,7 @@ function otBack(){view=otFrom;render();window.scrollTo(0,0)}
 function otView(){return `<iframe id="otf" src="overtime.html${otGo?"?go="+otGo:""}" style="width:100%;height:calc(100vh - 110px);min-height:560px;border:0;border-radius:12px;background:#fff"></iframe>`}
 window.OTHOST={user:()=>user,staff:()=>{const o={};realStaff().forEach(c=>o[c]=STAFF[c]);if(user&&isTest(user.code)&&STAFF[TEST])o[TEST]=STAFF[TEST];return o},db:()=>store&&store.db,call:()=>user?callName(user):"",back:otBack,logout:()=>{logout();window.scrollTo(0,0)}};
 function render(){if(view==="admin"&&!(user&&user.admin))view=user?"form":"login"; /* 非管理者（含 test）不能進後台 */
-  if(view==="ot"&&document.getElementById("otf"))return;if(view==="pub"&&pubSec===0&&$("pubf")&&$("pubf").dataset.ok&&$("pubf").dataset.k===pubKey()){const b=$("pubBar");if(b)b.innerHTML=pubBarHtml();const t=$("pubLvTab");if(t)t.innerHTML=lvTabTxt();pubDeco();return}if(view==="pt"&&document.getElementById("ptf"))return;render0();$("app").classList.toggle("wide",view==="ot"||view==="pt");$("app").classList.toggle("wpub",view==="pub");$("app").classList.toggle("wfull",view==="pub"&&pubSec===0);if(view==="pub")pubFill();$("app").classList.toggle("wnight",view==="night"||(view==="admin"&&adminTab==="night"));if(view==="form"){applyFill();updSlot()}}
+  if(view==="ot"&&document.getElementById("otf"))return;if(view==="pub"&&pubOps()&&$("pubf")&&$("pubf").dataset.ok&&$("pubf").dataset.k===pubKey()){const b=$("pubBar");if(b)b.innerHTML=pubBarHtml();const t=$("pubLvTab");if(t)t.innerHTML=lvTabTxt();pubDeco();return}if(view==="pt"&&document.getElementById("ptf"))return;render0();$("app").classList.toggle("wide",view==="ot"||view==="pt");$("app").classList.toggle("wpub",view==="pub");$("app").classList.toggle("wfull",view==="pub"&&pubOps());if(view==="pub")pubFill();$("app").classList.toggle("wnight",view==="night"||(view==="admin"&&adminTab==="night"));if(view==="form"){applyFill();updSlot()}}
 async function addBlock(){const v=$("bd").value;if(!v)return;if(!v.startsWith(YEAR+"-"))return flash("日期必須在 "+YEAR+" 年內");const b=cfg.blocked||[];if(b.includes(v))return flash("已設定過");const c={...cfg,blocked:[...b,v].sort()};try{await store.saveCfg(c);cfg=c;render()}catch(e){flash("儲存失敗")}}
 async function rmBlock(d){const c={...cfg,blocked:(cfg.blocked||[]).filter(x=>x!==d)};try{await store.saveCfg(c);cfg=c;render()}catch(e){flash("儲存失敗")}}
 function render0(){
