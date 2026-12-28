@@ -290,6 +290,21 @@ td.del{white-space:nowrap}
   .pv-i{grid-template-columns:1fr auto}
   .pv-i .r{grid-column:1/3}
 }
+/* ===== 缺藥風險：勾選後選等級，整列換成對應底色（觀察不變色）；有底色時固定用深色字 ===== */
+.rk label{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;font-weight:700;color:var(--tx2);cursor:pointer;white-space:nowrap}
+.rk input{width:17px;height:17px;margin:0;accent-color:var(--pk);cursor:pointer;flex:none}
+.rk .lv{display:block;width:fit-content;margin-top:5px;border:1.5px solid var(--bd2);border-radius:999px;background:var(--field,#fff);color:var(--tx);padding:1px 11px;font-size:.8rem;font-weight:800;cursor:pointer}
+#tb tr.rk1,#tb tr.rk2,#tb tr.rk3{--tx:#1c2733;--ink:#1c2733;--tx2:#2c3946;--mu:#4c5966;--bd:rgba(28,39,51,.2);--bd2:rgba(28,39,51,.4);--skyl:rgba(255,255,255,.6);--pkd:#134a70;--sky:#4d8fb5;--field:rgba(255,255,255,.75);background:var(--rk);color:var(--tx)}
+#tb tr.rk1{--rk:#ff9a94}#tb tr.rk2{--rk:#ffbf73}#tb tr.rk3{--rk:#ffe75e}
+#tb tr.rk1:hover,#tb tr.rk2:hover,#tb tr.rk3:hover{background:var(--rk)}
+#tb :is(.rk1,.rk2,.rk3) .pill{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}#tb :is(.rk1,.rk2,.rk3) .icon-btn{opacity:.85}#tb :is(.rk1,.rk2,.rk3) .nt.empty{opacity:.9}
+.rkdlg{width:min(400px,100%)}.rkdlg p{margin:-6px 0 14px;color:var(--tx2);font-size:.9rem;font-weight:700}
+.rkopt{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:10px;padding:12px 16px;border:2px solid var(--bd2);border-radius:12px;background:var(--rk,transparent);color:var(--tx);font-weight:800;font-size:1.02rem;text-align:left;cursor:pointer}
+.rkopt[data-rk="1"]{--rk:#ff9a94}.rkopt[data-rk="2"]{--rk:#ffbf73}.rkopt[data-rk="3"]{--rk:#ffe75e}.rkopt:not([data-rk="4"]){color:#1c2733}
+.rkopt i{width:20px;height:20px;border:2px solid currentColor;border-radius:5px;display:grid;place-items:center;font-style:normal;font-size:15px;line-height:1;flex:none}
+.rkopt[aria-checked=true] i::after{content:"✓"}.rkopt small{margin-left:auto;font-weight:700;opacity:.8}
+.rkopt:hover{filter:brightness(1.05);border-color:var(--pk)}.rkopt:focus-visible{outline:3px solid var(--pk);outline-offset:2px}
+
 /* ===== 真實版：實景照片當背景，記錄單改成透出風景的霧面玻璃 =====
    照片在 drugalert-bg/，依時間與天氣切換；黃昏和夜晚改用深色玻璃配淺色字 */
 .photo{display:none}
@@ -543,7 +558,7 @@ td.del{white-space:nowrap}
     <div class="tbl"><table>
       <thead><tr>
         <th data-k="date">發文日</th><th data-k="code">物品碼</th><th data-k="name">物品名稱</th>
-        <th data-k="reason">缺藥原因</th><th data-k="eta">可能到貨時間</th><th data-k="note">備註</th><th></th>
+        <th data-k="reason">缺藥原因</th><th data-k="eta">可能到貨時間</th><th data-k="note">備註</th><th data-k="risk">缺藥風險</th><th></th>
       </tr></thead>
       <tbody id="tb"></tbody>
     </table></div>
@@ -584,6 +599,16 @@ td.del{white-space:nowrap}
   <div class="credit"><span class="d">湘南海岸與富士山：<a href="https://www.flickr.com/photos/tolokyo/15542718693" target="_blank" rel="noopener">Philip Cotsford</a></span><span class="u">夕陽下的富士山：<a href="https://www.flickr.com/photos/tonko43/5288781171" target="_blank" rel="noopener">tonko43</a></span><span class="n">橫濱港夜景：<a href="https://www.flickr.com/photos/sermarr/14273369683" target="_blank" rel="noopener">er Guiri</a></span><span class="w">鎌倉江之電平交道：<a href="https://www.flickr.com/photos/kuruman/207107040" target="_blank" rel="noopener">Kuruman</a></span>　<a href="https://creativecommons.org/licenses/by/2.0/deed.zh_TW" target="_blank" rel="noopener">CC BY 2.0</a>，照片經過放大與裁切</div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="mask" id="rkMask"><div class="dlg rkdlg" role="dialog" aria-modal="true" aria-labelledby="rkTitle">
+  <h3 id="rkTitle">有缺藥風險</h3><p id="rkName"></p>
+  <div role="radiogroup" aria-labelledby="rkTitle">
+    <button class="rkopt" role="radio" data-rk="1"><i></i>非常嚴重<small>紅色</small></button>
+    <button class="rkopt" role="radio" data-rk="2"><i></i>嚴重<small>橘色</small></button>
+    <button class="rkopt" role="radio" data-rk="3"><i></i>警戒<small>黃色</small></button>
+    <button class="rkopt" role="radio" data-rk="4"><i></i>觀察<small>底色不變</small></button>
+  </div>
+  <div class="actions" style="justify-content:flex-end"><button class="btn" id="rkCancel">取消</button></div>
+</div></div>
 <div class="mask" id="dlgMask"><div class="dlg" role="dialog" aria-modal="true">
   <h3 id="dlgTitle">手動新增缺藥品項</h3>
   <div class="fg">
@@ -683,6 +708,7 @@ function parse(text){
   }
   return out;
 }
+const RISK = {1:'非常嚴重', 2:'嚴重', 3:'警戒', 4:'觀察'}; // r.risk 存 1～4，沒有就是未勾選
 function keyOf(r){ return r.no || (r.code + '@' + r.date); }
 
 function daysTo(eta){
@@ -730,7 +756,7 @@ function filtered(){
   return rows.filter(r => (!fd || r.date === fd) &&
     (!st || (st === 'new' ? r.date === ld : status(r) === st)) &&
     (!q || [r.code,r.name,r.reason,r.no,r.note].join(' ').toLowerCase().includes(q)))
-    .sort((a,b) => (a[sortKey]||'').localeCompare(b[sortKey]||'', 'zh-Hant') * sortDir || keyOf(a).localeCompare(keyOf(b)));
+    .sort((a,b) => (sortKey === 'risk' ? ((a.risk||9) - (b.risk||9)) * sortDir : (a[sortKey]||'').localeCompare(b[sortKey]||'', 'zh-Hant') * sortDir) || keyOf(a).localeCompare(keyOf(b)));
 }
 
 function render(){
@@ -756,14 +782,15 @@ function render(){
     th.innerHTML = th.textContent.replace(/ [▲▼]$/,'') + (th.dataset.k===sortKey ? ' <span class="ar">'+(sortDir>0?'▲':'▼')+'</span>' : '');
   });
   $('tb').innerHTML = list.length ? list.map(r => { const s = status(r), k = esc(keyOf(r));
-    return '<tr class="'+s+'"><td class="nw" data-l="發文日">'+esc(r.date)+'</td>'+
+    return '<tr class="'+s+(r.risk ? ' rk'+(+r.risk) : '')+'"><td class="nw" data-l="發文日">'+esc(r.date)+'</td>'+
     '<td data-l="物品碼"><span class="code">'+esc(r.code)+'</span></td>'+
     '<td data-l="物品名稱"><div class="nm">'+esc(r.name)+'</div>'+(r.no?'<div class="no">'+esc(r.no)+'</div>':'')+'</td>'+
     '<td class="why" data-l="缺藥原因">'+esc(r.reason)+'</td>'+
     '<td class="nw" data-l="可能到貨時間"><div class="eta">'+esc(r.eta||'—')+'</div>'+etaPill(r.eta)+'</td>'+
     '<td class="note" data-l="備註"><div class="nt'+(r.note?'':' empty')+'" data-edit="'+k+'" title="點一下修改備註">'+(r.note?esc(r.note):'＋ 加備註')+'</div></td>'+
+    '<td class="rk" data-l="缺藥風險"><label><input type="checkbox" data-risk="'+k+'"'+(r.risk?' checked':'')+'>有缺藥風險</label>'+(r.risk?'<button class="lv" data-relv="'+k+'" title="點一下修改等級">'+esc(RISK[r.risk])+'</button>':'')+'</td>'+
     '<td class="del"><button class="icon-btn ed" title="修改" data-edit="'+k+'">✏️</button><button class="icon-btn" title="刪除" data-key="'+k+'">🗑</button></td></tr>'; }).join('')
-    : '<tr><td colspan="7"><div class="empty"><div class="e">'+(rows.length?'🔍':'📭')+'</div>'+
+    : '<tr><td colspan="8"><div class="empty"><div class="e">'+(rows.length?'🔍':'📭')+'</div>'+
       (rows.length?'沒有符合條件的記錄單':'還沒有資料，請在下方貼上郵件內容')+'</div></td></tr>';
   fitNotes();
 }
@@ -798,7 +825,32 @@ $('tb').oninput = e => {
   fitTa(e.target);
   if(r){ r.note = e.target.value; save(); e.target.classList.toggle('has', !!r.note); }
 };
+// ===== 缺藥風險：打勾開視窗選等級，取消打勾就清掉 =====
+let rkKey = null;
+function openRisk(k){
+  const r = rows.find(x => keyOf(x) === k); if(!r) return;
+  rkKey = k; $('rkName').textContent = [r.code, r.name].filter(Boolean).join('　');
+  document.querySelectorAll('.rkopt').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.rk === r.risk)));
+  $('rkMask').classList.add('show'); setTimeout(() => (document.querySelector('.rkopt[aria-checked=true]') || document.querySelector('.rkopt')).focus(), 50);
+}
+function closeRisk(){ $('rkMask').classList.remove('show'); rkKey = null; render(); } // 沒選就關閉時，重畫讓勾勾回到原狀
+$('tb').onchange = e => {
+  const k = e.target.dataset && e.target.dataset.risk; if(k == null) return;
+  if(e.target.checked){ openRisk(k); return; }
+  const r = rows.find(x => keyOf(x) === k); if(r) delete r.risk;
+  save(); render(); toast('已取消缺藥風險');
+};
+document.querySelectorAll('.rkopt').forEach(b => b.onclick = () => {
+  const r = rows.find(x => keyOf(x) === rkKey), n = +b.dataset.rk;
+  if(r){ r.risk = n; save(); toast('✅ 缺藥風險：' + RISK[n]); }
+  closeRisk();
+});
+$('rkCancel').onclick = closeRisk;
+$('rkMask').onclick = e => { if(e.target === $('rkMask')) closeRisk(); };
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && $('rkMask').classList.contains('show')) closeRisk(); });
 $('tb').onclick = e => {
+  const lk = e.target.dataset && e.target.dataset.relv;
+  if(lk != null){ openRisk(lk); return; }
   const ek = e.target.dataset && e.target.dataset.edit;
   if(ek != null){ openDlg(rows.find(x => keyOf(x) === ek)); if(e.target.classList.contains('nt')) setTimeout(() => $('fNote2').focus(), 80); return; }
   const k = e.target.dataset && e.target.dataset.key;
@@ -813,9 +865,9 @@ $('btnAll').onclick = () => {
 $('btnXlsx').onclick = () => {
   const list = filtered();
   if(!list.length){ toast('沒有可匯出的資料'); return; }
-  const aoa = [['發文日','物品碼','物品名稱','缺藥原因','可能到貨時間','備註','記錄單編號']].concat(list.map(r => [r.date,r.code,r.name,r.reason,r.eta,r.note||'',r.no||'']));
+  const aoa = [['發文日','物品碼','物品名稱','缺藥原因','可能到貨時間','備註','缺藥風險','記錄單編號']].concat(list.map(r => [r.date,r.code,r.name,r.reason,r.eta,r.note||'',RISK[r.risk]||'',r.no||'']));
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = [{wch:11},{wch:12},{wch:36},{wch:60},{wch:13},{wch:30}];
+  ws['!cols'] = [{wch:11},{wch:12},{wch:36},{wch:60},{wch:13},{wch:30},{wch:11}];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, '藥品異常');
   const t = new Date();
@@ -982,6 +1034,7 @@ $('fImp').onchange = async e => {
     data.forEach(o => {
       const r = { no:g(o,'記錄單編號'), date:rocNorm(g(o,'發文日')), code:g(o,'物品碼'), name:g(o,'物品名稱'),
                   reason:g(o,'缺藥原因').replace(/\s*\n\s*/g,' '), eta:rocNorm(g(o,'可能到貨時間')), note:g(o,'備註') };
+      const lv = Object.keys(RISK).find(n => RISK[n] === g(o,'缺藥風險')); if(lv) r.risk = +lv;
       if(!r.code && !r.name && !r.no) return;
       if(have.has(keyOf(r)) || have.has(r.code+'@'+r.date)){ d++; return; }
       rows.push(r); have.add(keyOf(r)); have.add(r.code+'@'+r.date); n++;
