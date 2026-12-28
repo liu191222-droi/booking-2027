@@ -132,6 +132,7 @@ tbody tr.late{box-shadow:inset 5px 0 0 var(--bad)}
 tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
 .nw{white-space:nowrap}
 .code{font-family:ui-monospace,Consolas,monospace;background:var(--skyl);border:1.5px solid var(--sky);border-radius:8px;padding:0 7px;color:var(--pkd);font-size:.84rem;font-weight:700;white-space:nowrap}
+button.code{cursor:pointer;line-height:1.6}button.code:hover{border-color:var(--pk);filter:brightness(1.05)}button.code:active{transform:scale(.95)}button.code.ok{background:var(--mint);border-color:var(--mint);color:#fff}
 .nm{font-weight:800}
 @media (min-width:1700px){.nm{min-width:210px}td.note{min-width:240px}}
 .no{color:var(--mu);font-size:.78rem;margin-top:2px}
@@ -784,7 +785,7 @@ function render(){
   });
   $('tb').innerHTML = list.length ? list.map(r => { const s = status(r), k = esc(keyOf(r));
     return '<tr class="'+s+(r.risk ? ' rk'+(+r.risk) : '')+'"><td class="nw" data-l="發文日">'+esc(r.date)+'</td>'+
-    '<td data-l="物品碼"><span class="code">'+esc(r.code)+'</span></td>'+
+    '<td data-l="物品碼">'+(r.code?'<button class="code" data-copy="'+esc(r.code)+'" title="點一下複製物品碼">'+esc(r.code)+'</button>':'')+'</td>'+
     '<td data-l="物品名稱"><div class="nm">'+r.name.split(/(?=\()|(?<=;)/).map(esc).join('<wbr>')+'</div>'+(r.no?'<div class="no">'+esc(r.no)+'</div>':'')+'</td>'+
     '<td class="why" data-l="缺藥原因">'+esc(r.reason)+'</td>'+
     '<td class="nw" data-l="可能到貨時間"><div class="eta">'+esc(r.eta||'—')+'</div>'+etaPill(r.eta)+'</td>'+
@@ -848,7 +849,20 @@ document.querySelectorAll('.rkopt').forEach(b => b.onclick = () => {
 $('rkCancel').onclick = closeRisk;
 $('rkMask').onclick = e => { if(e.target === $('rkMask')) closeRisk(); };
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && $('rkMask').classList.contains('show')) closeRisk(); });
+// 複製文字；瀏覽器不給用剪貼簿 API 時改用舊方法
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }catch(err){}
+  const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;opacity:0';
+  document.body.appendChild(a); a.select();
+  let ok = false; try{ ok = document.execCommand('copy'); }catch(err){}
+  a.remove(); return ok;
+}
 $('tb').onclick = e => {
+  const c = e.target.dataset && e.target.dataset.copy;
+  if(c != null){
+    copyText(c).then(ok => { toast(ok ? '📋 已複製 '+c : '複製失敗，請手動選取物品碼'); if(ok){ e.target.classList.add('ok'); setTimeout(() => e.target.classList.remove('ok'), 700); } });
+    return;
+  }
   const lk = e.target.dataset && e.target.dataset.relv;
   if(lk != null){ openRisk(lk); return; }
   const ek = e.target.dataset && e.target.dataset.edit;
