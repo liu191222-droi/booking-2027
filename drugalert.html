@@ -11,7 +11,8 @@
 <script>/* 先套用上次選的版本，避免畫面閃一下 */
 (function(){ let v; try{ v = localStorage.getItem('drugalert-look'); }catch(e){} const q = (location.search.match(/look=(real|anime)/)||[])[1]; document.documentElement.dataset.look = (q || v) === 'real' ? 'real' : 'anime'; })();</script>
 <style>
-:root{
+/* 內容寬度：大螢幕跟著加寬（兩側至少各留 260px 看風景），一般螢幕維持 1240 */
+:root{--w:clamp(1240px,calc(100vw - 520px),1560px);
   --ink:#1d3a5c;--tx:#1d3a5c;--tx2:#46607e;--mu:#7d90a6;--bd:#dbe8f1;--bd2:#c3d7e6;
   --pk:#2f8fd8;--pkd:#1f74b8;--pkl:#dcf0fc;--sky:#5cc3e4;--skyl:#e1f5fb;--yl:#ffcf5a;--yll:#fff6dc;--mint:#6cc08f;--mintl:#e2f4e8;--lav:#8fa8e6;--lavl:#eaf1fb;
   --pr:var(--pk);--pr2:var(--pk);--prl:var(--pkl);
@@ -40,7 +41,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @keyframes sea{to{transform:translateX(-50%)}}
 .gulls{position:absolute;right:230px;top:16px;width:90px;height:40px;animation:fly 6s ease-in-out infinite}
 @keyframes fly{50%{transform:translate(-14px,5px)}}
-.top .in{position:relative;max-width:1240px;margin:0 auto;padding:20px 20px 70px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top .in{position:relative;max-width:var(--w);margin:0 auto;padding:20px 20px 70px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .mascot{width:86px;height:86px;flex:none;filter:drop-shadow(3px 3px 0 rgba(29,58,92,.45));animation:bob 2.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-6px) rotate(-3deg)}}
 .top h1{margin:0;font-size:1.65rem;font-weight:800;letter-spacing:.04em;text-shadow:2px 2px 0 rgba(29,58,92,.55)}
@@ -51,12 +52,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wx .sep{margin:0 6px;color:#9bb7cc}
 .bubble::before{content:"";position:absolute;left:-11px;top:12px;border:7px solid transparent;border-right:9px solid transparent;border-left:0}
 .bubble::after{content:"";position:absolute;left:-7px;top:13px;border:6px solid transparent;border-right:8px solid #fff;border-left:0}
-.top .sp{flex:1}
+.top .hd{flex:1 1 380px;min-width:0}
 .btn-w{background:#fff;color:var(--pkd);border:2px solid #fff;border-radius:14px;padding:9px 18px;font-weight:800;cursor:pointer;box-shadow:4px 4px 0 rgba(29,58,92,.35);transition:transform .1s,box-shadow .1s}
 .btn-w:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 rgba(29,58,92,.35)}
 .btn-w:active{transform:translate(3px,3px);box-shadow:1px 1px 0 rgba(29,58,92,.35)}
 
-.wrap{position:relative;z-index:1;max-width:1240px;margin:-46px auto 0;padding:0 20px 40px}
+.wrap{position:relative;z-index:1;max-width:var(--w);margin:-46px auto 0;padding:0 20px 40px}
 
 /* 統計卡 */
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
@@ -122,24 +123,25 @@ select{padding:8px 12px;border:2px solid var(--bd2);border-radius:999px;backgrou
 /* 表格 */
 .tbl{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:.9rem}
-th{position:sticky;top:0;background:#eef6fb;color:var(--ink);font-weight:800;font-size:.82rem;text-align:left;padding:10px 12px;border-bottom:2px solid var(--bd2);white-space:nowrap;cursor:pointer;user-select:none}
+th{position:sticky;top:0;background:#eef6fb;color:var(--ink);font-weight:800;font-size:.82rem;text-align:left;padding:10px;border-bottom:2px solid var(--bd2);white-space:nowrap;cursor:pointer;user-select:none}
 th:hover{background:var(--skyl)}
 th .ar{color:var(--pk)}
-td{padding:12px;border-bottom:2px dashed var(--bd);vertical-align:top}
+td{padding:12px 10px;border-bottom:2px dashed var(--bd);vertical-align:top}
 tbody tr:hover{background:#f6fbfe}
 tbody tr.late{box-shadow:inset 5px 0 0 var(--bad)}
 tbody tr.soon{box-shadow:inset 5px 0 0 var(--yl)}
 .nw{white-space:nowrap}
 .code{font-family:ui-monospace,Consolas,monospace;background:var(--skyl);border:1.5px solid var(--sky);border-radius:8px;padding:0 7px;color:var(--pkd);font-size:.84rem;font-weight:700;white-space:nowrap}
 .nm{font-weight:800}
+@media (min-width:1700px){.nm{min-width:210px}td.note{min-width:240px}}
 .no{color:var(--mu);font-size:.78rem;margin-top:2px}
-.why{min-width:260px;color:var(--tx2)}
+.why{min-width:230px;color:var(--tx2)}
 .eta{font-weight:800}
 .pill{display:inline-block;border:0;border-radius:999px;padding:0 9px;font-size:.76rem;font-weight:800;margin-top:3px}
 .p-late{background:var(--bad);color:#fff} .p-soon{background:var(--yl);color:var(--ink)}
 .p-far{background:var(--mint);color:#fff} .p-new{background:var(--sky);color:#fff} .p-dup{background:#eee;color:var(--mu)}
 .p-late::before{content:"⚠ "} .p-soon::before{content:"⏰ "} .p-far::before{content:"🌊 "}
-.note{min-width:260px}
+.note{min-width:190px}
 .nt{color:var(--tx2);white-space:pre-wrap;cursor:pointer;border-radius:8px;padding:2px 4px;margin:-2px -4px}
 .nt:hover{background:var(--skyl)}
 .nt.empty{padding:2px 4px;text-align:left;font-weight:400;color:var(--mu);opacity:.6;font-size:.85rem}
@@ -207,7 +209,7 @@ td.del{white-space:nowrap}
 .po1{left:286px;bottom:140px}.po2{right:286px;bottom:140px}
 .scene .grail{bottom:92px;-webkit-mask:linear-gradient(90deg,#000 95px,transparent 95px 194px,#000 194px);mask:linear-gradient(90deg,#000 95px,transparent 95px 194px,#000 194px)}
 .scene .road{bottom:34px}.cross{left:0;bottom:92px}.scene .walk{bottom:-4px}
-.ven{left:262px;bottom:28px}.hy2{left:-44px;bottom:-14px}.hy3{left:150px;bottom:-22px}.hy4{right:-30px;bottom:-16px}
+.ven{right:212px;bottom:28px}.hy2{left:-44px;bottom:-14px}.hy3{left:150px;bottom:-22px}.hy4{right:-30px;bottom:-16px}
 .par,.brd,.track,.grail,.road,.walk,.ven,.hy1,.hy2,.hy3,.hy4,.po1,.po2,.cross,.seawall,.bo1 svg,.bo2 svg,.ac>div{filter:var(--obj)}
 @media (min-width:1480px){
 .top{transition:background 1s}
@@ -287,6 +289,7 @@ td.del{white-space:nowrap}
   td[data-l]::before{content:attr(data-l);display:block;color:var(--mu);font-size:.75rem;font-weight:700}
   td.del{position:absolute;top:8px;right:8px;width:auto}
   .why,.note{min-width:0}
+  .top .hd{flex-basis:200px}
   .pv-i{grid-template-columns:1fr auto}
   .pv-i .r{grid-column:1/3}
 }
@@ -520,11 +523,10 @@ td.del{white-space:nowrap}
     <ellipse cx="34" cy="66" rx="5" ry="3" fill="#ffb4a8" opacity=".75"/><ellipse cx="68" cy="56" rx="5" ry="3" fill="#ffb4a8" opacity=".75"/>
     <path d="M47 62 q5 5 10 -2" fill="none" stroke="#1d3a5c" stroke-width="3" stroke-linecap="round"/>
   </svg>
-  <div>
+  <div class="hd">
     <h1>藥品異常記錄單整理<small>🌊 藥藥醬</small></h1>
     <div class="bubble"><span id="say">把郵件貼給我，我來幫你整理！</span><div class="wx" id="wx" hidden></div></div>
   </div>
-  <div class="sp"></div>
   <fieldset class="look" aria-label="畫面風格"><label><input type="radio" name="look" value="anime">動漫版</label><label><input type="radio" name="look" value="real">真實版</label></fieldset>
   <button class="btn-w" id="btnImp" title="匯入 Power Automate 產生的 Excel，或之前匯出的備份">📂 匯入 Excel</button><input type="file" id="fImp" accept=".xlsx,.xls,.csv" hidden>
   <button class="btn-w" id="btnXlsx">⬆ 匯出 Excel</button>
@@ -784,7 +786,7 @@ function render(){
   $('tb').innerHTML = list.length ? list.map(r => { const s = status(r), k = esc(keyOf(r));
     return '<tr class="'+s+(r.risk ? ' rk'+(+r.risk) : '')+'"><td class="nw" data-l="發文日">'+esc(r.date)+'</td>'+
     '<td data-l="物品碼"><span class="code">'+esc(r.code)+'</span></td>'+
-    '<td data-l="物品名稱"><div class="nm">'+esc(r.name)+'</div>'+(r.no?'<div class="no">'+esc(r.no)+'</div>':'')+'</td>'+
+    '<td data-l="物品名稱"><div class="nm">'+r.name.split(/(?=\()|(?<=;)/).map(esc).join('<wbr>')+'</div>'+(r.no?'<div class="no">'+esc(r.no)+'</div>':'')+'</td>'+
     '<td class="why" data-l="缺藥原因">'+esc(r.reason)+'</td>'+
     '<td class="nw" data-l="可能到貨時間"><div class="eta">'+esc(r.eta||'—')+'</div>'+etaPill(r.eta)+'</td>'+
     '<td class="note" data-l="備註"><div class="nt'+(r.note?'':' empty')+'" data-edit="'+k+'" title="點一下修改備註">'+(r.note?esc(r.note):'＋ 加備註')+'</div></td>'+
