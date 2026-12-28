@@ -560,7 +560,7 @@ button.code{cursor:pointer;line-height:1.6}button.code:hover{border-color:var(--
     <div class="tbl"><table>
       <thead><tr>
         <th data-k="date">發文日</th><th data-k="code">物品碼</th><th data-k="name">物品名稱</th>
-        <th data-k="reason">缺藥原因</th><th data-k="eta">可能到貨時間</th><th data-k="note">備註</th><th data-k="risk">缺藥風險</th>
+        <th data-k="reason">缺藥原因</th><th data-k="eta">可能到貨時間</th><th data-k="note">備註</th><th data-k="risk">缺藥風險評估</th>
       </tr></thead>
       <tbody id="tb"></tbody>
     </table></div>
@@ -790,7 +790,7 @@ function render(){
     '<td class="why" data-l="缺藥原因">'+esc(r.reason)+'</td>'+
     '<td class="nw" data-l="可能到貨時間"><div class="eta">'+esc(r.eta||'—')+'</div>'+etaPill(r.eta)+'</td>'+
     '<td class="note" data-l="備註"><div class="nt'+(r.note?'':' empty')+'" data-edit="'+k+'" title="點一下修改備註">'+(r.note?esc(r.note):'＋ 加備註')+'</div></td>'+
-    '<td class="rk" data-l="缺藥風險"><label><input type="checkbox" data-risk="'+k+'"'+(r.risk?' checked':'')+'>有缺藥風險</label><div class="ops"><button class="icon-btn ed" title="修改" data-edit="'+k+'">✏️</button><button class="icon-btn" title="刪除" data-key="'+k+'">🗑</button>'+(r.risk?'<button class="lv" data-relv="'+k+'" title="點一下修改等級">'+esc(RISK[r.risk])+'</button>':'')+'</div></td></tr>'; }).join('')
+    '<td class="rk" data-l="缺藥風險評估"><label><input type="checkbox" data-risk="'+k+'"'+(r.risk?' checked':'')+'>有缺藥風險</label><div class="ops"><button class="icon-btn ed" title="修改" data-edit="'+k+'">✏️</button><button class="icon-btn" title="刪除" data-key="'+k+'">🗑</button>'+(r.risk?'<button class="lv" data-relv="'+k+'" title="點一下修改等級">'+esc(RISK[r.risk])+'</button>':'')+'</div></td></tr>'; }).join('')
     : '<tr><td colspan="7"><div class="empty"><div class="e">'+(rows.length?'🔍':'📭')+'</div>'+
       (rows.length?'沒有符合條件的記錄單':'還沒有資料，請在下方貼上郵件內容')+'</div></td></tr>';
   fitNotes();
@@ -879,7 +879,7 @@ $('btnAll').onclick = () => {
 $('btnXlsx').onclick = () => {
   const list = filtered();
   if(!list.length){ toast('沒有可匯出的資料'); return; }
-  const aoa = [['發文日','物品碼','物品名稱','缺藥原因','可能到貨時間','備註','缺藥風險','記錄單編號']].concat(list.map(r => [r.date,r.code,r.name,r.reason,r.eta,r.note||'',RISK[r.risk]||'',r.no||'']));
+  const aoa = [['發文日','物品碼','物品名稱','缺藥原因','可能到貨時間','備註','缺藥風險評估','記錄單編號']].concat(list.map(r => [r.date,r.code,r.name,r.reason,r.eta,r.note||'',RISK[r.risk]||'',r.no||'']));
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols'] = [{wch:11},{wch:12},{wch:36},{wch:60},{wch:13},{wch:30},{wch:11}];
   const wb = XLSX.utils.book_new();
@@ -1048,7 +1048,7 @@ $('fImp').onchange = async e => {
     data.forEach(o => {
       const r = { no:g(o,'記錄單編號'), date:rocNorm(g(o,'發文日')), code:g(o,'物品碼'), name:g(o,'物品名稱'),
                   reason:g(o,'缺藥原因').replace(/\s*\n\s*/g,' '), eta:rocNorm(g(o,'可能到貨時間')), note:g(o,'備註') };
-      const lv = Object.keys(RISK).find(n => RISK[n] === g(o,'缺藥風險')); if(lv) r.risk = +lv;
+      const lv = Object.keys(RISK).find(n => RISK[n] === (g(o,'缺藥風險評估') || g(o,'缺藥風險'))); if(lv) r.risk = +lv;
       if(!r.code && !r.name && !r.no) return;
       if(have.has(keyOf(r)) || have.has(r.code+'@'+r.date)){ d++; return; }
       rows.push(r); have.add(keyOf(r)); have.add(r.code+'@'+r.date); n++;
