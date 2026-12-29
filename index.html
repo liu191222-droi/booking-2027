@@ -51,6 +51,12 @@ button.pht:hover{border-color:var(--ac2);transform:translateY(-1px)}button.pht.o
 .mysw-star{border:0;background:none;font-size:20px;padding:4px 6px;color:#f2b600}.mysw-pick{flex:1;display:flex;align-items:center;gap:10px;border:0;background:none;color:inherit;padding:9px 6px;text-align:left;border-radius:8px;font-weight:400}
 .mysw-pick:hover:not(:disabled){background:#f3effc}.mysw-pick b{min-width:64px}.mysw-pick small{margin-left:auto;color:#999}.mysw-pick small.go{color:var(--ac2);font-weight:700}.mysw-r.dis .mysw-pick{opacity:.5;cursor:default}
 .pnote{white-space:pre-wrap;line-height:1.7;font-size:15px;background:rgba(103,58,183,.04);border:1px solid var(--bd);border-radius:10px;padding:10px 14px}.pnote+.pnote{margin-top:8px}
+.pick.pty-btn{background:linear-gradient(135deg,#fff3e0,#ffe0e6);border-color:#f5a3b5}
+.pty-hero{background:linear-gradient(135deg,#fff6e9,#ffeef2);border-color:#f7c3cf}.pty-t{font-size:24px;font-weight:900;color:#c2185b;margin-bottom:10px}
+.pty-i{display:flex;flex-direction:column;gap:8px;font-size:16px}.pty-i span{display:inline-block;width:26px}.pty-i b{display:inline-block;width:44px;color:#7a4a00}.pty-i small{display:block;margin-left:70px;color:#666;font-size:13.5px}
+.pty-go{display:flex;gap:10px}.pty-go button{flex:1;padding:14px 10px;font-size:17px;font-weight:800;border-radius:12px}.pty-go button.on{background:#1e8e3e;border-color:#1e8e3e;color:#fff}.pty-go button.on.no{background:#757575;border-color:#757575}
+.pty-c{display:flex;gap:10px;flex-wrap:wrap}.pty-c div{flex:1;min-width:80px;text-align:center;padding:8px;border-radius:10px;background:rgba(103,58,183,.06)}.pty-c b{display:block;font-size:24px;color:var(--ac2)}
+.pty-n{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pty-n span{padding:3px 10px;border-radius:14px;background:#f1f3f4;font-size:14px}.pty-n small{color:#777}.pty-n .veg{font-style:normal;margin-left:3px;font-size:11px;padding:0 4px;border-radius:4px;background:#1e8e3e;color:#fff}
 .pseg{display:inline-flex;gap:0;margin:0 0 10px;border:1.5px solid var(--ac2);border-radius:10px;overflow:hidden;background:#fff}.pseg button{border:0;border-radius:0;padding:7px 16px;background:transparent;color:var(--ac2);font-weight:700}.pseg button+button{border-left:1.5px solid var(--ac2)}.pseg button.on{background:var(--ac2);color:#fff}
 .phb{position:absolute;top:-9px;right:8px;font-size:11px;line-height:17px;padding:0 8px;border-radius:9px;font-weight:700;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}.phb.ok{background:#1e8e3e}.phb.wip{background:#f29900}
 .scroll{overflow-x:auto}
@@ -492,7 +498,7 @@ function formView(){
   ${okB?`<div class="card" style="border:2px solid var(--ac2)"><h2>✅ ${okB.upd?"預約已更新":"預約成功"}</h2><div>項目：${okB.type==="生日體檢"?"🎂 ":""}${esc(okB.type)}${okB.multi?`<br>共 ${okB.multi.length} 班：<br>${okB.multi.map(esc).join("<br>")}`:`<br>日期：${esc(dstr(okB.date))}${okB.slot?`<br>時段：${esc(okB.slot)}`:""}`}</div><br><button class="sec" onclick="okB=null;render()">關閉</button></div>`:""}
   ${editId?`<div class="msg">正在修改預約，改完請按「更新預約」。</div>`:""}
   <div class="card"><details class="myd" ${myOpen?"open":""} ontoggle="myOpen=this.open"><summary><h2>我的預約/申請情形</h2></summary><div style="margin:10px 0 8px">${myFil}</div>${cards}</details></div>
-  <div class="card"><h2 class="req">你要預約/申請</h2><div class="cards"><button class="pick nn" onclick="openOT('form')">💰 加班費申請</button>${SHIFT[user.code]==="大夜班"?`<button class="pick nn" onclick="openNight()">🌙 大夜藥師排班</button>${types}`:`${types}<button class="pick nn" onclick="openNight()">🌙 大夜藥師排班</button>`}<button class="pick nn" onclick="openPT()">🕒 兼職藥師排班</button><button class="pick nn" onclick="openPub()">📅 排班公告${lvCan()?(lvPendN()?`<small style="display:block;color:var(--dn)">有 ${lvPendN()} 筆待回覆</small>`:lvMonths().some(k=>lvStage(k)==="open")?`<small class="mut" style="display:block">預假登記中</small>`:""):""}</button><button class="pick nn" onclick="openVote()">🗳️ 線上投票${voteSub()}</button>${cnyTypes}</div>${other}</div>
+  <div class="card"><h2 class="req">你要預約/申請</h2><div class="cards">${ptyShow()?`<button class="pick nn pty-btn" onclick="openParty()">🎉 報名忘年會${ptySub()}</button>`:""}<button class="pick nn" onclick="openOT('form')">💰 加班費申請</button>${SHIFT[user.code]==="大夜班"?`<button class="pick nn" onclick="openNight()">🌙 大夜藥師排班</button>${types}`:`${types}<button class="pick nn" onclick="openNight()">🌙 大夜藥師排班</button>`}<button class="pick nn" onclick="openPT()">🕒 兼職藥師排班</button><button class="pick nn" onclick="openPub()">📅 排班公告${lvCan()?(lvPendN()?`<small style="display:block;color:var(--dn)">有 ${lvPendN()} 筆待回覆</small>`:lvMonths().some(k=>lvStage(k)==="open")?`<small class="mut" style="display:block">預假登記中</small>`:""):""}</button><button class="pick nn" onclick="openVote()">🗳️ 線上投票${voteSub()}</button>${cnyTypes}</div>${other}</div>
   ${sType&&!sk?calCard:""}
   ${sType==="__other"?`<div class="card"><h2>時間（選填）</h2><div class="row" style="align-items:center"><span>從</span><input type="time" id="t1" value="${esc(sT1)}" oninput="sT1=this.value" onfocus="if(!this.value){this.value='08:30';sT1=this.value}"><span>到</span><input type="time" id="t2" value="${esc(sT2)}" oninput="sT2=this.value" onfocus="if(!this.value){this.value='10:30';sT2=this.value}"></div><div class="mut" style="margin-top:8px">社區衛教等需要時段的項目請填寫時間；可以直接輸入，也可以點選（預設 08:30 到 10:30）。</div></div>`:""}
   ${sType&&!editId&&(isClosed(sType)||notOpen(sType))?`<div class="card" style="border:2px dashed #b26a00;color:#8a5a00">👀 管理者預覽：「${esc(sType)}」尚未開放報名，同事目前點不進來；這裡可以看畫面，但不能送出。</div>`:""}${sk&&isCnyT(sType)&&!editId&&sit?`<div class="card goat-card" id="cnyCard" style="scroll-margin-top:8px"><div class="goat-bn"><span class="gb-g gb-l">🐑</span><div><b>Forever羊 の 春節值班</b><small>2027 丁未羊年　新春值班辛苦了</small></div><span class="gb-g gb-r">🐐</span><i class="gb-f f1">🌸</i><i class="gb-f f2">✨</i><i class="gb-f f3">🌸</i></div><h2 class="req">你要值哪些班？</h2>${cnyClinCard()}${cnyGrid(sit)||`<div class="mut">目前沒有開放預約的場次。</div>`}</div>`:sk&&(sessBtns||sk!=="edu")?`<div class="card"><h2 class="req">你要預約/申請什麼時段？</h2>${sessGrid?`${sessGrid}${sk==="edu"?`<div class="cards" style="margin-top:8px"><button class="pick ${sSlot==="__custom"?"on":""}" onclick="pickSlot('__custom')">自訂日期與時間</button></div>`:""}`:`<div class="mut">目前沒有開放預約的場次。</div>`}</div>`:""}
@@ -604,6 +610,34 @@ function pvPending(){if(!user)return 0;pvSubMine();return cfg.polls.filter(p=>pS
 function voteSub(){if(!cfg.voteOn)return `<small class="mut" style="display:block">尚未開放投票</small>`;
   const op=cfg.polls.filter(p=>pStatus(p)==="open"&&pCan(p,user.code)),n=pvPending(),sm='display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 auto';
   return (op.length===1?`<small class="mut" style="${sm}">進行中：${esc(op[0].title)}</small>`:op.length>1?`<small class="mut" style="${sm}">進行中 ${op.length} 項</small>`:"")+(n?`<small style="display:block;color:var(--dn)">有 ${n} 項待投票</small>`:"")}
+/* 🎉 忘年會報名：每人一筆 config/pty_<活動代號>_<員編>（pty／code／go 參加與否／meal 葷素／note／at）；活動開始前都可以修改 */
+const PARTY={id:"2027ny",title:"2027 忘年會",date:"2027-01-16",day:"2027年01月16日（星期六）",time:"18:00～21:00（請準時入席）",place:"鑫星婚宴會館",addr:"彰化縣埔心鄉中山路168號",end:"2027-01-16T18:00"};
+let ptyL=[],ptyEd=null;
+const ptyShow=()=>todayS()<=PARTY.date,ptyOpen=()=>Date.now()<new Date(PARTY.end+":00+08:00").getTime();
+function ptyLoad(){cdQuery("pty","pty",PARTY.id,L=>{ptyL=L.filter(x=>x.code!==TEST)})}
+const ptyMine=()=>user&&ptyL.find(x=>x.code===user.code);
+function ptySub(){ptyLoad();const m=ptyMine();return `<small style="display:block;${m?"color:#1e8e3e":"color:var(--dn)"}">${m?(m.go?"✅ 已報名參加":"已回覆不參加"):"1/16（六）18:00・尚未報名"}</small>`}
+function openParty(){ptyLoad();const m=ptyMine();ptyEd={go:m?m.go:true,meal:m&&m.meal||"葷",note:m&&m.note||""};view="party";render();window.scrollTo(0,0)}
+async function ptySave(){if(!ptyOpen())return notice("活動已經開始，不能再修改。");const e=ptyEd;if(!e)return;
+  try{await cdSet(`pty_${PARTY.id}_${user.code}`,{pty:PARTY.id,code:user.code,name:STAFF[user.code]||"",go:!!e.go,meal:e.go?e.meal:"",note:String(e.note||"").trim().slice(0,100),at:Date.now()});ptyLoad();notice(e.go?"報名成功！1/16（六）18:00 見 🎉":"已回覆不參加，謝謝。");render()}catch(x){flash("儲存失敗，請稍後再試")}}
+async function ptyCancel(){const m=ptyMine();if(!m||!await ask("刪除你的忘年會回覆？"))return;try{await cdDel(`pty_${PARTY.id}_${user.code}`);ptyLoad();render()}catch(x){flash("刪除失敗")}}
+function partyView(){ptyLoad();const m=ptyMine(),e=ptyEd||{go:true,meal:"葷",note:""},op=ptyOpen(),Y=ptyL.filter(x=>x.go),N=ptyL.filter(x=>!x.go),veg=Y.filter(x=>x.meal==="素").length;
+  const nm=x=>esc(STAFF[x.code]||x.name||x.code),map="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(PARTY.place+" "+PARTY.addr);
+  const head=`<div class="top"><div><b>🎉 ${PARTY.title}報名</b><div class="mut">${hello()}（${esc(user.code)}）</div></div><div class="row"><button class="sec" onclick="go('form')">返回預約畫面</button></div></div>`;
+  const hero=`<div class="card pty-hero"><div class="pty-t">🎉 ${PARTY.title}</div><div class="pty-i"><div><span>📅</span><b>日期</b>${PARTY.day}</div><div><span>🕕</span><b>時間</b>${PARTY.time}</div><div><span>📍</span><b>地點</b>${PARTY.place}<small>${PARTY.addr}　<a href="${map}" target="_blank" rel="noopener">🗺️ 地圖</a></small></div></div></div>`;
+  const st=m?`<div class="msg" style="margin:0 0 10px;${m.go?"background:#e6f4ea;border-color:#a8dab5;color:#1e6b34":""}">${m.go?`✅ 你已報名參加（${esc(m.meal||"葷")}食）`:"你已回覆：不參加"}${m.note?`，備註：${esc(m.note)}`:""}　<span class="mut">${new Date(m.at).toLocaleString("zh-TW",{hour12:false})}</span></div>`:"";
+  const form=op?`<div class="card"><h2>${m?"修改我的回覆":"我要報名"}</h2>${st}
+    <div class="pty-go"><button class="${e.go?"on":"sec"}" onclick="ptyEd.go=true;render()">🙋 我要參加</button><button class="${e.go?"sec":"on no"}" onclick="ptyEd.go=false;render()">🙅 不參加</button></div>
+    ${e.go?`<div class="row" style="align-items:center;gap:8px;margin-top:12px"><b>餐點</b>${["葷","素"].map(x=>`<label class="opt" style="margin:0;gap:4px;cursor:pointer"><input type="radio" name="ptyMeal" ${e.meal===x?"checked":""} onchange="ptyEd.meal='${x}'">${x}食</label>`).join("")}</div>`:""}
+    <label style="display:block;margin-top:12px"><b>備註</b>（選填）<input id="ptyNote" maxlength="100" value="${esc(e.note)}" oninput="ptyEd.note=this.value" placeholder="${e.go?"例如：不吃牛、會晚到":"例如：當天值班"}" style="width:100%"></label>
+    <div class="row" style="margin-top:14px;gap:8px"><button onclick="ptySave()">${m?"儲存修改":"送出"}</button>${m?`<button class="del" onclick="ptyCancel()">刪除回覆</button>`:""}</div><div class="mut" style="margin-top:8px">活動開始前（1/16 18:00）都可以修改。</div></div>`
+    :`<div class="card">${st||'<div class="mut">你沒有報名。</div>'}<div class="mut">活動已經開始，報名已截止。</div></div>`;
+  const real=realStaff(),noR=real.filter(c=>!ptyL.some(x=>x.code===c));
+  const lst=(t,L,f)=>`<details ${f?"open":""} style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">${t}</summary><div class="pty-n">${L.length?L.join(""):'<span class="mut">無</span>'}</div></details>`;
+  const who=`<div class="card"><h2>報名情形</h2><div class="pty-c"><div><b>${Y.length}</b>參加</div><div><b>${veg}</b>素食</div>${user.admin?`<div><b>${N.length}</b>不參加</div><div><b>${noR.length}</b>未回覆</div>`:""}</div>
+    ${lst(`🙋 參加（${Y.length}）`,Y.sort((a,b)=>a.at-b.at).map(x=>`<span>${nm(x)}${x.meal==="素"?'<i class="veg">素</i>':""}${user.admin&&x.note?`<small>（${esc(x.note)}）</small>`:""}</span>`),true)}
+    ${user.admin?lst(`🙅 不參加（${N.length}）`,N.map(x=>`<span>${nm(x)}${x.note?`<small>（${esc(x.note)}）</small>`:""}</span>`))+lst(`⏳ 未回覆（${noR.length}）`,noR.map(c=>`<span>${esc(STAFF[c])}</span>`)):""}</div>`;
+  return head+hero+form+who}
 function openVote(){if(!cfg.voteOn){notice("尚未開放投票");return}view="vote";render();window.scrollTo(0,0)}
 function pTally(p){const el=new Set(pVoters(p)),v=(pvAll[p.id]||[]).filter(x=>x.code!==TEST&&el.has(x.code)),cnt=p.opts.map(()=>0);v.forEach(x=>(x.choice||[]).forEach(i=>{if(cnt[i]!=null)cnt[i]++}));return{v,cnt}}
 function pResultHtml(p,full){pvSubAll(p.id);const {v,cnt}=pTally(p),el=pVoters(p),voted=new Set(v.map(x=>x.code)),tot=v.length,mx=Math.max(1,...cnt);
@@ -1496,7 +1530,7 @@ function render0(){
   let h=local?`<div class="msg mut">目前為單機模式：資料只存在這台瀏覽器，不會與其他人共用（無法連線到資料庫）。</div>`:"";
   if(msg)h+=`<div class="msg">${esc(msg)}</div>`;
   if(view!=="login")h+=stripHtml();
-  h+=view==="login"?loginView():view==="form"?formView():view==="pw"?pwView():view==="cal"?calView():view==="vote"?voteView():view==="lv"?lvView():view==="night"?nightView():view==="pt"?ptView():view==="ot"?otView():view==="pub"?pubView():adminView();
+  h+=view==="login"?loginView():view==="form"?formView():view==="pw"?pwView():view==="cal"?calView():view==="vote"?voteView():view==="lv"?lvView():view==="night"?nightView():view==="pt"?ptView():view==="ot"?otView():view==="pub"?pubView():view==="party"?partyView():adminView();
   $("app").innerHTML=h;
   Object.entries(keep).forEach(([k,v])=>{if($(k))$(k).value=v});
   if(view==="form"){[["type",fv],["slot",sv]].forEach(([n,v])=>{const e=[...document.querySelectorAll(`input[name=${n}]`)].find(x=>x.value===v);if(e)e.checked=true})}
