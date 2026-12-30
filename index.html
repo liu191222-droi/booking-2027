@@ -265,7 +265,7 @@ const cntFor=(t,d,sl,ex)=>bookings.filter(x=>x.type===t&&x.date===d&&(!slotKind(
 const isFull=(t,d,sl,ex)=>{const L=limFor(t,d,sl);return L>0&&cntFor(t,d,sl,ex)>=L};
 const slotKind=t=>{const it=cfg.slotItems.find(x=>x.n===t);return it?(it.c?"edu":"ampm"):""};
 const slotsOf=t=>{const it=cfg.slotItems.find(x=>x.n===t);return it?it.s:[]};
-let otReady=false,otRemind=false,bkReady=false,bkBusy=false,otDocs=[],otShown=[],myF=3,myOpen=false,cfg=normCfg(null),bookings=[],pws={},user=null,view="login",month=(()=>{const t=new Date(),d=new Date(t.getFullYear(),t.getMonth()+1,1);return d.getFullYear()<YEAR?0:d.getFullYear()>YEAR?11:d.getMonth()})() /* 預設次月 */,msg="",store=null,local=false,adminTab="all",editId=null,fill=null,reset=false,sEdit=null;
+let otReady=false,otRemind=false,otOkRemind=false,otAck=null,bkReady=false,bkBusy=false,otDocs=[],otShown=[],myF=3,myOpen=false,cfg=normCfg(null),bookings=[],pws={},user=null,view="login",month=(()=>{const t=new Date(),d=new Date(t.getFullYear(),t.getMonth()+1,1);return d.getFullYear()<YEAR?0:d.getFullYear()>YEAR?11:d.getMonth()})() /* 預設次月 */,msg="",store=null,local=false,adminTab="all",editId=null,fill=null,reset=false,sEdit=null;
 
 function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -337,7 +337,7 @@ function loginAdmHtml(){cdQuery("lgq","lgc","1",a=>lgList=a);
   ${rows.map(r=>`<tr><td>${esc(r.code)}</td><td><a href="#" onclick="lgOpen=lgOpen==='${esc(r.code)}'?'':'${esc(r.code)}';render();return false">${esc(r.nm)}</a>${lgOpen===String(r.code)?`<div class="mut" style="font-size:12px;max-width:340px;white-space:normal">${r.h.slice().reverse().map(lgT).join("、")}</div>`:""}</td><td style="white-space:nowrap">${lgT(r.last)}<div class="mut" style="font-size:12px">${lgAgo(r.last)}</div></td><td>${r.n}</td><td>${r.d7}</td><td>${r.d30}</td><td style="white-space:nowrap">${freq(r)}</td><td style="white-space:nowrap">${lgT(r.first)}</td></tr>`).join("")||`<tr><td colspan="8" class="mut">還沒有登入記錄</td></tr>`}</table></div></div>
   <div class="card"><h2>最近 50 次登入</h2><div class="scroll"><table><tr><th>時間</th><th>姓名</th><th>員編</th></tr>${ev.slice(0,50).map(([t,r])=>`<tr><td style="white-space:nowrap">${lgT(t)}</td><td>${esc(r.nm)}</td><td>${esc(r.code)}</td></tr>`).join("")||`<tr><td colspan="3" class="mut">還沒有登入記錄</td></tr>`}</table></div></div>
   <div class="card"><h2>還沒登入過（${never.length} 人）</h2><div class="chips">${never.map(c=>`<span class="chip">${esc(STAFF[c])}（${esc(c)}）</span>`).join("")||'<span class="mut">都登入過了</span>'}</div></div>`}
-function finishLogin(a){logLogin(a,STAFF[a]);otRemind=true;
+function finishLogin(a){logLogin(a,STAFF[a]);otRemind=true;otOkRemind=true;otAck=null;
   greet=GREETS[Math.floor(Math.random()*GREETS.length)];
   loginErr="";const isA=isMgr(a);
   user={code:a,name:STAFF[a],admin:isA,def:!pws[a]};
@@ -374,11 +374,24 @@ function otPend(){let rev={};const rd=otDocs.find(x=>x&&x.k==="ot-rev-v1");try{r
     ((d&&d.rows)||[]).forEach(r=>{if(!(r&&/^\d\d\/\d\d$/.test(String(r.date||""))))return;const sig=[r.date,r.os,r.oe,r.rs,r.re,r.type,r.norm,r.front,r.back,r.reason,r.tax].join("|");
       if(rv&&(rv.st||rv[sig]))return;const k=id+"@"+m[2]+"-"+m[3];(P[k]=P[k]||{id,yr:+m[2],mo:+m[3],n:0}).n++})});
   return Object.values(P).sort((a,b)=>a.yr-b.yr||a.mo-b.mo||a.id.localeCompare(b.id))}
+/* 員工登入提醒：加班費審核通過了，請把紙本印出送到主管辦公室外的抽屜。看過的記在 config/otack_<員編>（只提醒本月與上個月申請的） */
+function otOkChk(){if(!otOkRemind||!user||user.code==="admin")return;if(store&&store.db&&!otReady)return;if(document.getElementById("otRemind")||document.getElementById("otOk"))return;
+  const code=user.code;if(otAck===null){cdDoc("otack_"+code,"otack_"+code,d=>{otAck=d&&Array.isArray(d.list)?d.list.map(String):[]});if(otAck===null)return}
+  const n=new Date(),ym=x=>(x.getFullYear()-1911)+"-"+(x.getMonth()+1),cur=ym(n),prv=ym(new Date(n.getFullYear(),n.getMonth()-1,1)),mk=x=>(x.k.match(/@(\d+-\d+)$/)||[])[1]||"";
+  const ok=myOT(code).filter(x=>x.st==="ok"&&(mk(x)===cur||mk(x)===prv)),key=x=>x.k+"|"+x.sig,L=ok.filter(x=>!otAck.includes(key(x)));otOkRemind=false;if(!L.length)return;
+  const G={};L.forEach(x=>{(G[mk(x)]=G[mk(x)]||[]).push(x)});const ms=Object.keys(G).sort((a,b)=>{const[p,q]=a.split("-"),[r,t]=b.split("-");return (+p-+r)||(+q-+t)});
+  const rows=ms.map(m=>{const[y,mo]=m.split("-");return `<div style="margin:6px 0 2px;font-weight:800;color:#1f7a4d">${y}年${+mo}月</div>`+G[m].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<div style="display:flex;gap:10px;padding:5px 4px;border-bottom:1px dashed var(--bd)"><b style="width:52px">${+x.date.slice(5,7)}/${+x.date.slice(8)}</b><span class="mut" style="width:96px">${esc(x.time)}</span><span style="flex:1">${esc(x.reason||OT_T[x.type]||"")}</span></div>`).join("")}).join("");
+  const ack=async()=>{const all=myOT(code).filter(x=>x.st==="ok").map(key),keep=otAck.filter(k=>all.includes(k)),nx=[...new Set(keep.concat(L.map(key)))];otAck=nx;try{await cdSet("otack_"+code,{otack:1,code,list:nx,at:Date.now()})}catch(e){}};
+  const d=document.createElement("div");d.id="otOk";d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px";
+  d.innerHTML=`<div class="card" style="max-width:420px;width:100%;margin:0"><div style="font-size:40px;text-align:center">✅</div><h2 style="text-align:center;margin:4px 0">加班費審核通過</h2><div class="mut" style="text-align:center;margin-bottom:8px">共 <b style="color:#1f7a4d;font-size:18px">${L.length}</b> 筆已通過</div><div style="max-height:36vh;overflow:auto">${rows}</div>
+    <div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff4d6;border:1px solid #f0d58a;font-weight:700;line-height:1.6">🖨️ 請將紙本印出，送到<b style="color:#c0392b">主管辦公室外的抽屜</b>。</div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="sec" id="otkL">我知道了</button><button id="otkP">🖨️ 前往列印</button></div></div>`;
+  document.body.appendChild(d);d.querySelector("#otkL").onclick=()=>{d.remove();ack()};d.querySelector("#otkP").onclick=()=>{d.remove();ack();openOT(view==="admin"?"admin":"form","prev:"+ms[ms.length-1])}}
 function otRemindChk(){if(!otRemind||!user||!user.admin)return;if(store&&store.db&&!otReady)return;otRemind=false;const L=otPend();if(!L.length)return;
   const n=L.reduce((a,x)=>a+x.n,0),ppl=new Set(L.map(x=>x.id)).size,rows=L.slice(0,12).map(x=>`<div style="display:flex;gap:10px;padding:6px 4px;border-bottom:1px dashed var(--bd)"><span class="mut" style="width:86px">${x.yr}年${x.mo}月</span><b style="flex:1">${esc(STAFF[x.id]||x.id)}</b><span><b style="color:var(--dn)">${x.n}</b> 筆</span></div>`).join("");
   const d=document.createElement("div");d.id="otRemind";d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px";
   d.innerHTML=`<div class="card" style="max-width:420px;width:100%;margin:0"><div style="font-size:40px;text-align:center">💰</div><h2 style="text-align:center;margin:4px 0">有加班費申請等你審核</h2><div class="mut" style="text-align:center;margin-bottom:10px">共 <b style="color:var(--dn);font-size:18px">${ppl}</b> 人、<b style="color:var(--dn);font-size:18px">${n}</b> 筆待審核</div><div style="max-height:40vh;overflow:auto">${rows}${L.length>12?`<div class="mut" style="margin-top:4px">……還有 ${L.length-12} 筆</div>`:""}</div><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="sec" id="otrL">稍後再說</button><button id="otrG">前往審核</button></div></div>`;
-  document.body.appendChild(d);d.querySelector("#otrL").onclick=()=>d.remove();d.querySelector("#otrG").onclick=()=>{d.remove();openOT(view==="admin"?"admin":"form","det")}}
+  document.body.appendChild(d);d.querySelector("#otrL").onclick=()=>{d.remove();setTimeout(otOkChk,0)};d.querySelector("#otrG").onclick=()=>{d.remove();openOT(view==="admin"?"admin":"form","det")}}
 // 刪除一筆加班明細：改寫 ot 集合裡該月的文件（文件代號規則同 overtime.html 的 did()）
 async function delOT(i){const o=otShown[i];if(!o||!store||!store.db)return;
   if(o.st==="ok"&&!user.admin)return notice("這筆加班費申請已審核通過，無法自行刪除，請洽管理者處理。");
@@ -1575,11 +1588,11 @@ function startEdit(id){const b=bookings.find(x=>x.id===id);if(!b)return;if(month
 function cancelEdit(){resetForm();render()}
 function applyFill(){}function updSlot(){}
 let otFrom="form",otGo="";
-function openOT(from,adm){otFrom=from;otGo=adm==="det"?"det":adm?"admin":"";view="ot";render();window.scrollTo(0,0)}
+function openOT(from,adm){otFrom=from;otGo=adm==="det"?"det":typeof adm==="string"&&adm.indexOf("prev:")===0?adm:adm?"admin":"";view="ot";render();window.scrollTo(0,0)}
 function otBack(){view=otFrom;render();window.scrollTo(0,0)}
-function otView(){return `<iframe id="otf" src="overtime.html${otGo?"?go="+otGo:""}" style="width:100%;height:calc(100vh - 110px);min-height:560px;border:0;border-radius:12px;background:#fff"></iframe>`}
+function otView(){const g=otGo.indexOf("prev:")===0?"?go=prev&ym="+encodeURIComponent(otGo.slice(5)):otGo?"?go="+otGo:"";return `<iframe id="otf" src="overtime.html${g}" style="width:100%;height:calc(100vh - 110px);min-height:560px;border:0;border-radius:12px;background:#fff"></iframe>`}
 window.OTHOST={user:()=>user,staff:()=>{const o={};realStaff().forEach(c=>o[c]=STAFF[c]);if(user&&isTest(user.code)&&STAFF[TEST])o[TEST]=STAFF[TEST];return o},db:()=>store&&store.db,call:()=>user?callName(user):"",back:otBack,logout:()=>{logout();window.scrollTo(0,0)}};
-function render(){setTimeout(otRemindChk,0);if(view==="admin"&&!(user&&user.admin))view=user?"form":"login"; /* 非管理者（含 test）不能進後台 */
+function render(){setTimeout(otRemindChk,0);setTimeout(otOkChk,0);if(view==="admin"&&!(user&&user.admin))view=user?"form":"login"; /* 非管理者（含 test）不能進後台 */
   if(view==="ot"&&document.getElementById("otf"))return;if(view==="pub"&&pubOps()&&$("pubf")&&$("pubf").dataset.ok&&$("pubf").dataset.k===pubKey()){const b=$("pubBar");if(b)b.innerHTML=pubBarHtml();const t=$("pubLvTab");if(t)t.innerHTML=lvTabTxt();pubDeco();return}if(view==="pt"&&document.getElementById("ptf"))return;render0();$("app").classList.toggle("wide",view==="ot"||view==="pt");$("app").classList.toggle("wpub",view==="pub");$("app").classList.toggle("wfull",view==="pub"&&pubOps());if(view==="pub")pubFill();$("app").classList.toggle("wnight",view==="night"||(view==="admin"&&adminTab==="night"));if(view==="form"){applyFill();updSlot()}}
 async function addBlock(){const v=$("bd").value;if(!v)return;if(!v.startsWith(YEAR+"-"))return flash("日期必須在 "+YEAR+" 年內");const b=cfg.blocked||[];if(b.includes(v))return flash("已設定過");const c={...cfg,blocked:[...b,v].sort()};try{await store.saveCfg(c);cfg=c;render()}catch(e){flash("儲存失敗")}}
 async function rmBlock(d){const c={...cfg,blocked:(cfg.blocked||[]).filter(x=>x!==d)};try{await store.saveCfg(c);cfg=c;render()}catch(e){flash("儲存失敗")}}

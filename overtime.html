@@ -959,6 +959,8 @@ function enterApp(u){
   $('#whoTxt').textContent=(u.name&&u.name!==u.id?u.name+'（'+u.id+'）':u.id)+(lock?'':'・管理人');$('#tAdm').classList.toggle('hide',lock);
   $('#login').classList.add('hide');document.body.classList.remove('out');refresh();view('fill');
   if(u.role==='admin'&&new URLSearchParams(location.search).get('go')==='admin'){drawAdmin();view('admin')}else if(u.role==='admin'&&new URLSearchParams(location.search).get('go')==='det'){drawAdmin();openDet()}
+  else if(new URLSearchParams(location.search).get('go')==='prev'){const m=/^(\d+)-(\d+)$/.exec(new URLSearchParams(location.search).get('ym')||'');   // 審核通過提醒按「前往列印」：直接開那個月的預覽・輸出
+    if(m){save();S.h.yr=m[1];S.h.mo=String(+m[2]);setSel($('#h_yr'),S.h.yr);$('#h_mo').value=S.h.mo;monthData();refresh()}view('prev')}
 }
 $('#logout').onclick=()=>{closeSheet();LS.flushAll();if(OT&&OT.back)OT.back()};
 $('#otOut').onclick=()=>{closeSheet();LS.flushAll();if(OT&&OT.logout)OT.logout();else if(OT&&OT.back)OT.back()};
