@@ -1115,7 +1115,7 @@ body.m-pre #grid tbody tr:not(.o-row):not(.o-qrow),body.m-pre #grid tfoot{displa
 .o-pop .o-px{position:absolute;right:3px;top:1px;border:none;background:none;font-size:15px;line-height:1;cursor:pointer;color:#777;padding:2px 4px}.o-pop .o-px:hover{color:#e52521}
 .o-pop .o-pt{font-size:12px;color:#555;margin-bottom:8px}
 .o-pop .o-pk{cursor:pointer;font-weight:900;font-size:15px;padding:8px 16px;border:none;border-radius:3px;background:#fbd000;color:#7a3e00;box-shadow:inset 2px 2px 0 #fff3a8,inset -2px -2px 0 #c47a00,0 0 0 2px #7a3e00;transition:transform .1s}.o-pop .o-pk:hover{transform:translateY(-2px)}
-.o-pop .o-pk.off{background:#fff;color:#c4161c;box-shadow:0 0 0 2px #c4161c}
+.o-pop .o-pk.off{background:#fff;color:#c4161c;box-shadow:0 0 0 2px #c4161c}.o-pop .o-pk.o-psw{margin-left:8px;background:#e8f0fe;color:#1a56c4;box-shadow:0 0 0 2px #1a56c4}body.m-view #grid tbody td[data-d]{cursor:pointer}
 body.m-view #grid tr.o-row td[data-d]:empty{cursor:pointer}body.m-view #grid tr.o-row td[data-d]:empty:hover{background-image:linear-gradient(rgba(251,208,0,.35),rgba(251,208,0,.35))}
 body.m-pre #grid tr.o-row td[data-d],body.m-sw #grid tbody td[data-d]{cursor:pointer}body.m-pre #grid tr.o-row td[data-d]:hover,body.m-sw #grid tbody td[data-d]:hover{outline:2px solid #1a73e8;outline-offset:-2px}`;
   doc.head.appendChild(st);doc.defaultView.addEventListener("resize",()=>pubFit(doc));
@@ -1132,7 +1132,7 @@ body.m-pre #grid tr.o-row td[data-d],body.m-sw #grid tbody td[data-d]{cursor:poi
   doc.addEventListener("dragend",()=>{dragD=null;dragM=false;dropMark(null)});
   doc.addEventListener("drop",ev=>{const td=tdAt(ev);ev.preventDefault();dropMark(null);if(!dragD||!td)return;const d=dragD,m=dragM;dragD=null;dragM=false;
     if(m&&swMulti.length>1){if(td.dataset.n===pubMe)return;swPick=null;return pubSwMulti(td)}const me=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`);if(!me)return;swPick={d,code:cellCode(me)};pubSwTo(td)});
-  doc.addEventListener("click",ev=>{if(!ev.target.closest)return;const pb=ev.target.closest(".o-pop [data-pop]");if(pb){const P=pb.closest(".o-pop");P.remove();if(pb.dataset.pop==="ok")lvQuick(+P.dataset.d,!!P.dataset.on);return}
+  doc.addEventListener("click",ev=>{if(!ev.target.closest)return;const pb=ev.target.closest(".o-pop [data-pop]");if(pb){const P=pb.closest(".o-pop");P.remove();if(pb.dataset.pop==="ok")lvQuick(+P.dataset.d,!!P.dataset.on);else if(pb.dataset.pop==="sw"){const d=+P.dataset.d,t=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`);swMulti=[];swPick={d,code:t?cellCode(t):""};render()}return}
     if(ev.target.closest(".o-pop"))return;doc.querySelectorAll(".o-pop").forEach(e=>e.remove());let td=ev.target.closest("#grid tbody td[data-n][data-d]");const qd=ev.target.closest("#grid tr.o-qrow td[data-qd]");if(!td&&qd&&pubMe)td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${qd.dataset.qd}"]`);if(td)pubCell(td,ev.ctrlKey||ev.metaKey)})}
 /* 預假模式：只顯示自己那一列，下面加一列「預假名額」：每天依名額畫格子，已預假的人填進格子 */
 /* 手機（直立）：預假模式改成一天一列的清單，取代左右很寬的表格 */
@@ -1223,7 +1223,7 @@ function pubDeco0(){const doc=pubDoc();if(!doc)return;const ym=pubYm,dim=lvDim(y
   const rev=pubRev();
   lvSw.filter(x=>x.st==="pend"&&swOfTb(x)&&(x.from===user.code||x.to===user.code)).forEach(x=>{const nA=rev[x.from],nB=rev[x.to],ds=[x.dA,x.dB].filter(v=>v&&v.slice(0,7)===ym).map(v=>+v.slice(8));
     [nA,nB].forEach(nn=>{if(nn)ds.forEach(d=>{const td=cell(nn,d);if(td&&!td.classList.contains("o-sw"))td.classList.add("o-swp")})})});
-  if(pubMode==="sw"&&swPick){const td=cell(pubMe,swPick.d);if(td)td.classList.add("o-pick")}if(pubMode==="sw")swMulti.forEach(x=>{const td=cell(pubMe,x.d);if(td)td.classList.add("o-pick")})}
+  const swOn=pubMode==="sw"||pubMode==="view";if(swOn&&swPick){const td=cell(pubMe,swPick.d);if(td)td.classList.add("o-pick")}if(swOn)swMulti.forEach(x=>{const td=cell(pubMe,x.d);if(td)td.classList.add("o-pick")})}
 const pubRev=()=>{const r={};Object.keys(pubMap).forEach(k=>r[pubMap[k]]=k);return r};
 /* 已成立的換班：把兩人在換班日期的格子內容對調顯示（原本的內容存在 data-o0…，每次重畫先還原再套用） */
 function pubSwApply(doc,cell){doc.querySelectorAll("#grid td[data-o0]").forEach(t=>{t.innerHTML=t.dataset.o0;t.className=t.dataset.c0;t.setAttribute("style",t.dataset.s0);if(t.dataset.t0)t.title=t.dataset.t0;else t.removeAttribute("title");["o0","c0","s0","t0"].forEach(k=>delete t.dataset[k])});
@@ -1242,7 +1242,9 @@ function pubBarHtml(){if(!pubOn())return "";const ym=pubYm,fin=pubFin(),c=fin?nu
   else if(pubMe===null)tip=fin?"班表載入中…":"預假表載入中…";
   else if(pubRaw)tip=`<b style="color:#1a73e8">目前顯示原始班表</b>：排班系統匯出的樣子，沒有加上線上預假和換班。取消勾選就能預假、換班。`;
   else if(fin)tip=`全部班表只供查看（紫框是你自己那一列，橘框「換」是已成立的換班）。要換班請到 <a href="javascript:void 0" onclick="pubSec=4;swPick=null;swMulti=[];render()">👤 我的班表</a>，點你的班別就能選同事換班。`;
-  else if(pubMode==="view")tip=(c&&lvStage(ym)==="open"?"點你那一列（紫框）的空白格子，按「OFF預」就完成預假；":"")+"選「🗓️ 預假」或「🔁 換班」後，就可以直接點表上的格子；也可以直接用滑鼠把你的格子拖到同事的格子上換班。紫框是你自己那一列。";
+  else if(pubMode==="view")tip=swMulti.length?`已選 <b>${swMulti.length}</b> 格：${swMulti.map(x=>`${M}/${x.d}（${esc(x.code||"空白")}）`).join("、")}。請點要換班／給班的同事那一列（任一格），或把任一個選好的格子拖到同事那一列。 <button class="sec" style="padding:4px 10px" onclick="swMulti=[];swPick=null;render()">重選</button>`
+    :swPick?`已選你的 ${M}/${swPick.d}（${esc(swPick.code||"空白")}），請點要交換的同事格子。 <button class="sec" style="padding:4px 10px" onclick="swPick=null;render()">重選</button>`
+    :(c&&lvStage(ym)==="open"?"<b>預假</b>：點你那一列（紫框）的空白格子，按「OFF預」。":"")+"<b>換班</b>：點你的格子，再點同事的格子；或直接把你的格子拖到同事的格子上。按住 Ctrl（Mac 按 ⌘）可以一次選多格。";
   else if(pubMode==="pre"){if(!c)tip=`${lvYmTxt(ym)} 還沒有開放線上預假。`;else{const st=lvStage(ym),mine=(lvReq[ym]||[]).find(r=>r.code===user.code),days=(lvSel||(mine?mine.days:[])).slice().sort((a,b)=>a-b),dirty=lvSel&&JSON.stringify(days)!==JSON.stringify((mine?mine.days:[]).slice().sort((a,b)=>a-b));
     const ds=days.length?days.map(d=>M+"/"+d).join("、"):"無";
     tip=st==="wait"?`預假登記從 ${esc(dtTxt(c.start))} 開始。`:st==="closed"?`預假登記已截止，等待抽籤。我登記的：${ds}`:st==="drawn"?`已抽籤：綠框「中籤」、灰框「未中」。`
@@ -1252,14 +1254,19 @@ function pubBarHtml(){if(!pubOn())return "";const ym=pubYm,fin=pubFin(),c=fin?nu
   const todo=pubMe===null?[]:lvSw.filter(x=>x.to===user.code&&x.st==="pend").sort((a,b)=>a.at-b.at);
   const gtodo=pubMe===null?[]:lvMonths().flatMap(k=>{gvLoad(k);return (lvGv[k]||[]).filter(g=>g.to===user.code&&g.st==="pend")});
   const pendH=(gtodo.length?`<div style="margin-top:6px">${gtodo.map(gvTodoHtml).join("")}</div>`:"")+(todo.length?`<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff4e5;border:1px solid #f5c27a"><div class="row" style="align-items:flex-start;gap:10px"><b style="color:var(--dn);white-space:nowrap">有 ${todo.length} 筆換班等你回覆</b><div style="flex:1;display:flex;flex-direction:column;gap:6px">${todo.map(x=>`<div class="row" style="align-items:center;gap:6px">${swLine(x)}${x.note?`<span class="mut">（${esc(x.note)}）</span>`:""}<button style="padding:4px 12px" onclick="swAns('${x._id}',true)">同意</button><button class="del" style="padding:4px 12px" onclick="swAns('${x._id}',false)">拒絕</button></div>`).join("")}</div></div></div>`:"");
-  return `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="align-items:center;gap:6px">${fin?`<b>📋 全部班表</b>`:`<b>在表上操作：</b>${b("view","📋 預假表")+b("pre","🗓️ 預假")}${b("sw",`🔁 換班${pend?` (${pend})`:""}`)}${gvBarHtml(ym)}`}</div><div class="mut" style="margin-top:6px">${tip}</div>${fin?"":lvOverHtml(ym)}${pendH}${pubMode==="sw"?pubSwExtra():""}${msg?`<div class="msg" style="margin-top:6px">${esc(msg)}</div>`:""}</div>`}
+  return `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div class="row" style="align-items:center;gap:6px">${fin?`<b>📋 全部班表</b>`:`<b>在表上操作：</b>${b("view","📋 預假表")+b("pre","🗓️ 預假（手機）")}${b("sw",`🔁 換班（手機）${pend?` (${pend})`:""}`)}${gvBarHtml(ym)}`}</div><div class="mut" style="margin-top:6px">${tip}</div>${fin?"":lvOverHtml(ym)}${pendH}${pubMode==="sw"?pubSwExtra():""}${msg?`<div class="msg" style="margin-top:6px">${esc(msg)}</div>`:""}</div>`}
 function pubSetMode(k){pubMode=k;swPick=null;swMulti=[];swMExp=null;if(k!=="view")pubRaw=false;if(k==="pre"){lvYm=pubYm;lvSel=null}if(k==="sw")swLoad();render()}
 async function pubCell(td,multi){if(!pubOn()||!pubMe||pubFin())return;if(pubRaw)return notice("目前顯示原始班表，只能看。取消勾選「顯示原始班表」才能預假、換班。");const n=td.dataset.n,d=+td.dataset.d,ym=pubYm,M=+ym.slice(5);if(d<1||d>lvDim(ym))return;const code=cellCode(td);
-  if(multi&&n===pubMe&&pubMode!=="pre"){if(pubMode!=="sw"){pubMode="sw";swLoad()}if(swPick&&!swMulti.some(x=>x.d===swPick.d))swMulti.push(swPick);swPick=null;
+  if(multi&&n===pubMe&&pubMode!=="pre"){swLoad();if(swPick&&!swMulti.some(x=>x.d===swPick.d))swMulti.push(swPick);swPick=null;
     const i=swMulti.findIndex(x=>x.d===d);if(i>=0)swMulti.splice(i,1);else swMulti.push({d,code});swMulti.sort((a,b)=>a.d-b.d);return render()}
-  if(pubMode==="view"){const c=cfg.lv[ym];if(n!==pubMe||!c||pubFin())return;const mine=(lvReq[ym]||[]).find(r=>r.code===user.code),on=!!mine&&mine.days.includes(d);if(!on&&code)return;
-    const st=lvStage(ym);if(st!=="open")return notice(st==="wait"?`預假登記從 ${dtTxt(c.start)} 開始。`:"預假登記已截止。");
-    if(!on&&!lvQ(ym,d)&&!pcOf(ym))return notice(`${M}/${d} 不開放預假。`);return pubPop(td,d,on)}
+  if(pubMode==="view"){if(pubFin())return;swLoad();   /* 預假表：同一個畫面可以預假，也可以換班，不用切到「換班」 */
+    if(swMulti.length){if(n!==pubMe)return pubSwMulti(td);swMulti=[]}
+    if(swPick&&n!==pubMe)return pubSwTo(td);
+    if(n!==pubMe)return notice("要換班：先點你自己的格子（紫框那一列），再點同事的格子；也可以直接把你的格子拖到同事的格子上。");
+    if(swPick&&swPick.d===d){swPick=null;return render()}
+    const c=cfg.lv[ym],mine=(lvReq[ym]||[]).find(r=>r.code===user.code),on=!!mine&&mine.days.includes(d),canPre=!!c&&lvStage(ym)==="open"&&(on||(!code&&(lvQ(ym,d)>0||!!pcOf(ym))));
+    if(canPre){swPick=null;return pubPop(td,d,on)}
+    swPick={d,code};return render()}
   if(pubMode==="pre"){const c=cfg.lv[ym];if(!c)return notice(`${lvYmTxt(ym)} 還沒有開放線上預假。`);if(n!==pubMe)return notice("預假只能點自己那一列（紫框）。");
     const st=lvStage(ym);if(st!=="open")return notice(st==="wait"?`預假登記從 ${dtTxt(c.start)} 開始。`:"預假登記已截止。");
     if(code&&!code.includes("預"))return notice(`${M}/${d} 你已排「${code}」，不能預假。`);if(!lvQ(ym,d)&&!pcOf(ym))return notice(`${M}/${d} 不開放預假。`);lvYm=ym;return lvTog(d)}
@@ -1269,7 +1276,7 @@ async function pubCell(td,multi){if(!pubOn()||!pubMe||pubFin())return;if(pubRaw)
   return pubSwTo(td)}
 /* 預假表上直接預假：點自己的空白格子 → 小視窗「OFF預」（右上角 ✕ 取消） */
 function pubPop(td,d,on){const doc=pubDoc();if(!doc)return;doc.querySelectorAll(".o-pop").forEach(e=>e.remove());const w=doc.defaultView,r=td.getBoundingClientRect(),P=doc.createElement("div");
-  P.className="o-pop";P.dataset.d=d;P.dataset.on=on?"1":"";P.innerHTML=`<button class="o-px" data-pop="x" title="取消">✕</button><div class="o-pt">${+pubYm.slice(5)}/${d}（${"日一二三四五六"[new Date(pubYm+"-"+pad(d)+"T00:00").getDay()]}）</div><button class="o-pk${on?" off":""}" data-pop="ok">${on?"取消 OFF預":"OFF預"}</button>`;
+  P.className="o-pop";P.dataset.d=d;P.dataset.on=on?"1":"";P.innerHTML=`<button class="o-px" data-pop="x" title="取消">✕</button><div class="o-pt">${+pubYm.slice(5)}/${d}（${"日一二三四五六"[new Date(pubYm+"-"+pad(d)+"T00:00").getDay()]}）</div><button class="o-pk${on?" off":""}" data-pop="ok">${on?"取消 OFF預":"OFF預"}</button><button class="o-pk o-psw" data-pop="sw">🔁 換班</button>`;
   doc.body.appendChild(P);const pw=P.offsetWidth,ph=P.offsetHeight;let x=r.left+w.scrollX+r.width/2-pw/2,y=r.bottom+w.scrollY+6;
   x=Math.max(w.scrollX+4,Math.min(x,w.scrollX+w.innerWidth-pw-4));if(r.bottom+ph+10>w.innerHeight)y=r.top+w.scrollY-ph-6;P.style.left=x+"px";P.style.top=y+"px"}
 async function lvQuick(d,on){const ym=pubYm,mine=(lvReq[ym]||[]).find(r=>r.code===user.code),days=mine?mine.days.slice():[];
