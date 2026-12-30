@@ -385,9 +385,13 @@ async function delOT(i){const o=otShown[i];if(!o||!store||!store.db)return;
   if(!await ask("確定刪除 "+dstr(o.date)+" "+o.time+" 這筆加班費申請？"+(o.st==="ok"?"（⚠ 這筆已審核通過）":"")))return;
   const x=otDocs.find(d=>d&&d.k===o.k);let d;try{d=JSON.parse(x.v)}catch(e){return flash("刪除失敗")}
   const sigOf=r=>[r.date,r.os,r.oe,r.rs,r.re,r.type,r.norm,r.front,r.back,r.reason,r.tax].join("|"),j=(d.rows||[]).findIndex(r=>sigOf(r)===o.sig);
-  if(j<0)return flash("找不到這筆資料，可能已被刪除");d.rows.splice(j,1);
+  if(j<0)return flash("找不到這筆資料，可能已被刪除");const delRow0=d.rows.splice(j,1)[0];
   const did="o"+o.k.replace(/[^A-Za-z0-9]/g,c=>"_"+c.charCodeAt(0).toString(16));
-  try{await store.db.collection("ot").doc(did).set({k:o.k,v:JSON.stringify(d)});flash("已刪除")}catch(e){flash("刪除失敗，請稍後再試")}}
+  try{await store.db.collection("ot").doc(did).set({k:o.k,v:JSON.stringify(d)});
+    try{const TK="ot-trash-v1",tid="o"+TK.replace(/[^A-Za-z0-9]/g,c=>"_"+c.charCodeAt(0).toString(16)),tx=otDocs.find(z=>z&&z.k===TK);let t=[];try{t=tx?JSON.parse(tx.v)||[]:[]}catch(e){}   /* 最近刪除：管理者可在加班費審核明細復原 */
+      const m=o.k.match(/@(\d+)-(\d+)$/),cut=Date.now()-90*864e5;t.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),key:o.k,src:"本機",yr:m?m[1]:"",mo:m?m[2]:"",pid:String((d.h&&d.h.empid)||user.code),name:(d.h&&d.h.name)||STAFF[user.code]||"",h:d.h||null,row:delRow0,by:user.name||user.code,at:Date.now()});
+      await store.db.collection("ot").doc(tid).set({k:TK,v:JSON.stringify(t.filter(z=>z.at>cut).slice(0,300))})}catch(e){}
+    flash("已刪除")}catch(e){flash("刪除失敗，請稍後再試")}}
 
 /* employee */
 let sPick=[],sType="",sOther="",sDate="",sSlot="",sNote="",sT1="",sT2="",sSess="",calM=0,okB=null;

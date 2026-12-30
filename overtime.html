@@ -116,6 +116,7 @@ table.stat{width:100%;margin:0;border-collapse:collapse;table-layout:fixed;font-
 .card:has(#aUsers),.card:has(#admId),.card:has(#aExp){display:none!important}
 .ent2 .hrs b{color:#202124}.ent2 .hrs{margin:3px 0;font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ent2 .hrs .tot{font-weight:800;color:#7a5c00;background:#fff4d6;border:1px solid #f0d58a;border-radius:999px;padding:1px 10px;font-size:14px}.dcard .ptot{margin-left:8px;font-weight:800;color:#7a5c00;background:#fff4d6;border:1px solid #f0d58a;border-radius:999px;padding:1px 10px;font-size:13px;white-space:nowrap}
 .owarn{margin:3px 0;padding:4px 8px;border-radius:6px;background:#fdecea;color:#c0392b;font-weight:700;font-size:13px}
+.dcard.trash summary b{color:#5f6368}.trow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #e5e5e5}.trow>div{flex:1;min-width:0}
 </style></head><body>
 
 <div class="login" id="login"><div class="lcard" id="lf">
@@ -615,7 +616,7 @@ $('#fab').onclick=()=>{if(locked())return toast(lockMsg());if(S.rows.length>=MAX
 $('#list').onclick=e=>{const r=e.target.closest('.ent');if(!r)return;if(locked())return toast(lockMsg());openSheet(+r.dataset.i)};
 $('#del').onclick=async()=>{if(locked()){closeSheet();return toast(lockMsg())}const r0=S.rows[editing],rr0=r0&&rrOf(loadRev()[S.h.yr+'-'+S.h.mo]||{},S.h.empid||(USER&&USER.id),r0);
   if(rr0&&rr0.st!=='rej'&&USER&&USER.role!=='admin')return toast('這筆已審核通過，無法自行刪除，請洽管理者處理');
-  if(await dlg('刪除這一筆加班？')){S.rows.splice(editing,1);refresh();closeSheet()}};
+  if(await dlg('刪除這一筆加班？')){pushTrash(curKey(),'本機',S.h.yr,S.h.mo,S.h.empid||(USER&&USER.id),S.h.name||(USER&&USER.name)||'',Object.assign({},S.h),S.rows[editing]);S.rows.splice(editing,1);refresh();closeSheet()}};
 
 /* 防止重複：送出處理中再按會被忽略；視窗已關閉時不處理 */
 let commitBusy=false;
@@ -811,6 +812,7 @@ function renderDet(){
         '<button class="btn sm" data-act="edit"'+k+'>修改</button><button class="btn sm d" data-act="del"'+k+'>刪除</button></div></div>'}).join('');
     return '<details class="dcard"'+(st==='ok'?'':' open')+'><summary><span><b>'+esc(p.name)+'</b>'+(p.name===p.id?'':'（'+esc(p.id)+'）')+'<span class="mut"> 已審核 '+done+' / '+p.rows.length+' 筆</span><span class="ptot">總申請 '+(fmt(p.rows.reduce((a,x)=>a+num(x.norm)+num(x.front)+num(x.back),0))||0)+' 小時</span></span><span class="st '+st+'">'+STL[st]+'</span></summary><div class="dbody">'+ents+
       (done<p.rows.length?'<div class="acts" style="margin-top:10px"><button class="btn" data-rv="allok"'+idA+'>這個人剩下的全部通過</button></div>':'')+'</div></details>'}).join(''):'<div class="empty">'+(all.length?'沒有符合的資料':'還沒有任何人')+'</div>';
+  $('#dList').insertAdjacentHTML('beforeend',trashHtml());
 }
 function openDet(){if(!$('#dYr').value){const n=new Date();if(n.getDate()<cfg.lock.day)n.setDate(0);$('#dYr').value=n.getFullYear()-1911;$('#dMo').value=n.getMonth()+1}$('#dFilter').value='pend';renderDet();view('det')} // 每次進入預設顯示「待審核」；年月預設：關閉日（預設 6 號）以前顯示上個月，關閉日起顯示本月（1 月初會跳到前一年 12 月）
 /* 審核成功編號：某月份所有明細都「已通過」的人，依審核成功時間（最後一筆通過的時間）排序編號 1、2、3… */
@@ -824,6 +826,22 @@ function setRowRev(p,sigs,st,note){const v=dval(),all=loadRev(),k=v.yr+'-'+v.mo,
   if(m.st){const L=m;m={};p.rows.forEach(r=>{m[sigOf(r)]=L})}
   sigs.forEach(g=>{if(st)m[g]={st,by:(USER&&USER.name)||(USER&&USER.id)||'',at:nowTxt(),ts:Date.now(),note:note||''};else delete m[g]});
   if(Object.keys(m).length)mm[p.id]=m;else delete mm[p.id];saveRev(all)}
+/* 最近刪除：刪掉的加班明細先放到 ot-trash-v1（保留 90 天），管理者可以在審核明細下方一鍵復原 */
+const TK='ot-trash-v1',loadTrash=()=>{try{return JSON.parse(LS.getItem(TK)||'[]')||[]}catch(e){return []}};
+function pushTrash(key,src,yr,mo,pid,name,h,row){if(!row)return;const t=loadTrash(),cut=Date.now()-90*864e5;
+  t.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),key,src,yr:String(yr),mo:String(mo),pid,name,h:h||null,row,by:USER?(USER.name||USER.id):'',at:Date.now()});
+  LS.setItem(TK,JSON.stringify(t.filter(x=>x.at>cut).slice(0,300)))}
+const rowSig=r=>[r.date,r.os,r.oe,r.rs,r.re,r.type,r.norm,r.front,r.back,r.reason,r.tax].join('|');
+async function restoreTrash(tid){const t=loadTrash(),x=t.find(y=>y.id===tid);if(!x)return toast('找不到這筆，可能已經復原');
+  if(!await dlg('把 '+x.name+' 的 '+x.row.date+' '+x.row.os+'–'+x.row.oe+' 加回申請單？'))return;
+  let rows;if(x.src==='本機'){let d=null;try{d=JSON.parse(LS.getItem(x.key)||'null')}catch(e){}if(!d)d={h:x.h||{yr:x.yr,mo:x.mo,empid:x.pid,name:x.name},rows:[]};d.rows=d.rows||[];
+      if(!d.rows.some(r=>rowSig(r)===rowSig(x.row)))d.rows.push(x.row);d.rows.sort((a,b)=>(a.date+(a.os||'')).localeCompare(b.date+(b.os||'')));rows=d.rows;LS.setItem(x.key,JSON.stringify(d))}
+  else{const all=loadSum(),k=x.yr+'-'+x.mo;if(!(all[k]&&all[k][x.pid]))return toast('找不到原本的申請單，無法復原');const r=all[k][x.pid].rows;if(!r.some(y=>rowSig(y)===rowSig(x.row)))r.push(x.row);rows=r;saveSum(all)}
+  if(USER&&x.key===curKey()){S.rows=rows.slice();refresh()}
+  LS.setItem(TK,JSON.stringify(loadTrash().filter(y=>y.id!==tid)));renderDet();toast('已復原（狀態為待審核）')}
+function trashHtml(){const t=loadTrash();if(!t.length)return '';const at=n=>{const d=new Date(n);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  return '<details class="dcard trash"><summary><span><b>🗑️ 最近刪除</b><span class="mut">（'+t.length+' 筆，保留 90 天，可以復原）</span></span></summary><div class="dbody">'+t.map(x=>'<div class="trow"><div><b>'+esc(x.name)+'</b>　'+esc(x.yr)+'年'+esc(x.mo)+'月　<b>'+esc(x.row.date)+'</b> '+esc(x.row.os)+'–'+esc(x.row.oe)+'　'+esc(x.row.type)+' '+esc(x.row.reason||'')+
+    '<div class="mut">前2時 '+esc(x.row.front||0)+(x.row.back?'、後2時 '+esc(x.row.back):'')+'・'+esc(x.by||'')+' 於 '+at(x.at)+' 刪除</div></div><button class="btn sm p" data-act="restore" data-t="'+esc(x.id)+'">復原</button></div>').join('')+'</div></details>'}
 function saveRows(p,yr,mo,rows){
   if(p.src==='本機'){try{const d=JSON.parse(LS.getItem(p.key));d.rows=rows;LS.setItem(p.key,JSON.stringify(d))}catch(e){return false}}
   else{const all=loadSum(),k=yr+'-'+mo;if(all[k]&&all[k][p.id])all[k][p.id].rows=rows;saveSum(all)}
@@ -832,7 +850,8 @@ function saveRows(p,yr,mo,rows){
   return true}
 const findP=id=>{const v=dval();return {v,p:aggregate(v.yr,v.mo).find(x=>x.id===id)}};
 async function delRow(id,i){const {v,p}=findP(id);if(!p||!await dlg('刪除 '+p.name+' 的 '+p.rows[i].date+' 這一筆加班？'))return;
-  saveRows(p,v.yr,v.mo,p.rows.filter((_,k)=>k!==i));$('#eBg').classList.remove('on');renderDet();toast('已刪除')}
+  pushTrash(p.key,p.src,v.yr,v.mo,p.id,p.name,null,p.rows[i]);
+  saveRows(p,v.yr,v.mo,p.rows.filter((_,k)=>k!==i));$('#eBg').classList.remove('on');renderDet();toast('已刪除（可以在下方「🗑️ 最近刪除」復原）')}
 let eCtx=null;
 function openEdit(id,i){const {v,p}=findP(id);if(!p)return;const r=p.rows[i];eCtx={id,i};
   $('#eWho').textContent=p.name+(p.name===p.id?'':'（'+p.id+'）');
@@ -855,7 +874,7 @@ $('#eSave').onclick=()=>{if(!eCtx)return;const {v,p}=findP(eCtx.id);if(!p)return
   const rows=p.rows.slice();rows[eCtx.i]=nr;rows.sort((a,b)=>(a.date+(a.os||'')).localeCompare(b.date+(b.os||'')));
   saveRows(p,v.yr,v.mo,rows);$('#eBg').classList.remove('on');renderDet();toast('已修改（這一筆的審核結果變回待審核）')};
 $('#dList').onclick=async e=>{const d=e.target.dataset;if(!d)return;
-  if(d.act==='edit')return openEdit(d.id,+d.i);if(d.act==='del')return delRow(d.id,+d.i);if(!d.rv)return;
+  if(d.act==='restore')return restoreTrash(d.t);if(d.act==='edit')return openEdit(d.id,+d.i);if(d.act==='del')return delRow(d.id,+d.i);if(!d.rv)return;
   const {v,p}=findP(d.id);if(!p)return;const rev=loadRev()[v.yr+'-'+v.mo]||{};
   if(d.rv==='allok'){const sg=p.rows.filter(r=>!rrOf(rev,p.id,r)).map(sigOf);setRowRev(p,sg,'ok');renderDet();return toast('已通過 '+sg.length+' 筆')}
   const sig=sigOf(p.rows[+d.i]);
