@@ -1276,7 +1276,7 @@ async function pubCell(td,multi){if(!pubOn()||!pubMe||pubFin())return;if(pubRaw)
   return pubSwTo(td)}
 /* 預假表上直接預假：點自己的空白格子 → 小視窗「OFF預」（右上角 ✕ 取消） */
 function pubPop(td,d,on){const doc=pubDoc();if(!doc)return;doc.querySelectorAll(".o-pop").forEach(e=>e.remove());const w=doc.defaultView,r=td.getBoundingClientRect(),P=doc.createElement("div");
-  P.className="o-pop";P.dataset.d=d;P.dataset.on=on?"1":"";P.innerHTML=`<button class="o-px" data-pop="x" title="取消">✕</button><div class="o-pt">${+pubYm.slice(5)}/${d}（${"日一二三四五六"[new Date(pubYm+"-"+pad(d)+"T00:00").getDay()]}）</div><button class="o-pk${on?" off":""}" data-pop="ok">${on?"取消 OFF預":"OFF預"}</button><button class="o-pk o-psw" data-pop="sw">🔁 換班</button>`;
+  P.className="o-pop";P.dataset.d=d;P.dataset.on=on?"1":"";P.innerHTML=`<button class="o-px" data-pop="x" title="取消">✕</button><div class="o-pt">${+pubYm.slice(5)}/${d}（${"日一二三四五六"[new Date(pubYm+"-"+pad(d)+"T00:00").getDay()]}）</div><button class="o-pk${on?" off":""}" data-pop="ok">${on?"取消 OFF預":"OFF預"}</button>`;
   doc.body.appendChild(P);const pw=P.offsetWidth,ph=P.offsetHeight;let x=r.left+w.scrollX+r.width/2-pw/2,y=r.bottom+w.scrollY+6;
   x=Math.max(w.scrollX+4,Math.min(x,w.scrollX+w.innerWidth-pw-4));if(r.bottom+ph+10>w.innerHeight)y=r.top+w.scrollY-ph-6;P.style.left=x+"px";P.style.top=y+"px"}
 async function lvQuick(d,on){const ym=pubYm,mine=(lvReq[ym]||[]).find(r=>r.code===user.code),days=mine?mine.days.slice():[];
