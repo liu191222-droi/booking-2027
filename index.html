@@ -1119,11 +1119,19 @@ body.m-pre #grid tbody tr:not(.o-row):not(.o-qrow),body.m-pre #grid tfoot{displa
 body.m-view #grid tr.o-row td[data-d]:empty{cursor:pointer}body.m-view #grid tr.o-row td[data-d]:empty:hover{background-image:linear-gradient(rgba(251,208,0,.35),rgba(251,208,0,.35))}
 body.m-pre #grid tr.o-row td[data-d],body.m-sw #grid tbody td[data-d]{cursor:pointer}body.m-pre #grid tr.o-row td[data-d]:hover,body.m-sw #grid tbody td[data-d]:hover{outline:2px solid #1a73e8;outline-offset:-2px}`;
   doc.head.appendChild(st);doc.defaultView.addEventListener("resize",()=>pubFit(doc));
-  const tdAt=ev=>ev.target.closest&&ev.target.closest("#grid tbody td[data-n][data-d]");let dragD=null;
-  doc.addEventListener("dragstart",ev=>{const td=tdAt(ev);if(!td||td.dataset.n!==pubMe||!pubOn()||pubFin()){ev.preventDefault();return}dragD=+td.dataset.d;ev.dataTransfer.effectAllowed="move";try{ev.dataTransfer.setData("text/plain","sw")}catch(e){}});
-  doc.addEventListener("dragover",ev=>{const td=tdAt(ev);if(dragD&&td&&td.dataset.n!==pubMe){ev.preventDefault();doc.querySelectorAll(".o-drop").forEach(e=>e.classList.remove("o-drop"));td.classList.add("o-drop")}});
-  doc.addEventListener("dragend",()=>{dragD=null;doc.querySelectorAll(".o-drop").forEach(e=>e.classList.remove("o-drop"))});
-  doc.addEventListener("drop",ev=>{const td=tdAt(ev);ev.preventDefault();doc.querySelectorAll(".o-drop").forEach(e=>e.classList.remove("o-drop"));if(!dragD||!td)return;const d=dragD;dragD=null;const me=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`);if(!me)return;swPick={d,code:cellCode(me)};pubSwTo(td)});
+  const tdAt=ev=>ev.target.closest&&ev.target.closest("#grid tbody td[data-n][data-d]");let dragD=null,dragM=false;
+  /* 拖曳時把要換的格子標橘框：Ctrl 多選後拖其中一格＝整批一起換，對方那一列同樣的日期都標出來 */
+  const dropMark=td=>{doc.querySelectorAll(".o-drop").forEach(e=>e.classList.remove("o-drop"));if(!td)return;if(!dragM)return td.classList.add("o-drop");
+    swMulti.forEach(x=>{const t=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(td.dataset.n)}"][data-d="${x.d}"]`);if(t)t.classList.add("o-drop")})};
+  doc.addEventListener("dragstart",ev=>{const td=tdAt(ev);if(!td||td.dataset.n!==pubMe||!pubOn()||pubFin()){ev.preventDefault();return}dragD=+td.dataset.d;
+    if(swPick&&swMulti.length&&!swMulti.some(x=>x.d===swPick.d))swMulti.push(swPick);
+    dragM=swMulti.length>1&&swMulti.some(x=>x.d===dragD);if(!dragM&&swMulti.length){swMulti=[];render()}
+    ev.dataTransfer.effectAllowed="move";try{ev.dataTransfer.setData("text/plain","sw")}catch(e){}
+    if(dragM){const g=doc.createElement("div");g.textContent=`🔁 ${swMulti.length} 天一起換`;g.style.cssText="position:absolute;top:-999px;left:0;padding:6px 12px;border-radius:999px;background:#e8710a;color:#fff;font:700 14px sans-serif;white-space:nowrap";doc.body.appendChild(g);try{ev.dataTransfer.setDragImage(g,10,10)}catch(e){}setTimeout(()=>g.remove(),0)}});
+  doc.addEventListener("dragover",ev=>{const td=tdAt(ev);if(dragD&&td&&td.dataset.n!==pubMe){ev.preventDefault();dropMark(td)}});
+  doc.addEventListener("dragend",()=>{dragD=null;dragM=false;dropMark(null)});
+  doc.addEventListener("drop",ev=>{const td=tdAt(ev);ev.preventDefault();dropMark(null);if(!dragD||!td)return;const d=dragD,m=dragM;dragD=null;dragM=false;
+    if(m&&swMulti.length>1){if(td.dataset.n===pubMe)return;swPick=null;return pubSwMulti(td)}const me=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`);if(!me)return;swPick={d,code:cellCode(me)};pubSwTo(td)});
   doc.addEventListener("click",ev=>{if(!ev.target.closest)return;const pb=ev.target.closest(".o-pop [data-pop]");if(pb){const P=pb.closest(".o-pop");P.remove();if(pb.dataset.pop==="ok")lvQuick(+P.dataset.d,!!P.dataset.on);return}
     if(ev.target.closest(".o-pop"))return;doc.querySelectorAll(".o-pop").forEach(e=>e.remove());let td=ev.target.closest("#grid tbody td[data-n][data-d]");const qd=ev.target.closest("#grid tr.o-qrow td[data-qd]");if(!td&&qd&&pubMe)td=doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${qd.dataset.qd}"]`);if(td)pubCell(td,ev.ctrlKey||ev.metaKey)})}
 /* 預假模式：只顯示自己那一列，下面加一列「預假名額」：每天依名額畫格子，已預假的人填進格子 */
@@ -1239,7 +1247,7 @@ function pubBarHtml(){if(!pubOn())return "";const ym=pubYm,fin=pubFin(),c=fin?nu
     const ds=days.length?days.map(d=>M+"/"+d).join("、"):"無";
     tip=st==="wait"?`預假登記從 ${esc(dtTxt(c.start))} 開始。`:st==="closed"?`預假登記已截止，等待抽籤。我登記的：${ds}`:st==="drawn"?`已抽籤：綠框「中籤」、灰框「未中」。`
       :`點你那一列的日期就能登記／取消預假（下面那列是每天的預假名額，格子裡是已經預假的人，紫色是你）。截止：${esc(dtTxt(c.end))}<div class="row" style="margin-top:6px;align-items:center"><button onclick="lvSave()" ${dirty?"":"disabled"}>儲存預假</button>${dirty?`<button class="sec" onclick="lvSel=null;render()">取消變更</button>`:""}<span>我登記的：${ds}${dirty?`　<b style="color:var(--dn)">尚未儲存</b>`:""}</span></div>`}}
-  else tip=pubMobile()?"":swMulti.length?`已選 <b>${swMulti.length}</b> 格：${swMulti.map(x=>`${M}/${x.d}（${esc(x.code||"空白")}）`).join("、")}。請點要換班／給班的同事那一列（任一格），每一天都會跟對方同一天交換。按住 Ctrl 再點自己的格子可以加選或取消。 <button class="sec" style="padding:4px 10px" onclick="swMulti=[];swPick=null;render()">重選</button>`:(swPick?`已選你的 ${M}/${swPick.d}（${esc(swPick.code||"空白")}），請點要交換的同事格子。 <button class="sec" style="padding:4px 10px" onclick="swPick=null;render()">重選</button>`:"先點你自己的格子，再點要交換的同事格子；按住 Ctrl（Mac 按 ⌘）可以一次選多格，再點同事那一列。對方同意後換班就成立。橘框「換」是已成立的換班（表上已顯示換過的班別），黃框「待」是等待對方同意。也可以直接用滑鼠把你的格子拖到同事的格子上。")
+  else tip=pubMobile()?"":swMulti.length?`已選 <b>${swMulti.length}</b> 格：${swMulti.map(x=>`${M}/${x.d}（${esc(x.code||"空白")}）`).join("、")}。請點要換班／給班的同事那一列（任一格），或用滑鼠把任一個選好的格子拖到同事那一列，每一天都會跟對方同一天交換。按住 Ctrl 再點自己的格子可以加選或取消。 <button class="sec" style="padding:4px 10px" onclick="swMulti=[];swPick=null;render()">重選</button>`:(swPick?`已選你的 ${M}/${swPick.d}（${esc(swPick.code||"空白")}），請點要交換的同事格子。 <button class="sec" style="padding:4px 10px" onclick="swPick=null;render()">重選</button>`:"先點你自己的格子，再點要交換的同事格子；按住 Ctrl（Mac 按 ⌘）可以一次選多格，再點同事那一列。對方同意後換班就成立。橘框「換」是已成立的換班（表上已顯示換過的班別），黃框「待」是等待對方同意。也可以直接用滑鼠把你的格子拖到同事的格子上。")
       ;
   const todo=pubMe===null?[]:lvSw.filter(x=>x.to===user.code&&x.st==="pend").sort((a,b)=>a.at-b.at);
   const gtodo=pubMe===null?[]:lvMonths().flatMap(k=>{gvLoad(k);return (lvGv[k]||[]).filter(g=>g.to===user.code&&g.st==="pend")});
