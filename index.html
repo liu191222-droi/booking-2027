@@ -1137,8 +1137,15 @@ function pubMList(doc,ym,days){const pc=pcOf(ym),dim=lvDim(ym),M=+ym.slice(5),{n
     const k=(n[d]||0)+(on&&!(lvReq[ym]||[]).some(r=>r.code===user.code&&(r.days||[]).includes(d))?1:0),full=el&&k>=cap&&k>0?`<span class="pm-full${k>cap?" hot":""}">${k>cap?"🔥滿":"滿"}</span>`:"";
     let q="";if(el){const N=Math.max(cap,L.length),many=N>8;for(let i=0;i<(many?L.length:N);i++){const x=L[i];q+=x?`<span class="bx on${x.mine?" mine":""}${i>=cap?" ov":""}">${esc(x.nm)}</span>`:`<span class="bx"></span>`}if(many&&cap>L.length)q+=`<span class="bx" style="padding:0 6px;font-weight:700">空 ${cap-L.length}</span>`}else q=`<span class="mut">不開放預假</span>`;
     const can=open&&el&&(!code||code.includes("預")||on);
-    h+=`<div class="pm-r${kind?" wk":""}${can?" can":""}" ${can?`onclick="pubMTap(${d})"`:""}><div class="pm-d ${kind}">${M}/${d}<small>週${"日一二三四五六"[w]}${kind==="hol"?"・假":""}</small>${full}</div><div class="pm-me${on?" on":code.includes("預")?" fx":""}">${on?"OFF預":esc(code||"—")}</div><div class="pm-q">${q}</div></div>`}
-  return `<div class="mut" style="margin:0 0 6px">點日期那一列就能登記／取消預假，改完記得按上面的「儲存預假」。磚塊是空的名額，金色是已經預假的人。</div><div class="pm">${h}</div>`}
+    h+=`<div class="pm-r${kind?" wk":""}${can?" can":""}" onclick="${can?`pubMTap(${d})`:`pubMWhy('${ym}',${d})`}"><div class="pm-d ${kind}">${M}/${d}<small>週${"日一二三四五六"[w]}${kind==="hol"?"・假":""}</small>${full}</div><div class="pm-me${on?" on":code.includes("預")?" fx":""}">${on?"OFF預":esc(code||"—")}</div><div class="pm-q">${q}</div></div>`}
+  const st=cfg.lv[ym]?lvStage(ym):"",c=cfg.lv[ym],tip=open?"點日期那一列就能登記／取消預假，改完記得按上面的「儲存預假」。磚塊是空的名額，金色是已經預假的人。"
+    :`<b style="color:var(--dn)">${st==="wait"?`${lvYmTxt(ym)} 預假登記從 ${esc(dtTxt(c.start))} 開始，現在還不能登記。`:st?`${lvYmTxt(ym)} 預假登記已在 ${esc(dtTxt(c.end))} 截止，只能查看。`:`${lvYmTxt(ym)} 沒有開放線上預假。`}</b>`;
+  return `<div class="mut" style="margin:0 0 6px">${tip}</div><div class="pm">${h}</div>`}
+/* 手機預假：不能點的那一天，說明原因（截止、還沒開始、不開放、已經有排班） */
+function pubMWhy(ym,d){const c=cfg.lv[ym],M=+ym.slice(5),st=c?lvStage(ym):"";if(!c)return notice(`${lvYmTxt(ym)} 沒有開放線上預假。`);
+  if(st==="wait")return notice(`預假登記從 ${dtTxt(c.start)} 開始。`);if(st!=="open")return notice(`${lvYmTxt(ym)} 預假登記已在 ${dtTxt(c.end)} 截止。`);
+  const doc=pubDoc(),td=doc&&pubMe?doc.querySelector(`#grid tbody td[data-n="${CSS.escape(pubMe)}"][data-d="${d}"]`):null,code=td?cellCode(td):"";
+  if(code)return notice(`${M}/${d} 你已排「${code}」，不能預假。`);return notice(`${M}/${d} 不開放預假。`)}
 /* 手機換班：一天一列，點日期展開當天同事的班，點同事就換；勾選多天可以一次換給同一位同事 */
 let swMExp=null,swMTarget="";
 function pubMSw(doc,ym){const dim=lvDim(ym),M=+ym.slice(5),me=pubMe,today=todayS(),cell=(n,d)=>doc.querySelector(`#grid tbody td[data-n="${CSS.escape(n)}"][data-d="${d}"]`);
