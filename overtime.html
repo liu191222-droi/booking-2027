@@ -934,7 +934,7 @@ function enterApp(u){
   const lock=u.role==='user';$('#h_name').disabled=$('#h_empid').disabled=lock;
   $('#whoTxt').textContent=(u.name&&u.name!==u.id?u.name+'（'+u.id+'）':u.id)+(lock?'':'・管理人');$('#tAdm').classList.toggle('hide',lock);
   $('#login').classList.add('hide');document.body.classList.remove('out');refresh();view('fill');
-  if(u.role==='admin'&&new URLSearchParams(location.search).get('go')==='admin'){drawAdmin();view('admin')}
+  if(u.role==='admin'&&new URLSearchParams(location.search).get('go')==='admin'){drawAdmin();view('admin')}else if(u.role==='admin'&&new URLSearchParams(location.search).get('go')==='det'){drawAdmin();openDet()}
 }
 $('#logout').onclick=()=>{closeSheet();LS.flushAll();if(OT&&OT.back)OT.back()};
 $('#otOut').onclick=()=>{closeSheet();LS.flushAll();if(OT&&OT.logout)OT.logout();else if(OT&&OT.back)OT.back()};
