@@ -114,6 +114,7 @@ table.stat{width:100%;margin:0;border-collapse:collapse;table-layout:fixed;font-
 }
 .login{display:none!important}
 .card:has(#aUsers),.card:has(#admId),.card:has(#aExp){display:none!important}
+.ent2 .hrs b{color:#202124}.ent2 .hrs{margin:3px 0;font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ent2 .hrs .tot{font-weight:800;color:#7a5c00;background:#fff4d6;border:1px solid #f0d58a;border-radius:999px;padding:1px 10px;font-size:14px}.dcard .ptot{margin-left:8px;font-weight:800;color:#7a5c00;background:#fff4d6;border:1px solid #f0d58a;border-radius:999px;padding:1px 10px;font-size:13px;white-space:nowrap}
 </style></head><body>
 
 <div class="login" id="login"><div class="lcard" id="lf">
@@ -798,13 +799,13 @@ function renderDet(){
     if(p.none)return '<div class="dcard" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center"><span><b>'+esc(p.name)+'</b>'+(p.name===p.id?'':'（'+esc(p.id)+'）')+'<span class="mut"> 0 筆</span></span><span class="st none">未申請</span></div>';
     const st=sx(p),idA=' data-id="'+esc(p.id)+'"';let done=0;
     const ents=p.rows.map((x,i)=>{const rr=rrOf(rev,p.id,x),es=rr?(rr.st==='rej'?'rej':'ok'):'pend',k=idA+' data-i="'+i+'"';if(rr)done++;
-      const h=[x.norm&&'正常 '+x.norm,x.front&&'前2時 '+x.front,x.back&&'後2時 '+x.back].filter(Boolean).join('、');
+      const h=[x.norm&&'正常 '+x.norm,x.front&&'前2時 '+x.front,x.back&&'後2時 '+x.back].filter(Boolean).join('、'),tot=num(x.norm)+num(x.front)+num(x.back);
       return '<div class="ent2 '+es+'"><div class="hd"><span><b>'+esc(x.date)+'（'+wd2(v.yr,x.date)+'）</b> '+esc(x.os)+'–'+esc(x.oe)+'　'+(x.rs?'休息 '+esc(x.rs)+'–'+esc(x.re):'無休息')+'</span><span class="st '+es+'">'+STL[es]+'</span></div>'+
-        '<div class="mut">'+esc(x.type)+' '+esc(TYPES[x.type]||'')+(h?'・'+esc(h):'')+'・'+(x.tax==='in'?'應稅':'免稅')+'</div><div>'+esc(x.reason)+'</div>'+
+        '<div class="mut">'+esc(x.type)+' '+esc(TYPES[x.type]||'')+'・'+(x.tax==='in'?'應稅':'免稅')+'</div>'+(h?'<div class="hrs"><b>'+esc(h)+'</b><span class="tot">共 '+(fmt(tot)||0)+' 小時</span></div>':'')+'<div>'+esc(x.reason)+'</div>'+
         (rr?'<div class="mut">'+esc(rr.by)+' 於 '+esc(rr.at)+(es==='rej'&&rr.note?'・退回原因：'+esc(rr.note):'')+'</div>':'')+
         '<div class="row">'+(es==='pend'?'<button class="btn sm p" data-rv="ok"'+k+'>通過</button><button class="btn sm d" data-rv="rej"'+k+'>退回</button>':'<button class="btn sm" data-rv="un"'+k+'>重新審核</button>')+
         '<button class="btn sm" data-act="edit"'+k+'>修改</button><button class="btn sm d" data-act="del"'+k+'>刪除</button></div></div>'}).join('');
-    return '<details class="dcard"'+(st==='ok'?'':' open')+'><summary><span><b>'+esc(p.name)+'</b>'+(p.name===p.id?'':'（'+esc(p.id)+'）')+'<span class="mut"> 已審核 '+done+' / '+p.rows.length+' 筆</span></span><span class="st '+st+'">'+STL[st]+'</span></summary><div class="dbody">'+ents+
+    return '<details class="dcard"'+(st==='ok'?'':' open')+'><summary><span><b>'+esc(p.name)+'</b>'+(p.name===p.id?'':'（'+esc(p.id)+'）')+'<span class="mut"> 已審核 '+done+' / '+p.rows.length+' 筆</span><span class="ptot">總申請 '+(fmt(p.rows.reduce((a,x)=>a+num(x.norm)+num(x.front)+num(x.back),0))||0)+' 小時</span></span><span class="st '+st+'">'+STL[st]+'</span></summary><div class="dbody">'+ents+
       (done<p.rows.length?'<div class="acts" style="margin-top:10px"><button class="btn" data-rv="allok"'+idA+'>這個人剩下的全部通過</button></div>':'')+'</div></details>'}).join(''):'<div class="empty">'+(all.length?'沒有符合的資料':'還沒有任何人')+'</div>';
 }
 function openDet(){if(!$('#dYr').value){const n=new Date();if(n.getDate()<cfg.lock.day)n.setDate(0);$('#dYr').value=n.getFullYear()-1911;$('#dMo').value=n.getMonth()+1}$('#dFilter').value='pend';renderDet();view('det')} // 每次進入預設顯示「待審核」；年月預設：關閉日（預設 6 號）以前顯示上個月，關閉日起顯示本月（1 月初會跳到前一年 12 月）
