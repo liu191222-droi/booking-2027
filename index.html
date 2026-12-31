@@ -55,7 +55,7 @@ button.pht:hover{border-color:var(--ac2);transform:translateY(-1px)}button.pht.o
 .pty-hero{background:linear-gradient(135deg,#fff6e9,#ffeef2);border-color:#f7c3cf}.pty-t{font-size:24px;font-weight:900;color:#c2185b;margin-bottom:10px}
 .pty-i{display:flex;flex-direction:column;gap:8px;font-size:16px}.pty-i span{display:inline-block;width:26px}.pty-i b{display:inline-block;width:44px;color:#7a4a00}.pty-i small{display:block;margin-left:70px;color:#666;font-size:13.5px}
 .pty-go{display:flex;gap:10px}.pty-go button{flex:1;padding:14px 10px;font-size:17px;font-weight:800;border-radius:12px}.pty-go button.on{background:#1e8e3e;border-color:#1e8e3e;color:#fff}.pty-go button.on.no{background:#757575;border-color:#757575}.pty-go button.on.duty{background:#1a73e8;border-color:#1a73e8}.pty-dt{padding:6px 12px;border:1.5px solid var(--bd);border-radius:10px}.pty-dt.on{border-color:#1a73e8;background:#e8f0fe;font-weight:700}
-.pty-c{display:flex;gap:10px;flex-wrap:wrap}.pty-c div{flex:1;min-width:80px;text-align:center;padding:8px;border-radius:10px;background:rgba(103,58,183,.06)}.cny-rule{margin:0 0 10px;border:1px solid #e9b949;border-radius:10px;background:#fffdf5;color:#3c2a00}.cny-rule summary{cursor:pointer;font-weight:800;color:#a3121a;padding:8px 12px;background:#fff3d6;border-radius:10px}.cny-rule[open] summary{border-radius:10px 10px 0 0;border-bottom:1px solid #f0d58a}.cny-rule-b{padding:4px 14px 10px;line-height:1.7;font-size:14.5px}.cny-rule-b h4{margin:10px 0 2px;color:#a3121a;font-size:15px}.cny-rule-b p{margin:2px 0}.cny-rule-b ul,.cny-rule-b ol{margin:2px 0;padding-left:22px}.cny-rule-b b{color:#c0392b}.pty-c b{display:block;font-size:24px;color:var(--ac2)}.pty-c small{display:block;font-size:12px;color:#5f6368;margin-top:2px}
+.pty-c{display:flex;gap:10px;flex-wrap:wrap}.pty-c div{flex:1;min-width:80px;text-align:center;padding:8px;border-radius:10px;background:rgba(103,58,183,.06)}.cny-rule{margin:0 0 10px;border:1px solid #e9b949;border-radius:10px;background:#fffdf5;color:#3c2a00}.cny-rule-ed{padding-top:6px}.cny-rule-ed input,.cny-rule-ed textarea{box-sizing:border-box}.cny-rule summary{cursor:pointer;font-weight:800;color:#a3121a;padding:8px 12px;background:#fff3d6;border-radius:10px}.cny-rule[open] summary{border-radius:10px 10px 0 0;border-bottom:1px solid #f0d58a}.cny-rule-b{padding:4px 14px 10px;line-height:1.7;font-size:14.5px}.cny-rule-b h4{margin:10px 0 2px;color:#a3121a;font-size:15px}.cny-rule-b p{margin:2px 0}.cny-rule-b ul,.cny-rule-b ol{margin:2px 0;padding-left:22px}.cny-rule-b b{color:#c0392b}.pty-c b{display:block;font-size:24px;color:var(--ac2)}.pty-c small{display:block;font-size:12px;color:#5f6368;margin-top:2px}
 .pty-n{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pty-n span{padding:3px 10px;border-radius:14px;background:#f1f3f4;font-size:14px}.pty-n small{color:#777}.pty-n .veg{font-style:normal;margin-left:3px;font-size:11px;padding:0 4px;border-radius:4px;background:#1e8e3e;color:#fff}
 .pseg{display:inline-flex;gap:0;margin:0 0 10px;border:1.5px solid var(--ac2);border-radius:10px;overflow:hidden;background:#fff}.pseg button{border:0;border-radius:0;padding:7px 16px;background:transparent;color:var(--ac2);font-weight:700}.pseg button+button{border-left:1.5px solid var(--ac2)}.pseg button.on{background:var(--ac2);color:#fff}
 .phb{position:absolute;top:-9px;right:8px;font-size:11px;line-height:17px;padding:0 8px;border-radius:9px;font-weight:700;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}.phb.ok{background:#1e8e3e}.phb.wip{background:#f29900}
@@ -1371,16 +1371,50 @@ async function upCnyClin(inp){const f=inp.files&&inp.files[0];inp.value="";if(!f
     let img=c.toDataURL("image/png");if(img.length>700000)img=c.toDataURL("image/jpeg",.88);if(img.length>900000)return flash("圖片太大，請裁小一點再上傳");
     await cdSet("cnyclinic",{img,at:Date.now()});if(!(store&&store.db))cnyClin={img,at:Date.now()};render();notice("春節開診情形已上傳")}catch(e){flash("上傳失敗，請稍後再試")}}
 async function rmCnyClin(){if(!await ask("確定刪除「春節開診情形」圖片？"))return;try{await cdDel("cnyclinic");if(!(store&&store.db))cnyClin=null;render()}catch(e){flash("刪除失敗")}}
-/* 春節值班公告：優先預假權規定 */
-let cnyRuleOpen=true;
-function cnyRuleCard(){const li=a=>a.map(x=>`<li>${x}</li>`).join("");
-  return `<details class="cny-rule" ${cnyRuleOpen?"open":""} ontoggle="cnyRuleOpen=this.open"><summary>📢 公告：2027 年度春節值班優先預假權</summary><div class="cny-rule-b">
-  <h4>一、優先預假權取得方式</h4><p>2027年度春節值班同仁享有優先預假權，計算方式如下：</p>
-  <ul>${li(["春節白班：每值班 <b>1</b> 天，可取得 <b>1</b> 天優先預假權。","春節小夜：每值班 <b>1</b> 天，可取得 <b>2</b> 天優先預假權。","優先預假權須於 <b>2027 年底前</b>使用完畢。"])}</ul>
-  <h4>二、優先預假權使用規定</h4>
-  <ol>${li(["優先預假權比照婚假辦理，不受人力限制，亦不計入特休預假次數（W6、W7 除外）。","可預約 W1 班別。","取得優先預假權者，可選擇分開預假或連續預假。"])}</ol>
-  <h4>三、相關注意事項</h4>
-  <ol>${li(["為符合上六休一規定，春節值班前後將各安排 2 天 OFF。","須通過試用期、完整輪訓所有工作站點，並至少完成一次值班輪訓，方具備優先預假權資格。","相同時段可互換工作職責，但不得與尚未完成完整訓練（Training）的新人互換。","優先預假權限本人使用，不得轉讓他人。","若整套班別於 <b>1/5 前</b>尚未額滿，將另行開放單天預約；若單天開放後仍有空班，將另擇日期舉辦抽籤。"])}</ol></div></details>`}
+/* 春節值班公告：內容存在 config/cnyrule（管理者可在頁面上直接編輯）；沒有存過就用預設內容
+   寫法：「一、」開頭＝標題，「* 」開頭＝項目符號，「1.」開頭＝編號，**文字**＝紅色粗體，空一行＝分段 */
+const CNY_RULE0={title:"公告：2027 年度春節值班優先預假權",text:`一、優先預假權取得方式
+2027年度春節值班同仁享有優先預假權，計算方式如下：
+
+* 春節白班：每值班 **1** 天，可取得 **1** 天優先預假權。
+* 春節小夜：每值班 **1** 天，可取得 **2** 天優先預假權。
+* 優先預假權須於 **2027 年底前**使用完畢。
+
+二、優先預假權使用規定
+
+1. 優先預假權比照婚假辦理，不受人力限制，亦不計入特休預假次數（W6、W7 除外）。
+2. 可預約 W1 班別。
+3. 取得優先預假權者，可選擇分開預假或連續預假。
+
+三、相關注意事項
+
+1. 為符合上六休一規定，春節值班前後將各安排 2 天 OFF。
+2. 須通過試用期、完整輪訓所有工作站點，並至少完成一次值班輪訓，方具備優先預假權資格。
+3. 相同時段可互換工作職責，但不得與尚未完成完整訓練（Training）的新人互換。
+4. 優先預假權限本人使用，不得轉讓他人。
+5. 若整套班別於 **1/5 前**尚未額滿，將另行開放單天預約；若單天開放後仍有空班，將另擇日期舉辦抽籤。`};
+let cnyRuleOpen=true,cnyRule=undefined,cnyRuleEd=null;
+function cnyRuleLoad(){cdDoc("cnyrule","cnyrule",x=>cnyRule=x&&typeof x.text==="string"?x:null)}
+function cnyRuleHtml(t){const out=[];let ls=null;const end=()=>{if(ls){out.push(`</${ls}>`);ls=null}},inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+  String(t||"").split(/\r?\n/).forEach(l=>{const x=l.trim();let m;
+    if(!x)return end();
+    if(/^[一二三四五六七八九十]+、/.test(x)){end();out.push(`<h4>${inl(x)}</h4>`)}
+    else if(m=x.match(/^[*\-•]\s*(.*)$/)){if(ls!=="ul"){end();out.push("<ul>");ls="ul"}out.push(`<li>${inl(m[1])}</li>`)}
+    else if(m=x.match(/^\d+[.、．]\s*(.*)$/)){if(ls!=="ol"){end();out.push("<ol>");ls="ol"}out.push(`<li>${inl(m[1])}</li>`)}
+    else{end();out.push(`<p>${inl(x)}</p>`)}});end();return out.join("")}
+function cnyRuleCard(){cnyRuleLoad();const R=cnyRule||CNY_RULE0,adm=user&&user.admin;
+  if(cnyRuleEd&&adm)return `<div class="cny-rule cny-rule-ed"><div class="cny-rule-b"><b style="color:#a3121a">✏️ 編輯春節值班公告</b>
+    <label class="l" style="display:block;margin-top:8px">標題</label><input id="crT" value="${esc(cnyRuleEd.title)}" oninput="cnyRuleEd.title=this.value;document.getElementById('crPT').textContent='📢 '+this.value" style="width:100%">
+    <label class="l" style="display:block;margin-top:8px">內容</label><textarea id="crX" rows="16" style="width:100%;font-size:14px;line-height:1.6" oninput="cnyRuleEd.text=this.value;document.getElementById('crPV').innerHTML=cnyRuleHtml(this.value)">${esc(cnyRuleEd.text)}</textarea>
+    <div class="mut" style="font-size:12.5px;margin-top:4px">寫法：「一、」開頭是標題；「* 」開頭是項目符號；「1.」開頭是編號；用 **兩個星號** 包起來的字會變紅色粗體；空一行分段。</div>
+    <div class="row" style="margin-top:10px;gap:8px"><button onclick="cnyRuleSave()">儲存</button><button class="sec" onclick="cnyRuleEd=null;render()">取消</button><button class="sec" style="margin-left:auto" onclick="cnyRuleReset()">恢復預設內容</button></div>
+    <div class="mut" style="margin-top:12px">預覽：</div></div><details class="cny-rule" open style="margin:0 10px 10px"><summary id="crPT">📢 ${esc(cnyRuleEd.title)}</summary><div class="cny-rule-b" id="crPV">${cnyRuleHtml(cnyRuleEd.text)}</div></details></div>`;
+  if(!String(R.text||"").trim()&&!adm)return "";
+  return `<details class="cny-rule" ${cnyRuleOpen?"open":""} ontoggle="cnyRuleOpen=this.open"><summary>📢 ${esc(R.title||"公告")}</summary><div class="cny-rule-b">${cnyRuleHtml(R.text)||'<span class="mut">（沒有內容）</span>'}
+    ${adm?`<div style="text-align:right;margin-top:8px"><button class="sec" style="padding:4px 12px" onclick="cnyRuleEd={title:${esc(JSON.stringify(R.title||""))},text:${esc(JSON.stringify(R.text||""))}};render()">✏️ 編輯公告</button>${cnyRule&&cnyRule.by?`<div class="mut" style="font-size:12px;margin-top:4px">${esc(cnyRule.by)} 於 ${new Date(cnyRule.at).toLocaleString("zh-TW",{hour12:false})} 修改</div>`:""}</div>`:""}</div></details>`}
+async function cnyRuleSave(){if(!cnyRuleEd||!user||!user.admin)return;const t=String(cnyRuleEd.title||"").trim()||"公告";
+  try{await cdSet("cnyrule",{cnyrule:1,title:t,text:String(cnyRuleEd.text||""),by:STAFF[user.code]||user.name||user.code,at:Date.now()});if(!store||!store.db)cnyRule={title:t,text:cnyRuleEd.text,by:STAFF[user.code]||user.code,at:Date.now()};cnyRuleEd=null;render();flash("公告已儲存")}catch(e){flash("儲存失敗，請稍後再試")}}
+async function cnyRuleReset(){if(!await ask("把編輯中的內容換回預設的公告？（按「儲存」後才會生效）"))return;cnyRuleEd={title:CNY_RULE0.title,text:CNY_RULE0.text};render()}
 function cnyClinCard(){cnyClinLoad();if(!cnyClin||!cnyClin.img)return "";return `<details style="margin:0 0 10px;padding:8px 10px;border:1px solid #e9b949;border-radius:8px;background:#fff8e6"><summary style="cursor:pointer;font-weight:700;color:#a3121a">🏥 看春節開診情形</summary><div class="scroll" style="margin-top:8px"><img src="${cnyClin.img}" alt="春節開診情形" style="max-width:100%;display:block;border-radius:6px;cursor:zoom-in" onclick="this.style.maxWidth=this.style.maxWidth==='none'?'100%':'none'" title="點一下放大／縮小"></div></details>`}
 /* 行事曆 PDF：存在資料庫 config/calpdf（base64），不放進公開的程式碼儲存庫 */
 async function upCalPdf(inp){const f=inp.files&&inp.files[0];inp.value="";if(!f)return;
