@@ -27,7 +27,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:4px;padding:8px 18px;b
 button.sec{background:transparent;color:var(--ac2);border:1px solid var(--bd)}
 button.del{background:transparent;color:var(--dn);padding:4px 10px;border:1px solid var(--bd)}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap}
-.msg{padding:10px 14px;border-radius:6px;margin-bottom:12px;background:var(--card);border:1px solid var(--ac)}
+#verBar{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;background:#1a73e8;color:#fff;font-weight:800;font-size:16px;padding:12px 20px;border-radius:24px;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap}.msg{padding:10px 14px;border-radius:6px;margin-bottom:12px;background:var(--card);border:1px solid var(--ac)}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .tabs button{padding:6px 12px;background:transparent;color:var(--tx);border:1px solid var(--bd)}
 .tabs button.on{background:var(--ac2);color:#fff;border-color:var(--ac2)}
@@ -1694,6 +1694,11 @@ function openOT(from,adm){otFrom=from;otGo=adm==="det"?"det":typeof adm==="strin
 function otBack(){view=otFrom;render();window.scrollTo(0,0)}
 function otView(){const g=otGo.indexOf("prev:")===0?"?go=prev&ym="+encodeURIComponent(otGo.slice(5)):otGo?"?go="+otGo:"";return `<iframe id="otf" src="overtime.html${g}" style="width:100%;height:calc(100vh - 110px);min-height:560px;border:0;border-radius:12px;background:#fff"></iframe>`}
 window.OTHOST={user:()=>user,staff:()=>{const o={};realStaff().forEach(c=>o[c]=STAFF[c]);if(user&&isTest(user.code)&&STAFF[TEST])o[TEST]=STAFF[TEST];return o},db:()=>store&&store.db,call:()=>user?callName(user):"",back:otBack,logout:()=>{logout();window.scrollTo(0,0)}};
+/* 自動偵測新版本：網頁開著沒重新整理時（手機常見），回到畫面或每 10 分鐘檢查一次，有新版就在上方提示「點這裡更新」 */
+let verSig=null,verNew=false;const verHash=t=>{let h=0;for(let i=0;i<t.length;i+=7)h=(h*31+t.charCodeAt(i))|0;return t.length+":"+h};
+async function verChk(){if(verNew||!/^https?:/.test(location.protocol))return;try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const h=verHash(await r.text());if(verSig===null){verSig=h;return}if(h!==verSig){verNew=true;verBar()}}catch(e){}}
+function verBar(){if(document.getElementById("verBar"))return;const d=document.createElement("div");d.id="verBar";d.textContent="🔄 系統已更新，點這裡重新整理";d.onclick=()=>location.reload();document.body.appendChild(d)}
+verChk();setInterval(verChk,600000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)verChk()});window.addEventListener("pageshow",e=>{if(e.persisted)verChk()});
 function render(){setTimeout(otRemindChk,0);setTimeout(lgsBg,0);setTimeout(otOkChk,0);if(view==="admin"&&!(user&&user.admin))view=user?"form":"login"; /* 非管理者（含 test）不能進後台 */
   if(view==="ot"&&document.getElementById("otf"))return;if(view==="pub"&&pubOps()&&$("pubf")&&$("pubf").dataset.ok&&$("pubf").dataset.k===pubKey()){const b=$("pubBar");if(b)b.innerHTML=pubBarHtml();const t=$("pubLvTab");if(t)t.innerHTML=lvTabTxt();pubDeco();return}if(view==="pt"&&document.getElementById("ptf"))return;render0();$("app").classList.toggle("wide",view==="ot"||view==="pt");$("app").classList.toggle("wpub",view==="pub");$("app").classList.toggle("wfull",view==="pub"&&pubOps());if(view==="pub")pubFill();$("app").classList.toggle("wnight",view==="night"||(view==="admin"&&adminTab==="night"));if(view==="form"){applyFill();updSlot()}}
 async function addBlock(){const v=$("bd").value;if(!v)return;if(!v.startsWith(YEAR+"-"))return flash("日期必須在 "+YEAR+" 年內");const b=cfg.blocked||[];if(b.includes(v))return flash("已設定過");const c={...cfg,blocked:[...b,v].sort()};try{await store.saveCfg(c);cfg=c;render()}catch(e){flash("儲存失敗")}}
